@@ -31,6 +31,7 @@ The GitHub connector returned 403 when creating the PR. The configured GitHub CL
 
 - Fresh `npm run check`: **827 passed**, 0 failed; relay validation **9 passed**.
 - Both GitHub CI runs passed for the exact runtime commit before deployment: [push run 46133072544](https://github.com/fxlk2112/kaset-poomjai/actions/runs/46133072544) and [PR run 46133140254](https://github.com/fxlk2112/kaset-poomjai/actions/runs/46133140254).
+- Both `npm-check` runs also passed for evidence commit `ca7a565`: [46133634702](https://github.com/fxlk2112/kaset-poomjai/actions/runs/46133634702), [46133641634](https://github.com/fxlk2112/kaset-poomjai/actions/runs/46133641634). The separate external `Workers Builds: flytechfarm` check failed; see limits below.
 - Artifact validation checked referenced assets, same-origin API forwarding, static fallback and fail-closed missing binding behavior.
 - Loaded script URLs in the production browser match `20261128multiplot1`. Final browser console readback contained no errors.
 
@@ -63,3 +64,5 @@ Prepared only two new synthetic QA plots/cycles (1 and 3 rai) and one new synthe
 ## Blocked / Risks
 
 No release or acceptance blocker. Existing scope remains new spray/fertilizer entries; this release does not add multi-plot support to other work types or editing an existing entry. The integration PR remains draft pending review; protected Git branches are unchanged.
+
+The pre-existing external `Workers Builds: flytechfarm` integration reported failure on the evidence push (check run `140944173714`, build `01b36edb-99c3-424e-85c2-fcacdb18818e`). GitHub returned no error text or annotations, so its cause is not established. Earlier records in `docs/PROJECTS_ONLINE_READINESS.md` and `qa/sales-slips/deployment-20261127.md` document the same independent integration failure. It is separate from this successful Pages deployment and the passing `npm-check` runs. No retry/configuration change was made; further publication stopped at this finding. A fresh canonical same-origin API health check still passed after the failure. These final findings remain in the local evidence follow-up commit.

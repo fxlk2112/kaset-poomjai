@@ -10,7 +10,7 @@
 - Deployment: Authorized by the user's `APPROVE_PRODUCTION_DEPLOY` for `farmultimate-solutions.pages.dev`. QA synthetic entries only; preserve all seven incomplete worksheet entries. No schema/config/credential/hardware expansion.
 - Validation / evidence: `qa/multi-plot-refresh/DEPLOYMENT-20261128.md`; Pages `7d15d444-d3da-4f1c-9d70-cc8d8291c0e3`. All 77 public assets match. Two QA records total 4 kg / 200 baht; stock 10 → 6 kg. All original records, including 33 worksheet entries and 7 pending, verified unchanged.
 - Integration: Draft PR https://github.com/fxlk2112/kaset-poomjai/pull/23 targets `develop`; source `folk/multi-plot-type-refresh`. Protected branches unchanged.
-- Blocked / Risks: No release blocker. Mobile validated through responsive viewport, not a physical device.
+- Blocked / Risks: No Pages release/QA blocker. Mobile validated through responsive viewport, not a physical device. The pre-existing independent `Workers Builds: flytechfarm` check failed after evidence push; GitHub provides no failure cause. Canonical API recheck passed. No retry/config changes or further push; final finding recorded locally.
 - Next action: SUCHA reviews PR #23 after the existing integration stack.
 
 ## Task lock — MULTI-PLOT-TYPE-REFRESH-20261128
