@@ -1,5 +1,15 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — SEARCH-FILTER-UI-20261208
+
+- Owner: Codex, explicit user request following the search/filter audit; SUCHA retains shared integration review.
+- Branch: `codex/search-filter-ui`; source `87a4917`, refreshed `origin/develop` verified as ancestor. Prior audit evidence preserved.
+- Task / Scope: Single-frame search controls, accessible clear targets, direct mobile stock filters, project search and consistent filter reset affordances. Preserve data/accounting and draft content.
+- Files / lock: scoped `css/appearance.css`, search/filter markup and handlers in `js/app.js`, `js/stock.js`, `js/project-workspace.js`, `js/cycle-notebook.js`, `js/ledger-preview.js`, `js/farm-calendar.js`, `js/workspace.js`; asset/cache versions in `index.html`, `collector.html`, `wallet-preview.html` and `sw.js`; `qa/search-controls-audit/` and `qa/search-controls/`. No active competing lock; existing locks are complete. No backend, schema, stock/cost write or hardware changes.
+- Status: COMPLETE_LOCAL — single-frame search controls and 44px clear buttons verified; direct mobile stock filters, project name/code/plot search, and history/ledger resets work. Project filtering preserves unsent brief text. Desktop/mobile light/dark screenshots and readbacks PASS; 844 tests and relay 9 PASS; persisted cost/stock and seven missing records unchanged. See `qa/search-controls/README.md` for scope and limitations.
+- Deployment: NOT_DEPLOYED; seven incomplete records stay unchanged, DATA_ONLY / SAFE_OFF and same-origin API retained.
+- Next action: Review the main-app local preview at `http://127.0.0.1:4203/`.
+
 ## Task lock — SYSTEM-THEME-MOTION-20261208
 
 - Owner: Codex, explicit user request to implement the reviewed system-wide themes, scrolling and motion; SUCHA retains integration review.

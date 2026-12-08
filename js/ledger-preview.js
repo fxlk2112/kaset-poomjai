@@ -109,7 +109,8 @@
         <div class="ledger-controls"><label>แปลง<select id="ledgerPlot" onchange="LedgerPreview.apply()">${option('', 'ทุกแปลงและงานส่วนกลาง')}${plotOptions.map(id => option(id, this.rows.find(row => row.plotId === id)?.plot || 'งานส่วนกลาง')).join('')}</select></label>
           <label>ประเภท<select id="ledgerKind" onchange="LedgerPreview.apply()">${option('', 'ทุกประเภท')}${['รายจ่าย','รายได้','ใช้วัสดุ','กิจกรรม'].map(kind => option(kind, kind)).join('')}</select></label>
           <label>ตั้งแต่<input type="date" id="ledgerFrom" onchange="LedgerPreview.apply()"></label><label>ถึง<input type="date" id="ledgerTo" onchange="LedgerPreview.apply()"></label>
-          <label class="ledger-search">ค้นหา<input id="ledgerSearch" type="search" placeholder="ชื่องาน ยา ปุ๋ย แปลง" oninput="LedgerPreview.apply()"></label></div>
+          <div class="ledger-search"><label for="ledgerSearch">ค้นหา</label><div class="search-control">${typeof ic==='function'?ic('search'):''}<input id="ledgerSearch" type="search" enterkeyhint="search" placeholder="ชื่องาน ยา ปุ๋ย แปลง" oninput="LedgerPreview.apply()"><button type="button" class="search-clear" aria-label="ล้างคำค้นสมุดฟาร์ม" onclick="App.clearSearch(this)">${typeof ic==='function'?ic('x'):'×'}</button></div></div></div>
+        <div id="ledgerFilterSummary" class="search-filter-summary" hidden><span id="ledgerFilterCount" role="status"></span><button type="button" class="btn btn-ghost btn-sm" onclick="LedgerPreview.resetFilters()">ล้างตัวกรอง</button></div>
         <div class="ledger-table-head"><p class="ledger-guide">หนึ่งงานที่ใช้หลายรายการจะแยกเป็นหลายแถว · ต้นทุนเป็นต้นทุนกิจกรรม ไม่ใช่ยอดเงินสดที่จ่าย</p><button class="btn btn-outline btn-sm" id="ledgerDetailButton" type="button" aria-pressed="false" onclick="LedgerPreview.toggleDetail()">ดูทุกคอลัมน์</button></div>
         <p class="ledger-swipe-hint">ปัดตารางไปทางซ้ายเพื่อดูจำนวนและยอดเงิน →</p>
         <div class="ledger-scroll" id="ledgerScroll" tabindex="0" aria-label="เลื่อนตารางซ้ายขวาเพื่อดูทุกคอลัมน์"><table><thead><tr><th>วันที่บันทึก</th><th>แปลง</th><th data-ledger-extra>รอบปลูก</th><th data-ledger-extra>อายุพืช</th><th>ประเภท</th><th>รายการ</th><th>จำนวน</th><th>หน่วย</th><th>รวม (บาท)</th><th data-ledger-extra>ประเภทต้นทุน</th><th data-ledger-extra>ประเภทสาร</th><th data-ledger-extra>คำอธิบายกิจกรรม</th><th data-ledger-extra>พื้นที่ทำจริง</th><th data-ledger-extra>ปริมาณ/ขวด</th><th data-ledger-extra>ใช้ทั้งหมด</th><th data-ledger-extra>ราคาอ้างอิง</th><th>หมายเหตุ</th></tr></thead><tbody id="ledgerBody">${this.rows.map(rowHtml).join('')}</tbody></table></div>
@@ -147,6 +148,14 @@
       document.getElementById('ledgerRevenue').textContent = money(revenue);
       document.getElementById('ledgerNet').textContent = money(revenue - cost);
       document.getElementById('ledgerEmpty').hidden = count > 0;
+      const summary=document.getElementById('ledgerFilterSummary'),summaryCount=document.getElementById('ledgerFilterCount');
+      if(summary)summary.hidden=!Object.values(this.filters).some(Boolean);
+      if(summaryCount)summaryCount.textContent=`พบ ${count} จาก ${this.rows.length} รายการ`;
+    },
+    resetFilters() {
+      this.filters={};this.restoreFilters=false;
+      for(const id of ['ledgerPlot','ledgerKind','ledgerFrom','ledgerTo','ledgerSearch']){const input=document.getElementById(id);if(input)input.value='';}
+      this.apply();
     },
     toggleDetail() {
       const scroll = document.getElementById('ledgerScroll');

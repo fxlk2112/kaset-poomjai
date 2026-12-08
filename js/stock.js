@@ -253,11 +253,11 @@ function renderStock() {
         `}
       </div>
     </div>
-    <div class="stock-search">
+    <div class="stock-search-row"><div class="stock-search">
       ${ic("search")}
-      <input type="text" id="stockSearchInput" aria-label="ค้นหาสินค้า" placeholder="ค้นหาชื่อหรือรหัสสินค้า..." value="${esc(stockQuery)}" oninput="App.stockSearch(this.value)">
+      <input type="search" enterkeyhint="search" id="stockSearchInput" aria-label="ค้นหาสินค้า" placeholder="ค้นหาชื่อหรือรหัสสินค้า..." value="${esc(stockQuery)}" oninput="App.stockSearch(this.value)">
       <button class="stock-search-clear" aria-label="ล้างคำค้นหา" title="ล้างคำค้นหา" onclick="App.stockSearch('')" style="${stockQuery ? "" : "display:none"}">✕</button>
-    </div>
+    </div><button type="button" class="btn btn-outline" onclick="App.stockFilterOpen()">${ic('search')} ตัวกรอง${filterCount ? ` (${filterCount})` : ''}</button></div>
     <div class="stock-filter-panel">
       <label class="stock-filter-field">
         <span>สถานะ</span>

@@ -72,6 +72,33 @@
   html[data-appearance] :is(body,body.concept) :is(input,textarea)::placeholder { color:var(--muted); opacity:.9; }
   html[data-appearance] :is(body,body.concept) :is(input[type=checkbox],input[type=radio],input[type=range]) { accent-color:var(--primary); }
   html[data-appearance] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+  /* One frame owns the background, border and focus ring of a search field. */
+  html[data-appearance] #app :is(.search-control,.stock-search,.cn-search,.mh-search,.fc-search,.stock-issue-search) { display:flex; align-items:center; gap:8px; min-width:0; min-height:48px; padding:0 4px 0 12px; background:var(--input-bg); color:var(--text); border:1px solid var(--control-border); border-radius:12px; box-shadow:none; outline:none; }
+  html[data-appearance] #app :is(.search-control,.stock-search,.cn-search,.mh-search,.fc-search,.stock-issue-search):focus-within { border-color:var(--focus); outline:2px solid var(--focus); outline-offset:2px; box-shadow:none; }
+  html[data-appearance] #app :is(.search-control,.stock-search,.cn-search,.mh-search,.fc-search,.stock-issue-search)>input { flex:1; width:100%; min-width:0; height:46px; min-height:0; margin:0; padding:0; background:transparent; color:var(--text); border:0; border-radius:0; outline:none; box-shadow:none; font:inherit; font-size:16px; }
+  html[data-appearance] #app :is(.search-control,.stock-search,.cn-search,.mh-search,.fc-search,.stock-issue-search)>input:focus { outline:none; box-shadow:none; }
+  html[data-appearance] #app :is(.search-control,.stock-search,.cn-search,.mh-search,.fc-search,.stock-issue-search)>.ic { flex:0 0 18px; width:18px; height:18px; color:var(--muted); }
+  html[data-appearance] #app :is(.search-clear,.stock-search-clear,.mh-search>button) { display:inline-flex; flex:0 0 44px; align-items:center; justify-content:center; width:44px; height:44px; min-width:44px; min-height:44px; margin:0; padding:12px; background:transparent; color:var(--muted); border:0; border-radius:10px; cursor:pointer; }
+  html[data-appearance] #app :is(.search-clear,.stock-search-clear,.mh-search>button):hover { background:var(--surface-subtle); color:var(--text); }
+  html[data-appearance] #app :is(.search-clear,.stock-search-clear,.mh-search>button):focus-visible { outline:2px solid var(--focus); outline-offset:-4px; }
+  html[data-appearance] #app .search-clear[hidden],html[data-appearance] #app .mh-search>button[hidden] { display:none; }
+  html[data-appearance] #app input:placeholder-shown~.search-clear { visibility:hidden; pointer-events:none; }
+  html[data-appearance] #app :is(.search-control,.stock-search,.mh-search,.has-search-clear)>input::-webkit-search-cancel-button { -webkit-appearance:none; }
+  html[data-appearance] #app .search-clear>.ic { width:18px; height:18px; }
+  html[data-appearance] #app .stock-search-row { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  html[data-appearance] #app .stock-search-row>.stock-search { flex:1; margin:0; }
+  html[data-appearance] #app .stock-search-row>.btn { flex:0 0 auto; min-height:48px; border-radius:12px; }
+  html[data-appearance] #app .plot-filter-panel .stock-filter-status.is-clear { border:0; background:transparent; padding:4px 0 0; }
+  html[data-appearance] #app .project-search-tools { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:18px 0 12px; }
+  html[data-appearance] #app .project-search-tools>.search-control { flex:1 1 280px; }
+  html[data-appearance] #app .project-search-tools .project-filters { margin:0; }
+  html[data-appearance] #app .nb-history-search>.search-control { flex:1 1 240px; }
+  html[data-appearance] #app .search-filter-summary { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin:8px 0 14px; color:var(--muted); font-size:14px; }
+  html[data-appearance] #app .search-filter-summary[hidden] { display:none; }
+  html[data-appearance] #app .ledger-search .search-control { font-weight:400; }
+  html[data-appearance] #app .ledger-search>label { margin-bottom:5px; }
+  html[data-appearance] #app .ledger-controls :is(select,input[type=date]) { height:48px; }
+  @media(max-width:700px) { html[data-appearance] #app .nb-history-search>.search-control { width:100%; margin-bottom:10px; } }
   html[data-appearance] :is(body,body.concept) :is(.fo-page,.fc-page,.pp-page) { --fo-ink:var(--text); --fo-mint:var(--green-soft); --fc-ink:var(--text); --fc-mint:var(--green-soft); --pp-green:var(--green); --pp-soft:var(--green-soft); --pp-border:var(--card-border); }
   html[data-appearance] :is(body,body.concept) :is(.fo-project progress,.ch-bar-pair progress) { background:var(--line); }
   html[data-appearance] :is(body,body.concept) :is(.fo-project progress,.ch-bar-pair progress)::-webkit-progress-bar { background:var(--line); }

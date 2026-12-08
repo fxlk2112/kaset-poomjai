@@ -156,6 +156,7 @@ const ICONS = {
   spray: '<rect x="7" y="9" width="10" height="13" rx="2"/><path d="M10 9V6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3"/><line x1="12" y1="5" x2="12" y2="3"/><line x1="15" y1="5" x2="18" y2="5"/>',
   calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="8.01" y2="19"/><line x1="12" y1="19" x2="12.01" y2="19"/><line x1="16" y1="19" x2="16.01" y2="19"/>',
   search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
   pencil: '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
   trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
@@ -982,8 +983,8 @@ function renderPlots() {
     <div class="plot-filter-panel">
       <div class="stock-search plot-search">
         ${ic("search")}
-        <input id="plotSearchInput" type="text" value="${esc(plotFilter.q)}" placeholder="ค้นหาชื่อแปลง พืช หรือพิกัด..." oninput="App.plotFilterQ(this.value)">
-        <button class="stock-search-clear" onclick="App.plotFilterQ('')" style="${plotFilter.q ? "" : "display:none"}">✕</button>
+        <input id="plotSearchInput" type="search" enterkeyhint="search" aria-label="ค้นหาแปลง" value="${esc(plotFilter.q)}" placeholder="ค้นหาชื่อแปลง พืช หรือพิกัด..." oninput="App.plotFilterQ(this.value)">
+        <button type="button" class="stock-search-clear" aria-label="ล้างคำค้นแปลง" onclick="App.plotFilterQ('')" style="${plotFilter.q ? "" : "display:none"}">${ic('x')}</button>
       </div>
       <div class="quick-filter-row" aria-label="กรองแปลง">
         <button class="quick-filter ${plotFilter.status === "all" ? "active" : ""}" onclick="App.plotFilterStatus('all')">ทั้งหมด <span>${counts.all}</span></button>
@@ -1075,7 +1076,7 @@ function renderPlots() {
       <button class="btn btn-primary btn-sm" onclick="App.modalCycle()">${ic("plus")} เริ่มปลูก</button>
     </div>
     <div class="card cycle-filter">
-      <input id="cycleFilterQ" type="text" placeholder="ค้นหาชื่อแปลงหรือพืชที่ปลูก..." value="${esc(cycleFilter.q)}" oninput="App.cycleFilterQ(this.value)">
+      <div class="search-control">${ic('search')}<input id="cycleFilterQ" type="search" enterkeyhint="search" aria-label="ค้นหารอบปลูก" placeholder="ค้นหาชื่อแปลงหรือพืชที่ปลูก..." value="${esc(cycleFilter.q)}" oninput="App.cycleFilterQ(this.value)"><button type="button" class="search-clear" aria-label="ล้างคำค้นรอบปลูก" onclick="App.clearSearch(this)">${ic('x')}</button></div>
       <div class="stock-tabs">
         <button class="chip ${cycleFilter.status === "all" ? "chip-active" : ""}" onclick="App.cycleFilterStatus('all')">ทุกแปลง <span class="badge">${allGroups.length} แปลง</span></button>
         <button class="chip ${cycleFilter.status === "active" ? "chip-active" : ""}" onclick="App.cycleFilterStatus('active')">กำลังปลูก <span class="badge">${cntActive} แปลง</span></button>
@@ -1140,6 +1141,16 @@ App.plotFilterQ = function (v) {
     el.focus();
     try { el.setSelectionRange(pos || el.value.length, pos || el.value.length); } catch (e) {}
   }
+};
+// Reuse each field's existing input handler so clearing follows its normal filter path.
+App.clearSearch = function (button) {
+  const input=button.parentElement.querySelector('input');
+  if(!input)return;
+  const id=input.id;
+  input.value='';
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  const next=id?document.getElementById(id):input;
+  if(next?.isConnected)next.focus();
 };
 App.plotFilterClear = function () {
   plotFilter = { q: "", status: "all" };
@@ -4580,7 +4591,7 @@ function renderPlanner() {
       <button class="btn btn-primary btn-sm" onclick="App.modalTask('${today}')">${ic("plus")} เพิ่มกิจกรรม</button>
     </div>
     <div class="planner-search-fields">
-      <label class="field">ค้นหากิจกรรม<input id="plannerQuery" type="search" value="${esc(plannerSearch.query)}" placeholder="ชื่องานหรือบันทึก" oninput="App.plannerQueryInput(this,event)" oncompositionend="App.plannerQueryInput(this,event)"></label>
+      <div class="field"><label for="plannerQuery">ค้นหากิจกรรม</label><div class="search-control">${ic('search')}<input id="plannerQuery" type="search" enterkeyhint="search" value="${esc(plannerSearch.query)}" placeholder="ชื่องานหรือบันทึก" oninput="App.plannerQueryInput(this,event)" oncompositionend="App.plannerQueryInput(this,event)"><button type="button" class="search-clear" aria-label="ล้างคำค้นกิจกรรม" onclick="App.clearSearch(this)">${ic('x')}</button></div></div>
       <label class="field">บันทึกให้กับ<select onchange="App.setPlannerSearch('scope',this.value)"><option value="">ทั้งหมด</option><option value="farm" ${plannerSearch.scope==='farm'?'selected':''}>งานส่วนกลาง</option><option value="plot" ${plannerSearch.scope==='plot'?'selected':''}>รายแปลง</option></select></label>
       <label class="field">แปลง<select onchange="App.setPlannerSearch('plot',this.value)"><option value="">ทุกแปลง</option>${S.plots.map(p=>`<option value="${p.id}" ${plannerSearch.plot===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
       <label class="field">รอบปลูก<select onchange="App.setPlannerSearch('cycle',this.value)"><option value="">ทุกรอบ</option>${S.cycles.filter(c=>!plannerSearch.plot || c.plotId===plannerSearch.plot).map(c=>`<option value="${c.id}" ${plannerSearch.cycle===c.id?'selected':''}>${esc(plotById(S,c.plotId)?.name || '')} · ${esc(c.plant)} · รอบ ${c.round || '-'}</option>`).join('')}</select></label>
