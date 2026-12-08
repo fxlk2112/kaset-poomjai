@@ -1,5 +1,17 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — COMPACT-SCREEN-LAYOUT-20261208
+
+- Owner: Codex for the requested screen typography and layout. SUCHA retains shared integration review.
+- Branch: `codex/compact-screen-layout`. Source: `dba39cf`, with refreshed `origin/develop` as ancestor.
+- Task / Scope: Standardize compact page and card titles, align the overview columns, and fit long text and action groups on desktop and mobile across the farm workspace.
+- Files / lock: Shared screen CSS, overview markup and styles, guide typography, entry/cache versions, synthetic visual QA. No competing active lock.
+- Status: COMPLETE_LOCAL. Verified 15 main views at 1440 and 320 pixels, calendar and report tabs, guide, and synthetic long text in plot/project/activity details and the task dialog. `npm run check` passed 857 tests and validated nine relay messages.
+- Commit: Local branch HEAD containing this handoff. Evidence in `qa/compact-screen-layout/README.md`.
+- Blocked / Risks: Visual tests used responsive browser viewports and synthetic preview records.
+- Deployment: NOT_DEPLOYED.
+- Next action: Review the compact overview in the local preview.
+
 ## Task lock — LIGHT-GLASS-FRAMES-20261208
 
 - Owner: Codex for the requested light appearance follow-up. SUCHA retains shared integration review.
