@@ -1,5 +1,15 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — MAGIC-UI-SETUP-20261208
+
+- Owner: Codex for Folk, explicit user request to install Magic UI; SUCHA retains integration review.
+- Branch: `codex/magic-ui-setup`; source `54bdc62`, refreshed `origin/develop` (`40721b5`) retained as ancestor.
+- Task / Scope: Install an isolated React/TypeScript/Tailwind toolchain and official Magic UI components for later use with the existing vanilla-JS app. Provide a local component verification page; no dashboard replacement.
+- Files / lock: `ui/**`, root `package.json` convenience scripts, scoped QA/handoff and this status file. No active conflicting lock found; existing application, release pipeline, API and accounting files are outside scope.
+- Status: COMPLETE_LOCAL — official Bento Grid and Animated Circular Progress Bar plus shadcn Button installed with locked React/Vite/Tailwind dependencies. Production build and existing 827 tests / relay 9 pass; desktop/mobile component screenshot/readback passes. See `ui/README.md` and `qa/magic-ui-setup/HANDOFF.md`.
+- Deployment: NOT_DEPLOYED. No production access or data writes; preserve all seven incomplete records, DATA_ONLY / SAFE_OFF and same-origin API.
+- Next action: Integrate the approved overview design with existing data/actions in a separately scoped change.
+
 ## Task lock — RELEASE-MULTI-PLOT-20261128
 
 - Owner: Codex for Folk, explicit production approval in this chat; SUCHA retains integration review.
