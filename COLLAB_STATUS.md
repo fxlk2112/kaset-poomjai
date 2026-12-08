@@ -1,5 +1,15 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — PLOT-HEADER-ACTIONS-20261208
+
+- Owner: Codex, user-reported plot header and history-action screenshots; SUCHA integration review retained.
+- Branch: `codex/plot-header-actions`; source `81eb125`, refreshed `origin/develop` verified as ancestor. Prior palette/search work preserved.
+- Task / Scope: Restore plot-header inner spacing and hierarchy; give compact text buttons a modest corner radius while keeping touch targets. Keep existing data and recording flows.
+- Files / lock: scoped `css/appearance.css`, CSS asset versions in `index.html`, `collector.html`, `wallet-preview.html`, cache version `sw.js`; scoped QA evidence and this handoff. No conflicting active owner lock; no transaction, API, schema or hardware changes.
+- Status: COMPLETE_LOCAL — plot-header padding restored to 24px desktop / 16px mobile with aligned title/icon and responsive metadata; compact text buttons have 10px corners and 44px targets, table action column fits both controls on desktop, back chevron points left. Browser screenshots/readbacks PASS; 844 tests and relay 9 PASS. Evidence: `qa/plot-header-actions/README.md`.
+- Deployment: NOT_DEPLOYED. No record writes; seven incomplete records remain unedited by this task. DATA_ONLY / SAFE_OFF retained.
+- Next action: Review the corrected plot page in the local preview at `http://127.0.0.1:4203/`.
+
 ## Task lock — PINE-NEUTRAL-THEME-20261208
 
 - Owner: Codex, explicit user selection of the grey + pine palette; SUCHA retains shared integration review.
