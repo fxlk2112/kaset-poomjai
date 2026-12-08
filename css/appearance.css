@@ -2,10 +2,10 @@
 @media screen {
   html[data-appearance], html[data-appearance] body.concept, html[data-appearance] body.appearance-companion {
     color-scheme: light;
-    --bg:#f2f3f2; --card:#fff; --surface:#fff; --surface-subtle:#f5f6f5; --surface-heading:#ecefee;
-    --input-bg:#f7f8f7; --card-border:#d8dedb; --line:#dce1de; --control-border:#b9c1bd;
-    --text:#202925; --muted:#626c66; --green:#285a49; --green-dark:#285a49; --green-deep:#244e3f;
-    --green-light:#e3ece7; --green-soft:#eaf0ec; --soft:#f5f6f5; --chip:#ecefee;
+    --bg:#e6ebe6; --card:#f1f4ee; --surface:#f5f7f2; --surface-subtle:#e9efe8; --surface-heading:#e0e8e0;
+    --input-bg:#eef2ec; --card-border:#c9d5cc; --line:#ced9d0; --control-border:#798b80;
+    --text:#202925; --muted:#56645b; --green:#285a49; --green-dark:#285a49; --green-deep:#244e3f;
+    --green-light:#dce8df; --green-soft:#e3ece4; --soft:var(--surface-subtle); --chip:var(--surface-heading);
     --primary:#285a49; --primary-edge:#285a49; --on-primary:#fff; --amber:#87550b; --amber-light:#fff1d8;
     --red:#b63835; --red-light:#fff0ef; --blue:#2b65a0; --blue-light:#e9f1fb; --blue-soft:#e9f1fb;
     --radius:24px; --radius-sm:12px; --shadow:0 2px 8px #20292506,0 1px 2px #20292505;

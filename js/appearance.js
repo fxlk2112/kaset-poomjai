@@ -33,7 +33,7 @@
       else doc.documentElement.removeAttribute('data-theme');
       doc.documentElement.setAttribute('data-motion', this.reduced() ? 'calm' : 'system');
       doc.documentElement.setAttribute('data-text-size', textSize);
-      doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#171a1c' : '#f2f3f2');
+      doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#171a1c' : '#e6ebe6');
       if (this.reduced()) cancelThemeTransition();
       const toggle = doc.getElementById('appearanceToggle') || doc.getElementById('theme');
       if (toggle) {

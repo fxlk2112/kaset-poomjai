@@ -1,5 +1,17 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — SOFT-LIGHT-SURFACES-20261208
+
+- Owner: Codex for the requested appearance fix. SUCHA retains shared integration review.
+- Branch: `codex/soft-light-surfaces`. Source: `f24f71a`, with refreshed `origin/develop` as ancestor.
+- Task / Scope: Soften the shared light palette for the overview, reports and other app screens. Keep functional contrast and the existing dark palette.
+- Files / lock: `css/appearance.css`, `js/appearance.js`, manifest and version references in the main/companion entries and service worker, visual QA. No competing active lock.
+- Status: COMPLETE_LOCAL. Browser verified softened light colors on overview and reports at 1440 × 1000 and 390 × 844, with dark palette also checked. `npm run check` passed 857 tests and validated nine relay messages.
+- Commit: Local branch HEAD containing this handoff. Evidence in `qa/soft-light-surfaces/README.md`.
+- Blocked / Risks: Visual checks used the local synthetic preview.
+- Deployment: NOT_DEPLOYED.
+- Next action: Review the light overview in the local preview.
+
 ## Task lock — REPORTS-DASHBOARD-20261208
 
 - Owner: Codex, user-authorized analytics work. SUCHA retains integration review.
