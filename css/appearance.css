@@ -4,26 +4,26 @@
     color-scheme: light;
     --bg:#dce4dc; --card:rgba(255,255,252,.68); --surface:#f9fbf8; --surface-subtle:rgba(245,249,244,.7); --surface-heading:#e7eee5;
     --input-bg:rgba(255,255,253,.82); --card-border:rgba(255,255,255,.88); --line:rgba(51,74,57,.16); --control-border:rgba(68,94,73,.3);
-    --text:#21352b; --muted:#5d6e64; --green:#087e5e; --green-dark:#07664c; --green-deep:#07573f;
-    --green-light:#dcefe5; --green-soft:#eaf5ee; --soft:#f2f6f3; --chip:#e8eee9;
-    --primary:#126c4d; --on-primary:#fff; --amber:#87550b; --amber-light:#fff1d8;
+    --text:#21352b; --muted:#5d6e64; --green:#466d58; --green-dark:#395a46; --green-deep:#304e3b;
+    --green-light:#e2e9df; --green-soft:#edf1e9; --soft:#f2f6f3; --chip:#e8eee9;
+    --primary:#466753; --primary-edge:#466753; --on-primary:#fff; --amber:#87550b; --amber-light:#fff1d8;
     --red:#b63835; --red-light:#fff0ef; --blue:#2b65a0; --blue-light:#e9f1fb; --blue-soft:#e9f1fb;
     --radius:24px; --radius-sm:12px; --shadow:inset 0 1px 0 #ffffffaa,0 8px 24px #263d2610,0 1px 2px #263d2608;
     --shadow-lg:0 24px 70px #152b242d; --scroll-thumb:#809585; --scroll-track:transparent;
     --glass:rgba(246,249,244,.68); --glass-highlight:rgba(255,255,255,.58); --slab:#294438; --on-slab:#eff7ee;
     --scene-background:radial-gradient(ellipse at 12% 18%,#abc5ae88,transparent 55%),radial-gradient(ellipse at 86% 68%,#b7c6a799,transparent 52%),linear-gradient(145deg,#e7e9e0,#c9d5ca 58%,#e8e7dc);
-    --focus:#087e5e; --duration:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+    --focus:#466d58; --duration:180ms; --ease:cubic-bezier(.2,.7,.2,1);
   }
   html[data-appearance][data-theme="dark"], html[data-appearance][data-theme="dark"] body.concept, html[data-appearance][data-theme="dark"] body.appearance-companion {
     color-scheme:dark;
     --bg:#111513; --card:rgba(30,36,32,.82); --surface:#202622; --surface-subtle:rgba(44,52,46,.8); --surface-heading:#2c342e;
     --input-bg:rgba(19,25,21,.86); --card-border:rgba(219,238,221,.12); --line:rgba(219,238,221,.13); --control-border:#607266;
-    --text:#edf2ef; --muted:#afbbb5; --green:#83d8ad; --green-dark:#a2e5c0; --green-deep:#b9ebcf;
-    --green-light:#29483b; --green-soft:#263c32; --soft:#292e30; --chip:#323a3a;
-    --primary:#a8d4b5; --on-primary:#183c29; --amber:#efc887; --amber-light:#423522;
+    --text:#edf2ef; --muted:#afbbb5; --green:#91ab96; --green-dark:#b1c5b5; --green-deep:#c4d6c5;
+    --green-light:#344738; --green-soft:#2c3a30; --soft:#292e30; --chip:#323a3a;
+    --primary:#42604b; --primary-edge:#819b88; --on-primary:#f0f3ed; --amber:#efc887; --amber-light:#423522;
     --red:#f2a8a2; --red-light:#442b2c; --blue:#9ec7ee; --blue-light:#273b50; --blue-soft:#273b50;
     --shadow:inset 0 1px 0 #d9f8db09,0 10px 30px #00000030; --shadow-lg:0 24px 70px #00000080;
-    --scroll-thumb:#788781; --scroll-track:transparent; --focus:#98e2b8;
+    --scroll-thumb:#788781; --scroll-track:transparent; --focus:#a2b8a6;
     --glass:rgba(37,44,38,.76); --glass-highlight:rgba(178,206,181,.08); --slab:#36493d; --on-slab:#eff7ee;
     --scene-background:radial-gradient(ellipse at 10% 12%,#455b494d,transparent 55%),radial-gradient(ellipse at 86% 72%,#375a4244,transparent 55%),linear-gradient(145deg,#191e1a,#101613 60%,#242a23);
   }
@@ -43,7 +43,7 @@
   html[data-appearance] :is(body,body.concept) :is(.modal,.profile-panel,.notif-panel) { border-radius:16px; box-shadow:var(--shadow-lg); }
   html[data-appearance] :is(body,body.concept) :is(.icon-btn,.cn-icon,.btn-outline,.btn-ghost,.cn-search,.mh-search,.fc-search) { background:var(--card); color:var(--text); border-color:var(--control-border); }
   html[data-appearance] :is(body,body.concept) .btn,html[data-appearance] #view .btn { border-radius:24px; min-height:44px; }
-  html[data-appearance] :is(body,body.concept) :is(.btn-primary,.primary,.fo-primary,.fo-day.selected,.planner-filter.active,.planner-view-tabs button.active,.tabs button.active,.quick-filter.active) { background:var(--primary); color:var(--on-primary); border-color:var(--primary); box-shadow:none; }
+  html[data-appearance] :is(body,body.concept) :is(.btn-primary,.primary,.fo-primary,.fo-day.selected,.planner-filter.active,.planner-view-tabs button.active,.tabs button.active,.quick-filter.active) { background:var(--primary); color:var(--on-primary); border-color:var(--primary-edge); box-shadow:none; }
   html[data-appearance] :is(body,body.concept) .fc-day.selected { background:var(--green-soft); color:var(--text); box-shadow:inset 0 0 0 2px var(--primary); }
   html[data-appearance] :is(body,body.concept) .fc-day.is-today .fc-day-pick>span { background:var(--primary); color:var(--on-primary); }
   html[data-appearance] :is(body,body.concept) .pp-metrics { background:var(--surface-subtle); color:var(--text); border:1px solid var(--card-border); }
@@ -55,6 +55,14 @@
   html[data-appearance] :is(body,body.concept) :is(.fo-day.selected small,.fo-day.selected strong) { color:var(--on-primary); }
   html[data-appearance] :is(body,body.concept) :is(.fo-link,.fo-add,.fo-more,.pw-tabs button.active,.nb-table-link) { color:var(--green-dark); }
   html[data-appearance] :is(body,body.concept) :is(.tabs,.planner-view-tabs,.stock-filter-panel,.pp-theme,.nb-history-view,.mh-view-tabs,.pw-stage-head,.pw-task.active,.pp-notice,.task-wizard-context) { background:var(--surface-subtle); color:var(--text); border-color:var(--line); }
+  html[data-appearance] #app .task-step-nav button[aria-current=step] { color:var(--green-dark); border-bottom-color:var(--green); }
+  html[data-appearance] #app .task-step-nav button[aria-current=step] b { background:var(--primary); color:var(--on-primary); border-color:var(--primary-edge); }
+  html[data-appearance] #app .task-mode { background:var(--surface-subtle); border-color:var(--line); }
+  html[data-appearance] #app .task-mode button[aria-pressed=true] { background:var(--primary); color:var(--on-primary); box-shadow:inset 0 0 0 1px var(--primary-edge); }
+  html[data-appearance] #app .task-form .task-project-setup { background:var(--surface-subtle); color:var(--text); border-color:var(--line); }
+  html[data-appearance] #app .task-project-setup :is(h4,label) { color:var(--text); }
+  html[data-appearance] #app .task-project-setup :is(.hint,small) { color:var(--muted); }
+  html[data-appearance] #app .task-compact .task-scope { background:var(--surface-subtle)!important; }
   html[data-appearance] :is(body,body.concept) :is(th,.nb-history-table thead,.mh-table thead,.ledger-scroll th,.ledger-scroll th:first-child,.bw-table thead) { background:var(--surface-heading); color:var(--text); border-color:var(--line); }
   html[data-appearance] :is(body,body.concept) :is(td,.nb-work-row,.nb-work-day-items,.mh-activity,.mh-item,.pw-project-card,.stock-card,.fo-project,.fo-task-row,.cn-sale-row,.fc-day) { border-color:var(--line); }
   html[data-appearance] :is(body,body.concept) :is(.fo-project,.fo-task-row,.mh-activity,.nb-work-row,.pw-project-card) { background:var(--card); color:var(--text); }
@@ -82,7 +90,11 @@
   html[data-appearance] :is(body,body.concept) .topbar :is(.icon-btn,.cn-icon) { border-radius:50%; background:var(--surface-subtle); border-color:transparent; }
   html[data-appearance] :is(body,body.concept) .fo-stats>button { background:var(--glass); border-color:var(--card-border); border-radius:20px; box-shadow:var(--shadow); }
   html[data-appearance] :is(body,body.concept) :is(.fo-project,.fo-day) { border-radius:16px; }
-  html[data-appearance] :is(body,body.concept) .fo-day.selected { border-radius:16px; box-shadow:0 6px 14px #0c342018; }
+  html[data-appearance] #view .fo-day.selected { border-radius:16px; box-shadow:inset 0 0 0 1px var(--primary-edge); }
+  html[data-appearance] .fo-day-dots i { background:var(--green); }
+  html[data-appearance] .fo-day-dots i.done { background:var(--muted); }
+  html[data-appearance] .fo-day-dots i.failed { background:var(--amber); }
+  html[data-appearance] .fo-day.selected .fo-day-dots i { background:var(--on-primary); }
   html[data-appearance] :is(body,body.concept) .fo-project { background:var(--surface-subtle); }
   html[data-appearance] #view .fo-plots { --text:var(--on-slab); --muted:#c3d5c8; --green-dark:#b3ddbc; --green:#b3ddbc; --card:var(--slab); background:linear-gradient(145deg,#ffffff09,transparent),var(--slab); border-color:#ffffff1a; color:var(--on-slab); }
   html[data-appearance] :is(body,body.concept) .fo-plots .fo-plot { border-color:#ffffff24; }
