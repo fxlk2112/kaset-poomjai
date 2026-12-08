@@ -1,5 +1,17 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — LIGHT-GLASS-FRAMES-20261208
+
+- Owner: Codex for the requested light appearance follow-up. SUCHA retains shared integration review.
+- Branch: `codex/light-glass-frames`. Source: `69e5a03`, with refreshed `origin/develop` as ancestor.
+- Task / Scope: Give the light-mode dashboard and navigation visible frosted panel edges and separate nested cards while retaining readability and dark appearance.
+- Files / lock: `css/appearance.css`, main stylesheet version in `index.html`, service worker cache version and visual QA. No competing active lock.
+- Status: COMPLETE_LOCAL. Browser verified light panel edges on the overview and reports at 1440 × 1000 and 390 × 844, and checked the dark appearance and the 320-pixel overview. `npm run check` passed 857 tests and validated nine relay messages.
+- Commit: Local branch HEAD containing this handoff. Evidence in `qa/light-glass-frames/README.md`.
+- Blocked / Risks: Visual checks used the local synthetic preview.
+- Deployment: NOT_DEPLOYED.
+- Next action: Review the light overview in the local preview.
+
 ## Task lock — SOFT-LIGHT-SURFACES-20261208
 
 - Owner: Codex for the requested appearance fix. SUCHA retains shared integration review.
