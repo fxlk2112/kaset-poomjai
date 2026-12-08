@@ -1,5 +1,16 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — TASK-DETAIL-READABILITY-20261208
+
+- Owner: Codex, user-authorized activity detail readability; SUCHA shared integration review retained.
+- Branch: `codex/task-detail-readability`; source `d67dd54`, refreshed `origin/develop` verified as ancestor.
+- Task / Scope: Improve the activity detail hierarchy: context, dates, actual/planned money, material quantities, evidence and action priorities. Preserve canonical records and guarded completion handlers.
+- Files / lock: scoped `App.viewTask` presentation and helpers in `js/app.js`, `css/appearance.css`, focused presentation tests; asset versions in `index.html`, `collector.html`, `wallet-preview.html`, `sw.js`; QA evidence and this handoff. No competing active lock.
+- Status: COMPLETE_LOCAL — activity context and actual date/cost cards, larger material quantities, expandable cost breakdown and secondary actions; pending amounts and supported materials remain distinct. Desktop/mobile light/dark screenshots and 320px overflow/48px button checks PASS. `npm run check`: 852 PASS, relay 9 PASS. Evidence: `qa/task-detail-readability/README.md`.
+- Commit: local HEAD on `codex/task-detail-readability` after this handoff; exact hash reported in the final response.
+- Deployment: NOT_DEPLOYED. No production or hardware work; seven incomplete records remain unedited.
+- Next action: Review the updated activity detail in the local preview at `http://127.0.0.1:4203/`.
+
 ## Task lock — PLOT-TABS-MOTION-20261208
 
 - Owner: Codex, user-authorized edit alignment and Aviro-style plot tabs; SUCHA integration review retained.

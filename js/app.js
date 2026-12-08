@@ -8245,6 +8245,29 @@ function plotWaterZonesCard(p) {
     ${zoneHtml}
   </div>`;
 }
+/* Read-only activity summary: use saved totals, never recompute or post a ledger entry. */
+function taskDetailOverviewHtml(t, p, c, project) {
+  const actual = taskHasActuals(t), recorded = ['done', 'failed'].includes(t.status);
+  const hasValue = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+  const pendingAmount = (t.costItems || []).some(it => it.amountPending && !materialIsSupported(it));
+  const supportedCount = (t.costItems || []).filter(materialIsSupported).length;
+  const day = recorded ? taskDoneDate(t) : t.date;
+  const time = recorded ? t.doneTime || t.weatherSnapshot?.targetTime || '' : taskPlannedTime(t);
+  const moneyLabel = actual ? (pendingAmount ? 'ต้นทุนที่ทราบ' : 'ต้นทุนที่บันทึก') : recorded ? 'งบเดิม · ไม่รวมต้นทุนจริง' : 'งบประมาณตามแผน';
+  const moneyText = pendingAmount && !(Number(t.cost) > 0) ? 'รอระบุยอด' : hasValue(t.cost) ? fmtMoney(t.cost) + ' <em>บาท</em>' : 'ยังไม่ระบุ';
+  const showRevenue = Number(t.revenue) > 0 || t.incomeMode === 'harvest' || t.incomeMode === 'general';
+  const cycleLabel = c ? [c.plant, c.round ? 'รอบ ' + c.round : ''].filter(Boolean).join(' · ') : 'ไม่ผูกรอบปลูก';
+  const stage = project && projectStageById(project, t.projectStageId);
+  return `<div class="td-context"><span class="td-context-icon">${ic(p ? 'map' : 'briefcase')}</span><div><strong>${esc(p?.name || 'งานส่วนกลาง')}</strong><p>${esc(p ? cycleLabel : 'งานที่ไม่ผูกกับแปลง')}</p></div></div>
+    ${project ? `<button class="td-project-link" onclick="App.closeModal();App.projectOpen('${project.id}')"><span>${ic('briefcase')}</span><span><small>โครงการ${stage ? ' · ' + esc(stage.name) : ''}</small><strong>${esc(project.name)}</strong></span>${ic('chevron')}</button>` : ''}
+    <div class="td-highlights">
+      <section class="td-highlight"><span>${ic('calendar')} ${recorded ? (actual ? 'วันที่ทำจริง' : 'วันที่บันทึกผล') : 'กำหนดทำงาน'}</span><strong>${esc(day ? dateLabel(day) : recorded ? 'ยังไม่ระบุวัน' : 'ยังไม่กำหนดวัน')}</strong>${time ? `<small>เวลา ${esc(time)}</small>` : ''}</section>
+      <section class="td-highlight td-highlight-cost"><span>${ic('dollar')} ${moneyLabel}</span><strong>${moneyText}</strong><small>${pendingAmount ? 'ยังมียอดรอระบุ' : actual ? 'รวมค่าใช้จ่ายที่บันทึกในงานนี้' : 'ยังไม่ใช่ต้นทุนจริง'}</small>${supportedCount ? `<small>วัสดุสนับสนุน ${supportedCount} รายการ · จ่าย 0 บาท</small>` : ''}</section>
+      ${showRevenue ? `<section class="td-highlight td-highlight-revenue"><span>รายรับ${actual ? 'ที่บันทึก' : 'ตามแผน'}</span><strong>${hasValue(t.revenue) ? fmtMoney(t.revenue) + ' <em>บาท</em>' : 'ยังไม่ระบุ'}</strong></section>` : ''}
+    </div>
+    ${recorded && t.date ? `<p class="td-plan-date">${ic('calendar')} ตามแผน ${esc(dateLabel(t.date))}${taskPlannedTime(t) ? ' · ' + esc(taskPlannedTime(t)) : ''}</p>` : ''}
+    ${taskDataPending(t) ? `<div class="td-data-notice">${ic('alert')} <span><strong>ข้อมูลยังไม่ครบ</strong><span>${esc(taskDataIssues(t).join(' · '))}</span></span></div>` : ''}`;
+}
 /* ดูรายละเอียดงาน — กดที่แถวงานเพื่อดูว่าต้องทำอะไร + จัดการได้ */
 App.viewTask = function (id) {
   const t = S.tasks.find(x => x.id === id);
@@ -8252,22 +8275,11 @@ App.viewTask = function (id) {
   const p = t.plotId ? plotById(S, t.plotId) : null;
   const c = t.cycleId ? cycleById(S, t.cycleId) : null;
   const project = t.projectId ? projectById(t.projectId) : null;
-  const st = t.stockId ? stockById(S, t.stockId) : null;
-  const rows = [
-    { k: "วันที่", v: t.date ? `${dateLabel(t.date)} (${t.date})` : 'ยังไม่กำหนดวัน' },
-    ...(taskPlannedTime(t) ? [{ k: 'เวลาที่วางแผน', v: taskPlannedTime(t) }] : []),
-    ...(t.status === "done" || t.status === "failed" ? [{ k: t.status === "failed" ? "บันทึกผล" : "ทำจริง", v: `${dateLabel(taskDoneDate(t))}${t.doneTime || (t.weatherSnapshot && t.weatherSnapshot.targetTime) ? " " + (t.doneTime || t.weatherSnapshot.targetTime) : ""}` }] : []),
-    { k: "บันทึกให้กับ", v: p ? `แปลง ${p.name}` : "งานส่วนกลาง" },
-    { k: "รอบการปลูก", v: c ? c.plant : "—" },
-    ...(project ? [{ k: "โครงการ / ช่วง", v: project.name + " · " + (projectStageById(project, t.projectStageId)?.name || "ไม่ระบุช่วง") }] : []),
-    { k: "ต้นทุน", v: t.cost ? fmtMoney(t.cost) + " บาท" : "—" },
-    { k: "รายรับ", v: t.revenue ? fmtMoney(t.revenue) + " บาท" : "—" },
-  ];
   /* รายการค่าใช้จ่ายย่อย (ถ้ามีหลายรายการในงานเดียว) */
   const costItems = (t.costItems && t.costItems.length ? t.costItems : [])
     .filter(it => it.name || it.stockId || it.qty > 0 || it.totalCost > 0);
   const costListHtml = costItems.length ? `
-    <div class="td-cost-title">${ic("dollar")} ${taskHasActuals(t) ? "ค่าใช้จ่ายและวัสดุ" : "งบประมาณและวัสดุ"} (${costItems.length} รายการ)</div>
+    <details class="td-cost-breakdown"><summary>${ic("dollar")} ${taskHasActuals(t) ? "รายละเอียดต้นทุน" : "รายละเอียดงบประมาณ"} <span>${costItems.length} รายการ</span></summary>
     <div class="td-cost-list">
       ${costItems.map(it => {
         const si = it.stockId ? stockById(S, it.stockId) : null;
@@ -8275,13 +8287,16 @@ App.viewTask = function (id) {
         const meta = [];
         if (si) meta.push("จากสต็อก");
         if (materialIsSupported(it)) meta.push("ได้รับสนับสนุน · จ่ายจริง 0 บาท"+(it.sponsor?" · "+it.sponsor:""));
-        if (it.usageUnit) meta.push(fmtNum(it.usageQty) + " " + it.usageUnit);
-        else if (it.qty) meta.push(fmtNum(it.qty) + (it.unit ? " " + it.unit : ""));
+        if (!taskItemIsMaterial(it)) {
+          if (it.usageUnit && it.usageQty != null && it.usageQty !== '') meta.push(fmtNum(it.usageQty) + ' ' + it.usageUnit);
+          else if (it.qty != null && it.qty !== '') meta.push(fmtNum(it.qty) + (it.unit ? ' ' + it.unit : ''));
+        }
         const cat = costCatMap(S)[it.category];
         if (cat) meta.push(cat.label);
-        return `<div class="td-cost-row"><span>${esc(name)} ${meta.length ? `<span class="muted" style="font-size:.68rem">${esc(meta.join(" · "))}</span>` : ""}</span><b>${fmtMoney(it.totalCost)}</b></div>`;
+        const amount = materialIsSupported(it) ? '0 บาท' : it.amountPending || it.totalCost == null || it.totalCost === '' ? 'ยังไม่ระบุ' : fmtMoney(it.totalCost) + ' บาท';
+        return `<div class="td-cost-row"><span><strong>${esc(name)}</strong>${meta.length ? `<small>${esc(meta.join(" · "))}</small>` : ""}</span><b>${amount}</b></div>`;
       }).join("")}
-    </div>` : "";
+    </div></details>` : "";
   const planPhotos = taskPhotos(t);
   const donePhotos = taskDonePhotosOf(t);
   const planPhotoHtml = planPhotos.length ? `
@@ -8311,37 +8326,33 @@ App.viewTask = function (id) {
     </div>` : "";
   openModal(`
     <button class="modal-x" onclick="App.closeModal()">✕</button>
+    <div class="task-detail-view td-list">
     <h3>${esc(t.title)}</h3>
     <div class="modal-sub">${typeTag(t)} ${statusTag(taskStatusOf(t),t)}</div>
-    ${project ? `<button class="btn btn-sm btn-ghost" onclick="App.closeModal();App.projectOpen('${project.id}')">${ic("briefcase")} ดูโครงการ</button>` : ""}
-    <div class="td-list">
-      ${rows.map(r => `<div class="td-row"><span class="td-k">${r.k}</span><span class="td-v">${esc(r.v)}</span></div>`).join("")}
-    </div>
+    ${taskDetailOverviewHtml(t, p, c, project)}
     ${t.repeat?.active ? `<div class="task-repeat-detail">${ic("refresh")} <span>${esc(taskRepeatLabel(t.repeat))}<small>งานครั้งถัดไปสร้างเมื่อบันทึกผล และไม่ใช้วัสดุจากครั้งก่อนอัตโนมัติ</small></span><button class="btn btn-sm btn-ghost" onclick="App.stopTaskRepeat('${t.id}')">หยุดซ้ำ</button></div>` : ""}
-    ${taskMaterialItems(t).length ? `<section class="task-material-detail"><h4>ยาและวัสดุ${t.status === "planned" ? "ที่วางแผนใช้" : "ที่บันทึก"}</h4>${taskMaterialsHtml(t)}</section>` : ""}
+    ${taskMaterialItems(t).length ? `<section class="task-material-detail"><h4>วัสดุ${taskHasActuals(t) ? "ที่ใช้" : "ที่ระบุ"}<span>${taskMaterialItems(t).length} รายการ</span></h4>${taskMaterialsHtml(t)}</section>` : ""}
     ${costListHtml}
     ${t.applicationWork?`<div class="td-cost-title">ปริมาณงานจากผู้บันทึก</div><p>${esc(ApplicationRate.workText(t.applicationWork))}</p>`:''}
     ${waterDetailHtml}
     ${typeof Inspection !== 'undefined' ? inspectionDetailHtml(t) : ''}
     ${planPhotoHtml}
-    <div class="td-note">
-      <div class="td-note-title">${ic("info")} สิ่งที่ต้องทำ</div>
-      ${t.note ? `<div class="td-note-body">${esc(t.note)}</div>` : `<div class="muted" style="font-size:.76rem">ยังไม่มีรายละเอียด — กดแก้ไขเพื่อเพิ่มสิ่งที่ต้องทำ</div>`}
-    </div>
+    ${t.note ? `<div class="td-note"><div class="td-note-title">${ic("info")} แผนงาน / รายละเอียด</div><div class="td-note-body">${esc(t.note)}</div></div>` : ''}
     ${donePhotoHtml}
     ${doneNoteHtml}
     ${weatherDetailHtml}
-    <div class="modal-actions">
-      <button class="btn btn-sm btn-danger-soft" onclick="App.deleteTask('${t.id}')">${ic("trash")} ลบ</button>
-      <button class="btn btn-sm ${t.type==='inspect'?'btn-primary':'btn-outline'}" onclick="App.editTask('${t.id}')">${ic("pencil")} ${t.type==='inspect'?'แก้ไขผลตรวจ':'แก้ไขงาน'}</button>
+    <details class="td-other-actions"><summary>การจัดการเพิ่มเติม</summary><div>
+      <button class="btn btn-sm btn-ghost" onclick="App.gotoCalendar('${taskRecordDate(t)}')">${ic("calendar")} ดูในปฏิทิน</button>
       ${t.type === 'inspect' && t.plotId ? `<button class="btn btn-sm btn-outline" onclick="Inspection.history('${t.plotId}', '${t.cycleId || '__none__'}')">${ic('chart')} ผลตรวจย้อนหลัง</button>` : ''}
       ${t.status === "done" || t.status === "failed"
-        ? `${t.type==='inspect'?'':`<button class="btn btn-sm btn-primary" onclick="App.modalTaskComplete('${t.id}', true)">${ic("camera")} ${t.status === "failed" ? "แก้ผลไม่สำเร็จ" : "แก้ผลหลังทำ"}</button>`}
-           ${taskWeatherPlot(t) ? `<button class="btn btn-sm btn-outline" onclick="App.modalTaskWeatherBackfill('${t.id}')">${ic("droplet")} บันทึกอากาศย้อนหลัง</button>` : ""}
+        ? `${taskWeatherPlot(t) ? `<button class="btn btn-sm btn-outline" onclick="App.modalTaskWeatherBackfill('${t.id}')">${ic("droplet")} บันทึกอากาศย้อนหลัง</button>` : ""}
            <button class="btn btn-sm btn-outline" onclick="App.resetTaskPlanned('${t.id}')">${ic("refresh")} กลับเป็นแผน</button>`
-        : `<button class="btn btn-sm btn-danger-soft" onclick="App.modalTaskComplete('${t.id}', true, 'failed')">${ic("alert")} งานไม่สำเร็จ</button>
-           <button class="btn btn-sm btn-primary" onclick="App.modalTaskComplete('${t.id}', true)">${ic("check")} ทำเสร็จ</button>`}
-      <button class="btn btn-sm btn-ghost" onclick="App.gotoCalendar('${taskRecordDate(t)}')">${ic("calendar")} ไปดูในปฏิทิน</button>
+        : `<button class="btn btn-sm btn-danger-soft" onclick="App.modalTaskComplete('${t.id}', true, 'failed')">${ic("alert")} งานไม่สำเร็จ</button>`}
+      <button class="btn btn-sm btn-danger-soft" onclick="App.deleteTask('${t.id}')">${ic("trash")} ลบงาน</button>
+    </div></details></div>
+    <div class="modal-actions task-detail-actions">
+      <button class="btn btn-sm ${t.type==='inspect'&&['done','failed'].includes(t.status)?'btn-primary':'btn-outline'}" onclick="App.editTask('${t.id}')">${ic("pencil")} ${t.type==='inspect'?'แก้ไขผลตรวจ':'แก้ไขงาน'}</button>
+      ${t.type==='inspect'&&['done','failed'].includes(t.status) ? '' : `<button class="btn btn-sm btn-primary" onclick="App.modalTaskComplete('${t.id}', true)">${ic(taskHasActuals(t) ? 'camera' : 'check')} ${t.status==='done' ? 'แก้ผลหลังทำ' : t.status==='failed' ? 'แก้ผลไม่สำเร็จ' : taskNeedsMaterialReview(t) ? 'ตรวจและบันทึกผล' : 'ทำเสร็จ'}</button>`}
     </div>`);
 };
 App.stopTaskRepeat = function (id) {
