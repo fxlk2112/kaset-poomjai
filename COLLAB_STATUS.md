@@ -1,5 +1,15 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — MAIN-OVERVIEW-REFRESH-20261208
+
+- Owner: Codex, explicit user request to return to the main app and implement the supplied desktop/mobile design; SUCHA integration review.
+- Branch: `codex/main-overview-refresh`; source `4946c75`, refreshed `origin/develop` verified as ancestor. Previous copy preserved on its branch.
+- Task / Scope: Main entry overview visual refresh, date/plot context, compact project/plot cards, mobile record navigation, canonical material confirmation and cost/stock regression checks.
+- Files / lock: `js/farm-overview.js`, `css/farm-overview.css`, `index.html` and `sw.js` asset versions only, scoped tests/QA and design report. No competing active lock. Core ledger, stock, API and hardware contracts unchanged.
+- Status: COMPLETE_LOCAL — main entry refreshed; desktop/mobile light and dark browser QA PASS. 836 tests and relay 9 PASS; Pages artifact PASS; UI save/sync/reload/re-save cost and stock checks PASS. Evidence: `qa/main-overview/README.md` and `design-qa.md`.
+- Deployment: NOT_DEPLOYED; no production writes. Seven incomplete records retain their missing values. DATA_ONLY / SAFE_OFF.
+- Next action: Review the main-entry local preview at `http://127.0.0.1:4202/`.
+
 ## Task lock — MAGIC-OVERVIEW-COPY-20261208
 
 - Owner: Codex for Folk, explicit user request to make a copy and implement the approved overview; SUCHA retains integration review.

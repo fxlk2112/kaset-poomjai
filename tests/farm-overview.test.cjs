@@ -84,3 +84,41 @@ test('overview fixture has no invented times and cleanup preserves user times, c
   removeSampleTimes(state);removeSampleTimes(state);
   assert.deepEqual(state.tasks,[{id:'overview-moisture',cost:12},{id:'overview-fertilizer',time:'09:15',doneTime:'11:20'},{id:'overview-done-a-0'},{id:'real-task',time:'08:30',doneTime:'07:00'}]);
 });
+
+test('main overview plot selection scopes tasks, day counts and linked projects without mutating saved data',()=>{
+  const h=harness();h.ctx.mainFixture=require('../qa/main-overview/fixture.cjs').buildFixture();
+  h.run(`Object.assign(S,mainFixture);todayISO=()=>"2026-12-08";const before=JSON.stringify(S);
+    FarmOverview.filter('demo-plot-1');const filtered=overviewFilteredState(S,FarmOverview.selectedPlot);const html=renderHome();`);
+  assert.equal(h.run(`filtered.tasks.every(t=>t.plotId==='demo-plot-1')`),true);
+  assert.equal(h.run(`filtered.plots.length`),1);
+  assert.equal(h.run(`filtered.projects.length`),1);
+  assert.match(h.run('html'),/วันอังคารที่ 8 ธันวาคม 2569 · 3 งาน/);
+  assert.doesNotMatch(h.run('html'),/data-task-id="overview-measure"/);
+  h.run(`FarmOverview.filter('__central__');const central=overviewFilteredState(S,FarmOverview.selectedPlot);`);
+  assert.equal(h.run(`central.tasks.every(t=>!t.plotId)`),true);
+  assert.equal(h.run('central.plots.length'),0);
+  h.run(`FarmOverview.filter('no-such-plot')`);assert.equal(h.run('FarmOverview.selectedPlot'),'');
+  assert.equal(h.run('JSON.stringify(S)===before'),true);
+  assert.equal(h.run(`S.tasks.filter(t=>t.id.startsWith('missing-')&&!t.date).length`),7);
+});
+
+test('main recording inherits selected day and plot or central scope and preserves canonical forms',()=>{
+  const h=harness();h.ctx.entryCalls=[];
+  h.run(`App.modalTask=(date,preset)=>entryCalls.push({date,preset});const before=JSON.stringify(S);
+    FarmOverview.select('2026-11-28');FarmOverview.filter('demo-plot-2');FarmOverview.record();
+    FarmOverview.plan();FarmOverview.filter('__central__');FarmOverview.record();`);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.ctx.entryCalls)),[
+    {date:'2026-11-28',preset:{status:'done',plotId:'demo-plot-2'}},
+    {date:'2026-11-28',preset:{plotId:'demo-plot-2'}},
+    {date:'2026-11-28',preset:{status:'done',scope:'farm'}}
+  ]);
+  assert.equal(h.run('JSON.stringify(S)===before'),true);
+});
+
+test('plan progress remains unknown without planned tasks and partial outcomes never become completed',()=>{
+  const h=harness();h.run(`S.tasks=[{id:'partial',title:'งานทำบางส่วน',status:'failed',doneOutcome:'partial',doneDate:'2026-11-27',date:'2026-11-26',projectId:'overview-project-0'}];const html=renderHome();`);
+  assert.match(h.run('html'),/ทำแล้ว 0 จาก 1 งาน/);
+  assert.match(h.run('html'),/ทำบางส่วน/);
+  assert.match(h.run('html'),/ยังไม่มีงานตามแผนสำหรับคำนวณ/);
+  assert.doesNotMatch(h.run('html'),/null%|undefined%|NaN%|value="100"/);
+});
