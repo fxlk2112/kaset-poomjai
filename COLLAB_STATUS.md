@@ -1,5 +1,15 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — PINE-NEUTRAL-THEME-20261208
+
+- Owner: Codex, explicit user selection of the grey + pine palette; SUCHA retains shared integration review.
+- Branch: `codex/pine-neutral-theme`; source `3e7b9b5`, refreshed `origin/develop` verified as ancestor. Completed search/filter work preserved.
+- Task / Scope: Neutral grey light surfaces and charcoal dark surfaces, pine green accents, consistent input/card boundaries, reduced large green/gradient areas. Existing recording and theme/motion behavior retained.
+- Files / lock: `css/appearance.css`, browser/PWA theme colors in `js/appearance.js`, `manifest.json`, stylesheet/cache versions in `index.html`, `collector.html`, `wallet-preview.html`, `sw.js`; scoped QA artifacts and this handoff. No competing active lock; no business logic, API, schema, cost/stock write or hardware changes.
+- Status: COMPLETE_LOCAL — opaque grey/white light surfaces, charcoal dark surfaces and pine accents implemented. Inputs/search/focus, project progress, overview plot cards and ledger semantic amounts use the shared palette. Desktop/mobile screenshots and computed-style readbacks verified; 844 tests and relay 9 PASS. Evidence and limitations: `qa/pine-neutral/README.md`.
+- Deployment: NOT_DEPLOYED; seven incomplete records remain unchanged; DATA_ONLY / SAFE_OFF and same-origin API retained.
+- Next action: Review the main-app local preview at `http://127.0.0.1:4203/`.
+
 ## Task lock — SEARCH-FILTER-UI-20261208
 
 - Owner: Codex, explicit user request following the search/filter audit; SUCHA retains shared integration review.
