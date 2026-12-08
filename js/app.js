@@ -2212,7 +2212,7 @@ App.nextTrialArea = function(btn) {
   const index=areas.indexOf(btn.closest('.trial-batch-fold'));
   if(index===areas.length-1) { btn.closest('.modal').querySelector('button[type="submit"]').focus(); return; }
   areas.forEach((el,i)=>{el.open=i===index+1;});
-  areas[index+1].scrollIntoView({block:'start',behavior:'smooth'});areas[index+1].querySelector('summary').focus({preventScroll:true});
+  areas[index+1].scrollIntoView({block:'start',behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto')});areas[index+1].querySelector('summary').focus({preventScroll:true});
 };
 App.saveTrialBatch = function(e,id,metricId,date) {
   e.preventDefault();
@@ -2281,7 +2281,7 @@ App.closeTrial = function () {
 };
 App.scrollTrialSection = function (id) {
   const el = document.getElementById(`trialSec_${id}`);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (el) el.scrollIntoView({ behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto'), block: "start" });
 };
 App.setTrialMetric = function (metricId) {
   route.trialMetricId = metricId || "";
@@ -2506,7 +2506,7 @@ function trialWizardFocus(input, message, step) {
   setTimeout(() => {
     if (input) {
       setModalFieldError(input, message);
-      (input.closest(".field") || input).scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+      (input.closest(".field") || input).scrollIntoView({ behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto'), block: "center", inline: "nearest" });
       try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
     }
     toast(message);
@@ -4332,7 +4332,7 @@ App.finishTask = async function (id, allowNoPhoto) {
   if (!t) return;
   if (taskPhotoRecommended(t) && !allowNoPhoto && !taskDonePhotos.length) {
     const panel = document.querySelector(".task-photo-panel");
-    if (panel) panel.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+    if (panel) panel.scrollIntoView({ behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto'), block: "center", inline: "nearest" });
     toast(`งาน${TYPE_LABELS[t.type] || "นี้"}แนะนำให้แนบรูปหลังทำ หรือกดทำเสร็จโดยไม่แนบรูป`);
     return;
   }
@@ -4567,6 +4567,7 @@ function renderPlanner() {
     if (mode === "failed") return b.date.localeCompare(a.date);
     return a.date.localeCompare(b.date);
   });
+  const plannerPage = typeof FarmList === 'undefined' ? null : FarmList.window('planner',plannerItems,{mode:'more',signature:JSON.stringify([mode,plannerSearch])});
   const filterBtn = (key, count) => `
     <button class="planner-filter ${mode === key || (key === 'pending' && ['today','week','overdue'].includes(mode)) || (key === 'history' && ['done','failed'].includes(mode)) ? "active" : ""}" onclick="App.plannerFilter('${key}')">
       ${ic(modes[key].ico)} <span>${modes[key].label}</span><b>${fmtNum(count)}</b>
@@ -4605,7 +4606,8 @@ function renderPlanner() {
         <span class="badge ${mode === "overdue" || mode === "failed" ? "badge-red" : "badge-green"}">${fmtNum(plannerItems.length)} งาน</span>
       </div>
       ${plannerItems.length === 0 ? `<div class="empty compact-empty"><div class="e-ico">${ic(mode === "done" ? "check" : "calendar")}</div><div class="e-title">${mode === "overdue" ? "ไม่มีงานเลยกำหนด" : (mode === "failed" ? "ยังไม่มีงานไม่สำเร็จ" : (mode === "done" ? "ยังไม่มีงานที่เสร็จแล้ว" : "ไม่มีงานในช่วงนี้"))}</div><div class="muted">กดเพิ่มกิจกรรมเมื่อต้องวางแผนงานใหม่</div></div>` : ""}
-      ${plannerItems.map(t => taskRowHtml(t, { showDate: true, showNote: true, showDelete: true, showPlot: true })).join("")}
+      ${(plannerPage ? plannerPage.items : plannerItems).map(t => taskRowHtml(t, { showDate: true, showNote: true, showDelete: true, showPlot: true })).join("")}
+      ${plannerPage ? FarmList.html(plannerPage) : ''}
     </div>
     </div>
     <details class="planner-calendar-panel" ${plannerCalendarOpen ? "open" : "hidden"} ontoggle="App.plannerCalendarToggle(this)">
@@ -7070,7 +7072,7 @@ function focusModalInvalidField(form) {
   }
   setModalFieldError(first, modalValidationMessage(first));
   const target = first.closest(".field") || first;
-  target.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  target.scrollIntoView({ behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto'), block: "center", inline: "nearest" });
   setTimeout(() => {
     try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
   }, 220);
@@ -7917,7 +7919,7 @@ App.submitDeduct = function (e, id) {
   const input = document.getElementById("d_qty");
   if (!App.stockDeductLimit(input, id)) {
     setModalFieldError(input, input.validationMessage);
-    (input.closest(".field") || input).scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+    (input.closest(".field") || input).scrollIntoView({ behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto'), block: "center", inline: "nearest" });
     setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (err) { input.focus(); } }, 220);
     return false;
   }
@@ -8060,6 +8062,7 @@ let taskLightboxEl = null;
 function showTaskLightbox(photos, idx, renderAction) {
   const list = (photos || []).filter(Boolean);
   if (!list.length) return;
+  if (typeof EvidenceViewer !== 'undefined') return EvidenceViewer.open(list.map(taskPhotoUrl), idx);
   const n = list.length;
   const cur = ((idx % n) + n) % n;
   if (!taskLightboxEl) {
@@ -8077,6 +8080,7 @@ function showTaskLightbox(photos, idx, renderAction) {
     </div>`;
 }
 App.closeTaskLightbox = function () {
+  if (typeof EvidenceViewer !== 'undefined') EvidenceViewer.close();
   if (taskLightboxEl) taskLightboxEl.innerHTML = "";
 };
 App.viewTaskTempPhoto = function (mode, idx) {
@@ -9700,7 +9704,7 @@ App.submitTask = function (e, editId, validateOnly) {
         const input = row ? row.querySelector(".ci-qty") : null;
         if (input) {
           setModalFieldError(input, msg);
-          (input.closest(".field") || input).scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+          (input.closest(".field") || input).scrollIntoView({ behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto'), block: "center", inline: "nearest" });
           setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }, 220);
         }
         return false;

@@ -1,5 +1,15 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — SYSTEM-THEME-MOTION-20261208
+
+- Owner: Codex, explicit user request to implement the reviewed system-wide themes, scrolling and motion; SUCHA retains integration review.
+- Branch: `codex/system-theme-motion`; source `d8e42ba`, refreshed `origin/develop` verified as ancestor. Completed overview work preserved.
+- Task / Scope: Shared light/dark surfaces and accessible appearance controls, reduced motion, native scrolling, bounded stock/ledger lists and activity-history loading, evidence navigation; retain canonical recording/accounting.
+- Files / lock: new shared appearance/list/evidence modules and styles; scoped `js/auth.js`, `js/app.js`, `js/stock.js`, `js/ledger-preview.js`, `js/cycle-notebook.js`, `js/plot-materials.js`, overview/calendar/inspection/sales scroll hooks, `index.html`, companion `collector.html`/`wallet-preview.html` and the existing theme-button adapter in `js/wallet-read-ui.js`, `sw.js`, focused tests/QA and handoff. No competing active lock; existing locks are completed history. No backend/schema, data-write or hardware contract changes.
+- Status: COMPLETE_LOCAL — shared themes, native scroll/list navigation and manual evidence slider implemented. Desktop 1440×1000 and mobile 390×844 / 360×800 browser QA PASS; 841 tests and relay 9 PASS; local shipped-handler save/reload/re-save confirms one 50-baht cost and one 1-kg stock deduction. Evidence and limits: `qa/system-appearance/README.md`.
+- Deployment: NOT_DEPLOYED. Seven incomplete entries retain their missing values. DATA_ONLY / SAFE_OFF and same-origin API retained.
+- Next action: Review the local main-app preview at `http://127.0.0.1:4203/`.
+
 ## Task lock — MAIN-OVERVIEW-REFRESH-20261208
 
 - Owner: Codex, explicit user request to return to the main app and implement the supplied desktop/mobile design; SUCHA integration review.

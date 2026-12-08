@@ -108,7 +108,7 @@ const FarmOverview = {
   preset() { return this.selectedPlot==='__central__'?{scope:'farm'}:this.selectedPlot?{plotId:this.selectedPlot}:{}; },
   record() { App.modalTask(overviewValidDate(this.selected)?this.selected:todayISO(),{status:'done',...this.preset()}); },
   plan() { App.modalTask(overviewValidDate(this.selected)?this.selected:todayISO(),this.preset()); },
-  scrollTo(id) { document.getElementById(id)?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}); },
+  scrollTo(id) { document.getElementById(id)?.scrollIntoView({block:'start',behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto')}); },
   showOverdue() { const el=document.getElementById('overviewOverdue');if(el){el.open=true;this.scrollTo('overviewOverdue');} },
   select(date) { if(!overviewValidDate(date))return; this.selected=date; this.allUpcoming=false; render(); document.querySelector('.fo-day.selected')?.focus({preventScroll:true}); },
   shift(days) { this.select(overviewOffset(this.selected||todayISO(),days)); },

@@ -85,8 +85,10 @@
   const preview = {
     rowsFromState,
     rows: [],
+    filters: {},
     render(state) {
       this.rows = rowsFromState(state);
+      this.restoreFilters = true;
       const plotOptions = [...new Set(this.rows.map(row => row.plotId))];
       const cell = value => `<td>${escapeHtml(value === '' || value == null ? '—' : value)}</td>`;
       const rowHtml = (row, index) => `<tr data-ledger-index="${index}">
@@ -100,6 +102,7 @@
         <td class="ledger-num" data-ledger-extra>${quantity(row.pack)}</td><td class="ledger-num" data-ledger-extra>${quantity(row.used)}</td><td class="ledger-num" data-ledger-extra>${quantity(row.unitPrice)}</td>
         ${cell(row.note)}</tr>`;
       const option = (value, label) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
+      this.rowHtml = rowHtml;
       return `<section class="ledger-preview" aria-label="สมุดฟาร์มแบบตาราง">
         <div class="ledger-head"><div><p class="ledger-eyebrow">ตัวอย่างมุมมองตาราง · อ่านจากข้อมูลเว็บ</p><h1>สมุดฟาร์ม</h1><p>รูปแบบตารางอ้างอิงจาก Farm Record ใน Lark · ข้อมูลในหน้านี้อ่านอย่างเดียวและอัปเดตตามกิจกรรมที่บันทึกในเว็บ</p></div><button class="btn btn-outline" onclick="App.nav('analytics')">กลับรายงาน</button></div>
         <div class="ledger-summary"><div><span>รายการที่แสดง</span><strong id="ledgerCount">0</strong></div><div><span>ต้นทุน</span><strong id="ledgerCost">0.00</strong></div><div><span>รายได้</span><strong id="ledgerRevenue">0.00</strong></div><div><span>ส่วนต่าง</span><strong id="ledgerNet">0.00</strong></div></div>
@@ -115,18 +118,30 @@
       </section>`;
     },
     apply() {
+      if(this.restoreFilters){
+        for(const [id,value] of Object.entries(this.filters)){const el=document.getElementById(id);if(el)el.value=value;}
+        const scroll=document.getElementById('ledgerScroll'),button=document.getElementById('ledgerDetailButton');
+        if(scroll){scroll.classList.toggle('show-detail',!!this.details);scroll.scrollLeft=this.scrollLeft || 0;}
+        if(button){button.setAttribute('aria-pressed',String(!!this.details));button.textContent=this.details?'ซ่อนคอลัมน์เสริม':'ดูทุกคอลัมน์';}
+        this.restoreFilters=false;
+      }
       const get = id => document.getElementById(id)?.value || '';
+      this.filters=Object.fromEntries(['ledgerPlot','ledgerKind','ledgerFrom','ledgerTo','ledgerSearch'].map(id=>[id,get(id)]));
       const plot = get('ledgerPlot'), kind = get('ledgerKind'), from = get('ledgerFrom'), to = get('ledgerTo');
       const query = get('ledgerSearch').trim().toLocaleLowerCase('th');
       let count = 0, cost = 0, revenue = 0;
-      document.querySelectorAll('#ledgerBody tr').forEach(tr => {
-        const row = this.rows[Number(tr.dataset.ledgerIndex)];
+      const matches=[];
+      this.rows.forEach((row,index) => {
         const search = `${row.plot} ${row.cycle} ${row.title} ${row.topic} ${row.costType} ${row.description} ${row.note}`.toLocaleLowerCase('th');
         const show = (!plot || row.plotId === plot) && (!kind || row.kind === kind)
           && (!from || row.date >= from) && (!to || row.date <= to) && (!query || search.includes(query));
-        tr.hidden = !show;
-        if (show) { count++; if (row.amount < 0) cost -= row.amount; else if (row.amount > 0) revenue += row.amount; }
+        if (show) { matches.push({row,index}); count++; if (row.amount < 0) cost -= row.amount; else if (row.amount > 0) revenue += row.amount; }
       });
+      const page = root.FarmList?.window('ledger',matches,{signature:JSON.stringify([plot,kind,from,to,query]),anchor:'#ledgerScroll',refresh:()=>this.apply()});
+      if(this.rowHtml) document.getElementById('ledgerBody').innerHTML=(page?page.items:matches).map(({row,index})=>this.rowHtml(row,index)).join('');
+      let nav=document.getElementById('ledgerPagination');
+      if(!nav && root.FarmList){nav=document.createElement('div');nav.id='ledgerPagination';document.getElementById('ledgerScroll').after(nav);}
+      if(nav && page)nav.innerHTML=root.FarmList.html(page);
       document.getElementById('ledgerCount').textContent = String(count);
       document.getElementById('ledgerCost').textContent = money(cost);
       document.getElementById('ledgerRevenue').textContent = money(revenue);
@@ -137,10 +152,11 @@
       const scroll = document.getElementById('ledgerScroll');
       const button = document.getElementById('ledgerDetailButton');
       const expanded = scroll.classList.toggle('show-detail');
+      this.details=expanded;
       button.setAttribute('aria-pressed', String(expanded));
       button.textContent = expanded ? 'ซ่อนคอลัมน์เสริม' : 'ดูทุกคอลัมน์';
     },
-    open(taskId) { if (root.App && typeof root.App.viewTask === 'function') root.App.viewTask(taskId); }
+    open(taskId) { this.scrollLeft=document.getElementById('ledgerScroll')?.scrollLeft || 0;if (root.App && typeof root.App.viewTask === 'function') root.App.viewTask(taskId); }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = preview;
   else root.LedgerPreview = preview;

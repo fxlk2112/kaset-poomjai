@@ -441,7 +441,7 @@ App.submitSale = function (e, saleId) {
       if (input) {
         input.setCustomValidity(msg);
         setModalFieldError(input, msg);
-        (input.closest(".field") || input).scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+        (input.closest(".field") || input).scrollIntoView({ behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto'), block: "center", inline: "nearest" });
         setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }, 220);
       } else {
         toast(`ของไม่พอ: ${x.name} (ขายได้ ${fmtNum(avail)} ${x.unit})`);

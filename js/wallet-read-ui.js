@@ -185,6 +185,6 @@
   $('openingButton').onclick=()=>openFunds('opening');$('receive').onclick=()=>openFunds('income');$('newExpense').href=M.baseUrl;$('sync').onclick=sync;$('refreshPayers').onclick=async()=>{await loadPayers();sync();};
   $('search').oninput=render;document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render();});
   $('privacy').onclick=()=>{hidden=!hidden;$('privacy').setAttribute('aria-pressed',String(hidden));$('privacy').setAttribute('aria-label',hidden?'แสดงจำนวนเงิน':'ซ่อนจำนวนเงิน');$('privacy').title=hidden?'แสดงจำนวนเงิน':'ซ่อนจำนวนเงิน';$('privacy').innerHTML=`<i data-lucide="${hidden?'eye-off':'eye'}"></i>`;render();};
-  $('theme').onclick=()=>{const dark=document.body.classList.toggle('dark');$('theme').setAttribute('aria-label',dark?'สลับโหมดสว่าง':'สลับโหมดมืด');$('theme').title=dark?'สลับโหมดสว่าง':'สลับโหมดมืด';$('theme').innerHTML=`<i data-lucide="${dark?'sun':'moon'}"></i>`;icons();};
+  if(!window.AppAppearance) $('theme').onclick=()=>{const dark=document.body.classList.toggle('dark');$('theme').setAttribute('aria-label',dark?'สลับโหมดสว่าง':'สลับโหมดมืด');$('theme').title=dark?'สลับโหมดสว่าง':'สลับโหมดมืด';$('theme').innerHTML=`<i data-lucide="${dark?'sun':'moon'}"></i>`;icons();};
   render();loadPayers().then(sync);setInterval(()=>{if(!document.hidden)sync();},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});window.addEventListener('online',()=>loadPayers().then(sync));
 })();

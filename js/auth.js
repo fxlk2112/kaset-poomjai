@@ -1049,6 +1049,7 @@ App.adminDownloadJson = async function (email) {
 
 /* ---------- ธีม: สว่าง / มืด / ตามระบบ / ตามเวลา (18:00-06:00 มืด) ---------- */
 Auth.applyTheme = function () {
+  if (typeof AppAppearance !== 'undefined') return AppAppearance.apply();
   let mode = "system";
   try { mode = localStorage.getItem("farmult-theme") || "system"; } catch (e) {}
   let dark;
@@ -1068,9 +1069,11 @@ setInterval(() => {
   try { if ((localStorage.getItem("farmult-theme") || "system") === "auto") Auth.applyTheme(); } catch (e) {}
 }, 60000);
 Auth.getTheme = function () {
+  if (typeof AppAppearance !== 'undefined') return AppAppearance.getTheme();
   try { return localStorage.getItem("farmult-theme") || "system"; } catch (e) { return "system"; }
 };
 Auth.setTheme = function (mode) {
+  if (typeof AppAppearance !== 'undefined') { AppAppearance.setTheme(mode); return; }
   try { localStorage.setItem("farmult-theme", mode); } catch (e) {}
   Auth.applyTheme();
   render();
@@ -1130,6 +1133,7 @@ Auth.fillProfilePanel = function () {
       </div>
     </div>
     <div class="pp-actions">
+      ${typeof AppAppearance !== 'undefined' ? `<button class="btn btn-outline btn-block" onclick="Auth.closeProfile();AppAppearance.open()">${ic('gear')} การแสดงผล · ธีม / ตัวอักษร</button>` : ''}
       <button class="btn btn-outline btn-block" onclick="Auth.closeProfile();App.nav('settings')">${ic('gear')} ตั้งค่าบัญชี</button>
       ${s.admin ? `<button class="btn btn-primary btn-block" onclick="Auth.closeProfile();App.adminView()">${ic("user")} ดูข้อมูลทุกบัญชี</button>` : ""}
       <button class="btn btn-outline btn-block" onclick="Auth.closeProfile();App.authSyncNow()">${ic("refresh")} ซิงก์ขึ้นคลาวด์</button>

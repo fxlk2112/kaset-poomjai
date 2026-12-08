@@ -77,7 +77,7 @@ const FarmCalendar={
   mode:'',project:'',status:'',filtersOpen:false,doneOpen:false,
   selected(){return overviewValidDate(cal.sel)?cal.sel:`${cal.y}-${String(cal.m+1).padStart(2,'0')}-01`;},
   currentMode(){return this.mode||(matchMedia('(max-width:899px)').matches?'week':'month');},
-  select(date,focus=false){if(!overviewValidDate(date))return;const d=new Date(date+'T12:00:00');cal={y:d.getFullYear(),m:d.getMonth(),sel:date};rerender();if(focus&&matchMedia('(max-width:899px)').matches)document.getElementById('fcSelectedHeading')?.scrollIntoView({block:'start',behavior:'smooth'});},
+  select(date,focus=false){if(!overviewValidDate(date))return;const d=new Date(date+'T12:00:00');cal={y:d.getFullYear(),m:d.getMonth(),sel:date};rerender();if(focus&&matchMedia('(max-width:899px)').matches)document.getElementById('fcSelectedHeading')?.scrollIntoView({block:'start',behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto')});},
   view(mode){if(!['day','week','month'].includes(mode))return;this.mode=mode;rerender();},
   move(delta){const mode=this.currentMode(),date=this.selected();this.select(mode==='month'?farmCalendarMonth(date,delta):overviewOffset(date,delta*(mode==='week'?7:1)));},
   today(){this.select(todayISO());},

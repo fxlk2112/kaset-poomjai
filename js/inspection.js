@@ -311,7 +311,7 @@ const Inspection = {
     const item=document.getElementById('inspectionPoint'+i);if(!item)return;
     this.activePoint=i;
     document.querySelectorAll('#inspectionPoints details').forEach(el=>{el.open=el===item;});
-    item.scrollIntoView({block:'start',behavior:'smooth'});item.querySelector('summary')?.focus({preventScroll:true});
+    item.scrollIntoView({block:'start',behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto')});item.querySelector('summary')?.focus({preventScroll:true});
   },
   removePoint(i) { this.draft.points.splice(i,1);this.activePoint=Math.max(0,Math.min(this.activePoint || 0,this.draft.points.length-1));this.pointsRender();this.dirty(); },
   pointsRender() {

@@ -118,11 +118,15 @@ function stockListHtml() {
     return true;
   });
   const noFilters = !q && stockFilter === "all" && !stockCat && stockPhotoFilter === "all";
+  const page = typeof FarmList === 'undefined' ? null : FarmList.window('stock:'+stockViewOwnerEmail(),list,{
+    signature:JSON.stringify([q,stockFilter,stockCat,stockPhotoFilter]),anchor:'#stockListWrap',
+    refresh:()=>{const wrap=document.getElementById('stockListWrap');if(wrap)wrap.innerHTML=stockListHtml();}
+  });
   const emptyTitle = q ? "ไม่พบรายการที่ค้นหา" : (noFilters ? "ยังไม่มีสินค้าในสต็อก" : (stockPhotoFilter === "missing" ? "ทุกรายการมีรูปแล้ว" : (stockPhotoFilter === "with" ? "ยังไม่มีรายการที่มีรูป" : (stockCat ? "ไม่มีของในหมวดนี้" : (stockFilter === "has" ? "ยังไม่มีของในสต็อก" : (stockFilter === "out" ? "ไม่มีของที่หมด" : (stockFilter === "sealed" ? "ไม่มีของที่ยังไม่เปิดใช้" : "ไม่มีของที่เปิดใช้แล้ว")))))));
   const emptySub = q ? "ลองค้นด้วยชื่อ หรือรหัสสินค้า (เช่น 00-0000-269)" : (noFilters ? "เพิ่มยา ปุ๋ย เมล็ดพันธุ์ หรือวัสดุที่มีอยู่ก่อน แล้วเลือกใช้ตอนบันทึกกิจกรรม" : (stockPhotoFilter === "missing" ? "พร้อมใช้งานครบเรื่องรูปสินค้าแล้ว" : (stockPhotoFilter === "with" ? "กดเพิ่มรูปในรายละเอียดสินค้าเพื่อเริ่มเก็บรูป" : (stockCat ? "ลองเลือกหมวดอื่น หรือกด 'ทุกหมวดสินค้า'" : (stockFilter === "has" ? "กด รับของเข้า เพื่อเพิ่มของเข้าสต็อก" : (stockFilter === "opened" ? "เมื่อใช้ของไม่หมด จะมีของเหลือจากการเปิดใช้ที่นี่" : ""))))));
   const emptyHtml = list.length === 0 ? `<div class="card"><div class="empty"><div class="e-ico">${ic("box")}</div><div class="e-title">${emptyTitle}</div>${emptySub ? `<div class="muted">${emptySub}</div>` : ""}${noFilters ? `<button class="btn btn-primary mt-12" onclick="App.modalStock()">${ic("plus")} เพิ่มสินค้า</button>` : ""}</div></div>` : "";
   const grid = `<div class="card-grid stock-grid stock-grid-${stockDensity}">
-    ${list.map(x => {
+    ${(page ? page.items : list).map(x => {
       const open = Number(x.openQty) || 0;
       const out = (Number(x.qty) || 0) + open <= 0; // ยาหมด
       const hasPhoto = stockHasPhoto(x);
@@ -154,7 +158,7 @@ function stockListHtml() {
       </div>`;
     }).join("")}
     </div>`;
-  return emptyHtml + grid;
+  return emptyHtml + grid + (page ? FarmList.html(page) : '');
 }
 function stockFilterOptionsHtml() {
   const data = stockActiveList();
@@ -703,6 +707,7 @@ let lightboxEl = null;
 App.viewPhoto = function (id, idx) {
   const photos = stockPhotos(stockActiveById(id));
   if (!photos.length) return;
+  if (typeof EvidenceViewer !== 'undefined') return EvidenceViewer.open(photos.map(photo=>stockPhotoSrc({photo})),idx);
   const n = photos.length;
   const cur = ((idx % n) + n) % n;
   if (!lightboxEl) {
@@ -720,6 +725,7 @@ App.viewPhoto = function (id, idx) {
     </div>`;
 };
 App.closeLightbox = function () {
+  if (typeof EvidenceViewer !== 'undefined') EvidenceViewer.close();
   if (lightboxEl) lightboxEl.innerHTML = "";
 };
 

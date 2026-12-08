@@ -78,7 +78,8 @@ test('failed encryption persistence keeps original data; wrong keys and contexts
 test('page boots locked and cannot load cached wallet UI until authenticated',async()=>{
   const root=path.join(__dirname,'..'),read=p=>fs.readFile(path.join(root,p),'utf8');
   const html=await read('wallet-preview.html'),ui=await read('js/wallet-read-ui.js'),gate=await read('js/wallet-access.js'),server=await read('tools/wallet-read-server.cjs');
-  assert.match(html,/<body class="wallet-locked">/);assert.doesNotMatch(html,/<script src="js\/wallet-read-ui.js/);
+  const bodyClasses=html.match(/<body\b[^>]*\bclass="([^"]*)"/)?.[1].split(/\s+/)||[];
+  assert.ok(bodyClasses.includes('wallet-locked'),'Wallet must boot locked, even with additional presentation classes');assert.doesNotMatch(html,/<script src="js\/wallet-read-ui.js/);
   assert.doesNotMatch(ui,/localStorage\./);assert.match(ui,/WalletAccess.fetch\('/);assert.match(ui,/WalletAccess.fetch\(url/);
   assert.ok(gate.indexOf('await vault.load(')<gate.indexOf("await script('js/wallet-read-ui.js')"));
   assert.ok(server.indexOf('if(!pin.valid(token))')<server.indexOf("if(url.pathname==='/__wallet/attachment')"));
