@@ -2,7 +2,24 @@
 
 ชุด React สำหรับนำคอมโพเนนต์ Magic UI มาใช้กับเว็บเดิมในขั้นถัดไป ติดตั้งจริงด้วย registry ทางการ ไม่ใช่เพียงภาพตัวอย่าง
 
-เว็บหลักยังเป็น HTML/JavaScript เดิม ชุดนี้แยก build และ CSS อยู่ใต้ `ui/` จึงยังไม่เปลี่ยนหน้าภาพรวมฟาร์ม ไม่เชื่อมบัญชีหรืออ่าน/เขียนข้อมูลฟาร์ม และไม่ได้รวมใน production release
+เว็บหลักยังเป็น HTML/JavaScript เดิม ชุดนี้แยก build อยู่ใต้ `ui/` และไม่ได้รวมใน production release หน้าทดสอบคอมโพเนนต์ยังแยกจากข้อมูลฟาร์ม ส่วนสำเนาภาพรวมที่เชื่อมข้อมูลเดิมอยู่ใน `src/overview/` ตามคำสั่งด้านล่าง
+
+## สำเนาหน้าภาพรวมฟาร์ม
+
+```powershell
+npm run ui:overview:build
+npm run preview
+```
+
+เปิด `http://127.0.0.1:4173/overview-magic.html?projectPreview=1` เพื่อใช้บัญชี preview ในเครื่องเดียวกับเว็บเดิม ถ้าบัญชีนี้ไม่มีข้อมูล จะแสดงหน้าว่างตามจริง ไม่เติมข้อมูลสมมติให้อัตโนมัติ
+
+- `index.html` เดิมคงอยู่; `overview-magic.html` และ `ui/dist-overview/` สร้างใหม่ได้ด้วยคำสั่ง build และไม่ commit
+- `js/magic-overview-bridge.js` อ่าน `S`, `overviewModel`, `projectPlanProgress` เดิม ปุ่มบันทึกเรียก handlers เดิมที่ตรวจปริมาณและต้นทุนก่อนยืนยัน
+- React/Tailwind อยู่ใน ShadowRoot ไม่กระจาย CSS ไปยังฟอร์มและหน้าระบบเดิม
+- สำเนาไม่ลงทะเบียน service worker ใหม่ และไม่มี backend URL ภายนอกหรือระบบบัญชี/ต้นทุนแยก
+- ใช้ข้อมูลของบัญชีและ origin ที่เปิดอยู่ ไม่ดึงข้อมูลบัญชี production มาที่ localhost อัตโนมัติ
+
+สำหรับข้อมูลตัวอย่างและการทดสอบ save/load ผ่าน API ในเครื่อง: ดู `../qa/magic-overview/README.md` และเปิด `http://127.0.0.1:4201/` เมื่อ QA server ทำงาน
 
 ## เปิดใช้งาน
 
@@ -48,7 +65,7 @@ npx --yes shadcn@4.24.1 add @magicui/file-tree
 
 สีเขียวและขอบการ์ดอยู่ใน `src/styles.css` เฉพาะ preview นี้ รองรับ `prefers-reduced-motion` และปุ่มขนาดอย่างน้อย 44px
 
-ก่อนใช้บนหน้าภาพรวมจริง ต้องทำงาน integration แยก: mount/unmount ในส่วนที่กำหนด, จำกัด CSS ไม่ให้กระทบเว็บเดิม, ใช้ข้อมูลและ handlers เดิม, ตรวจ bundle/cache และ same-origin release pipeline คอมโพเนนต์แสดงเปอร์เซ็นต์ของ upstream ปัดเป็นจำนวนเต็ม จึงต้องกำหนดรูปแบบทศนิยม/ค่าว่างตามข้อมูลจริงเมื่อเชื่อมโครงการ
+สำเนา overview มี mount/unmount, CSS isolation และเชื่อม handlers เดิมแล้ว เปอร์เซ็นต์ใช้ `projectPlanProgress` ของระบบเดิม; ค่าว่างแสดงว่าไม่มีงานตามแผน ไม่แสดง `null%` ก่อนรวมเป็น production ยังต้องนำ copy entry/build เข้ากระบวนการ release ตาม scope ที่อนุมัติ
 
 ไม่เพิ่ม root workspace หรือเปลี่ยนคำสั่ง `npm run check` เดิม งานติดตั้งนี้เพิ่มเพียงคำสั่ง `ui:*` สำหรับใช้งานแพ็กเกจแยก
 

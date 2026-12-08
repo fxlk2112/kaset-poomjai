@@ -10,7 +10,8 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:overview": "npm run check && vite build --config vite.overview.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-icons": "1.3.2",

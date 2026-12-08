@@ -11,6 +11,7 @@
     "ui:dev": "npm --prefix ui run dev",
     "ui:check": "npm --prefix ui run check",
     "ui:build": "npm --prefix ui run build",
-    "ui:preview": "npm --prefix ui run preview"
+    "ui:preview": "npm --prefix ui run preview",
+    "ui:overview:build": "npm --prefix ui run build:overview && node scripts/build-magic-overview.mjs"
   }
 }

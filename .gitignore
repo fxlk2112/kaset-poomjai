@@ -37,6 +37,8 @@ secrets/
 # Dependencies, build output, and local logs
 node_modules/
 dist/
+ui/dist-overview/
+overview-magic.html
 coverage/
 *.log
 

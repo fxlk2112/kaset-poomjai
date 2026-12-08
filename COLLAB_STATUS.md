@@ -1,5 +1,15 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — MAGIC-OVERVIEW-COPY-20261208
+
+- Owner: Codex for Folk, explicit user request to make a copy and implement the approved overview; SUCHA retains integration review.
+- Branch: `codex/magic-overview-copy`; baseline `d48c7b2` preserves the completed Magic UI setup, based on refreshed `origin/develop`.
+- Task / Scope: Separate local overview entry using Magic UI, canonical farm state and original activity/material confirmation handlers. Desktop/mobile visual QA and isolated cost/stock persistence checks.
+- Files / lock: `ui/src/overview/**`, `ui/vite.overview.config.ts`, `ui/package.json`, root package scripts, new copy builder/bridge/scoped shell CSS, scoped tests/QA and design QA. No conflicting active lock. Original entry, ledger, API, stock and backend remain unchanged.
+- Status: COMPLETE_LOCAL — copied desktop/mobile overview uses canonical data and guarded recording. TypeScript/Vite PASS; 833 tests and relay 9 PASS; UI confirmation, sync/reload/re-save and persisted cost/stock checks PASS. See `qa/magic-overview/README.md` and `design-qa.md`.
+- Deployment: NOT_DEPLOYED. No production writes; seven incomplete records stay untouched. DATA_ONLY / SAFE_OFF retained.
+- Next action: Review the local copy at `http://127.0.0.1:4201/` before production-entry integration.
+
 ## Task lock — MAGIC-UI-SETUP-20261208
 
 - Owner: Codex for Folk, explicit user request to install Magic UI; SUCHA retains integration review.
