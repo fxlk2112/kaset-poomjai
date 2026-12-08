@@ -1,5 +1,16 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — PLOT-TABS-MOTION-20261208
+
+- Owner: Codex, user-authorized edit alignment and Aviro-style plot tabs; SUCHA integration review retained.
+- Branch: `codex/plot-tabs-motion`; source `05d066c`, refreshed `origin/develop` verified as ancestor.
+- Task / Scope: Align history evidence/edit controls independently of label length; replace rectangular plot tabs with one rounded track and stretching/sliding selection, with reduced-motion and responsive behavior.
+- Files / lock: scoped `css/appearance.css`, `js/cycle-notebook.js`, plot-tab render/mount hooks in `js/app.js`, new presentation-only tab module/tests, asset references/cache in `index.html`, `collector.html`, `wallet-preview.html`, `sw.js`; QA evidence and this handoff. No overlapping active owner lock. No accounting, inventory, data-write, API or hardware changes.
+- Status: COMPLETE_LOCAL — fixed evidence/edit grid with 72×44 edit buttons; rounded plot track with stretching/sliding selection and press feedback. Desktop/mobile light/dark browser readbacks and screenshots PASS, including 1024px and 320px widths; keyboard focus and Calm mode verified. `npm run check`: 848 PASS, relay 9 PASS. Evidence: `qa/plot-tabs-motion/README.md`.
+- Commit: local HEAD on `codex/plot-tabs-motion` after this handoff; exact hash reported in the final response.
+- Deployment: NOT_DEPLOYED; seven incomplete records remain unedited. DATA_ONLY / SAFE_OFF retained.
+- Next action: Review the updated plot page in the local preview at `http://127.0.0.1:4203/`.
+
 ## Task lock — PLOT-HEADER-ACTIONS-20261208
 
 - Owner: Codex, user-reported plot header and history-action screenshots; SUCHA integration review retained.

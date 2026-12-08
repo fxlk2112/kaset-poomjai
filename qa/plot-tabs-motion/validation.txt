@@ -1,0 +1,10 @@
+✔ sensor ingest is idempotent and older samples cannot replace latest (13.1661ms)
+ℹ tests 848
+ℹ suites 0
+ℹ pass 848
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3823.5005
+RELAY_VALIDATION_OK messages=9

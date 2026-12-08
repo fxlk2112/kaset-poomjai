@@ -43,9 +43,29 @@
   html[data-appearance] :is(body,body.concept) .btn,html[data-appearance] #view .btn { border-radius:24px; min-height:44px; }
   /* Compact text actions keep their touch target without becoming circular pills. */
   html[data-appearance] #app .btn.btn-sm { border-radius:10px; min-height:44px; }
-  html[data-appearance] #app .nb-history-table td>.btn { min-width:72px; padding:8px 12px; }
+  html[data-appearance] #app .nb-table-actions { display:grid; grid-template-columns:minmax(0,1fr) 72px; gap:6px; align-items:start; min-width:0; }
+  html[data-appearance] #app .nb-table-actions>.btn { width:100%; min-width:0; min-height:44px; margin:0; padding:8px 6px; white-space:nowrap; }
+  html[data-appearance] #app .nb-table-actions>.nb-table-reschedule { grid-column:1/-1; }
   html[data-appearance] #app .nb-history-table th:nth-child(3) { width:23%; }
-  html[data-appearance] #app .nb-history-table th:last-child { width:20%; }
+  html[data-appearance] #app .nb-history-table th:last-child { width:220px; }
+  @media(max-width:700px) {
+    html[data-appearance] #app .nb-history-table td:last-child { grid-template-columns:minmax(0,1fr); }
+    html[data-appearance] #app .nb-history-table .nb-table-actions { grid-column:1; }
+  }
+  /* One shared capsule; selection geometry is animated by the presentation-only tab module. */
+  html[data-appearance] #view .plot-tabs-scroll { max-width:100%; margin:14px 0 18px; overflow-x:auto; border-radius:999px; }
+  html[data-appearance] #view .plot-detail-tabs { position:relative; inset:auto; display:flex; width:max-content; min-width:100%; margin:0; padding:4px; gap:0; border:0; border-radius:999px; background:var(--surface-heading); isolation:isolate; }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab { position:relative; z-index:1; flex:1 0 auto; min-height:48px; margin:0; padding:10px 18px; border:0; border-radius:999px; background:transparent; color:var(--muted); box-shadow:none; white-space:nowrap; font-size:14px; }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab:last-child { grid-column:auto; }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab span { overflow:visible; text-overflow:clip; }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab:hover { color:var(--text); }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab.active { background:var(--primary); color:var(--on-primary); }
+  html[data-appearance] #view .plot-detail-tabs.has-tab-indicator .detail-tab.active { background:transparent; }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab b { background:var(--card); color:var(--muted); }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab.active b { background:#ffffff26; color:var(--on-primary); }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab:focus-visible { outline:2px solid var(--focus); outline-offset:-3px; }
+  html[data-appearance] #view .plot-detail-tabs .detail-tab.active:focus-visible { outline-color:var(--on-primary); }
+  html[data-appearance] #view .plot-tab-indicator { position:absolute; inset:0; z-index:0; pointer-events:none; background:var(--primary); }
   /* The older unboxed detail layout has zero horizontal padding. Restore it for cards. */
   html[data-appearance] #view .plot-detail-header { padding:24px; }
   html[data-appearance] #view .plot-detail-header .plot-top { display:flex; align-items:center; gap:12px; }

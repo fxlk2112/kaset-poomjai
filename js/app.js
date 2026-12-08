@@ -616,6 +616,7 @@ function render() {
 
   updateNotifBadge();
   maybeWarnStorage();
+  window.PlotTabs?.mount(v);
   window.AppMotion?.mount(v, [route.view,route.plotId,route.cycleId,route.projectId,route.tab].join(':'));
 }
 
@@ -3805,7 +3806,7 @@ function renderPlotDetail() {
     : (plotTaskCycle ? tasks.filter(t => t.cycleId === plotTaskCycle) : tasks);
   const tab = ["overview", "cycles", "tasks", "materials", "setup"].includes(plotDetailTab) ? plotDetailTab : "overview";
   const tabBtn = (key, icon, label, count) => `
-    <button class="detail-tab ${tab === key ? "active" : ""}" onclick="App.plotDetailTab('${key}')">
+    <button type="button" class="detail-tab ${tab === key ? "active" : ""}" data-plot-tab="${key}" aria-pressed="${tab === key}" onclick="App.plotDetailTab('${key}')">
       ${ic(icon)} <span>${label}</span>${count != null ? `<b>${fmtNum(count)}</b>` : ""}
     </button>`;
   const cyclesHtml = `
@@ -3895,13 +3896,13 @@ function renderPlotDetail() {
       </div>
       <button type="button" class="btn btn-ghost plot-header-toggle" aria-expanded="false" aria-controls="plotHeaderMeta plotHeaderTools" onclick="App.togglePlotHeader(this)">ข้อมูลแปลงและเครื่องมือ</button>
     </div>
-    <div class="detail-tabs plot-detail-tabs">
+    <div class="plot-tabs-scroll"><div class="detail-tabs plot-detail-tabs" role="group" aria-label="มุมมองข้อมูลแปลง" data-plot-id="${esc(p.id)}">
       ${tabBtn("overview", "chart", "ภาพรวม", null)}
       ${tabBtn("cycles", "leaf", "รอบปลูก", cycles.length)}
       ${tabBtn("tasks", "calendar", "กิจกรรม", tasks.length)}
       ${tabBtn("materials", "leaf", "ยาและปุ๋ย", null)}
       ${tabBtn("setup", "gear", "ข้อมูลและระบบน้ำ", null)}
-    </div>
+    </div></div>
     ${content}
     <details class="danger-zone plot-danger-zone">
       <summary>${ic("trash")} จัดการแปลงนี้</summary>
@@ -3917,6 +3918,7 @@ App.openPlot = function (id) {
   render();
 };
 App.plotDetailTab = function (tab) {
+  window.PlotTabs?.capture(document.getElementById('view'),tab);
   plotDetailTab = ["overview", "cycles", "tasks", "materials", "setup"].includes(tab) ? tab : "overview";
   rerender();
 };
