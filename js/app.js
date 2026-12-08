@@ -615,6 +615,7 @@ function render() {
 
   updateNotifBadge();
   maybeWarnStorage();
+  window.AppMotion?.mount(v, [route.view,route.plotId,route.cycleId,route.projectId,route.tab].join(':'));
 }
 
 App.nav = function (key) {

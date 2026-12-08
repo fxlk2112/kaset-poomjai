@@ -1072,8 +1072,8 @@ Auth.getTheme = function () {
   if (typeof AppAppearance !== 'undefined') return AppAppearance.getTheme();
   try { return localStorage.getItem("farmult-theme") || "system"; } catch (e) { return "system"; }
 };
-Auth.setTheme = function (mode) {
-  if (typeof AppAppearance !== 'undefined') { AppAppearance.setTheme(mode); return; }
+Auth.setTheme = function (mode, source) {
+  if (typeof AppAppearance !== 'undefined') { AppAppearance.setTheme(mode, source); return; }
   try { localStorage.setItem("farmult-theme", mode); } catch (e) {}
   Auth.applyTheme();
   render();
@@ -1115,10 +1115,10 @@ Auth.fillProfilePanel = function () {
         </div>
       </div>
       <div class="pp-theme">
-        <button class="${Auth.getTheme() === "light" ? "active" : ""}" onclick="Auth.setTheme('light')" title="โหมดสว่างตลอด">☀️ สว่าง</button>
-        <button class="${Auth.getTheme() === "dark" ? "active" : ""}" onclick="Auth.setTheme('dark')" title="โหมดมืดตลอด">🌙 มืด</button>
-        <button class="${Auth.getTheme() === "system" ? "active" : ""}" onclick="Auth.setTheme('system')" title="ตามค่าที่ตั้งในเครื่อง">🖥️ ระบบ</button>
-        <button class="${Auth.getTheme() === "auto" ? "active" : ""}" onclick="Auth.setTheme('auto')" title="สว่างกลางวัน มืดหลัง 18:00">⏰ เวลา</button>
+        <button class="${Auth.getTheme() === "light" ? "active" : ""}" onclick="Auth.setTheme('light',this)" title="โหมดสว่างตลอด">☀️ สว่าง</button>
+        <button class="${Auth.getTheme() === "dark" ? "active" : ""}" onclick="Auth.setTheme('dark',this)" title="โหมดมืดตลอด">🌙 มืด</button>
+        <button class="${Auth.getTheme() === "system" ? "active" : ""}" onclick="Auth.setTheme('system',this)" title="ตามค่าที่ตั้งในเครื่อง">🖥️ ระบบ</button>
+        <button class="${Auth.getTheme() === "auto" ? "active" : ""}" onclick="Auth.setTheme('auto',this)" title="สว่างกลางวัน มืดหลัง 18:00">⏰ เวลา</button>
       </div>`;
     return;
   }
@@ -1140,7 +1140,7 @@ Auth.fillProfilePanel = function () {
       <button class="btn btn-danger-soft btn-block" onclick="Auth.closeProfile();App.authLogout()">${ic("lock")} ออกจากระบบ</button>
     </div>
     <div class="pp-theme" role="group" aria-label="รูปแบบหน้าจอ">
-      ${[['light','สว่าง'],['dark','มืด'],['system','ตามระบบ'],['auto','ตามเวลา']].map(([mode,label])=>`<button data-theme-mode="${mode}" aria-pressed="${Auth.getTheme()===mode}" class="${Auth.getTheme()===mode?'active':''}" onclick="Auth.setTheme('${mode}')">${label}</button>`).join('')}
+      ${[['light','สว่าง'],['dark','มืด'],['system','ตามระบบ'],['auto','ตามเวลา']].map(([mode,label])=>`<button data-theme-mode="${mode}" aria-pressed="${Auth.getTheme()===mode}" class="${Auth.getTheme()===mode?'active':''}" onclick="Auth.setTheme('${mode}',this)">${label}</button>`).join('')}
     </div>`;
 };
 
