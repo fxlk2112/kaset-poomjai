@@ -66,11 +66,20 @@ const TaskWizard = {
     form.prepend(nav);
     const summary=document.getElementById('cwTaskSummary');
     const review=document.createElement('section');review.dataset.taskStep='2';review.className='task-wizard-review';
-    review.innerHTML='<h4 tabindex="-1">ตรวจข้อมูลก่อนยืนยัน</h4><div id="taskReviewContext" tabindex="-1"></div><div class="task-review-edit"><button type="button" class="btn btn-outline" onclick="TaskWizard.go(0)">'+ic('pencil')+' กลับไปแก้ข้อมูล</button></div>';
-    if(summary)review.prepend(summary);form.append(review);
+    review.innerHTML='<h4 tabindex="-1">ตรวจข้อมูลก่อนยืนยัน</h4><div id="taskReviewContext"></div><div id="taskReviewBreakdowns"></div>';
+    if (summary) review.querySelector('#taskReviewContext').after(summary);
+    form.append(review);
     const actions=document.getElementById('taskSubmitButton').closest('.modal-actions');actions.classList.add('task-wizard-actions');
-    actions.querySelector('button[type="button"]').textContent='เก็บร่างและปิด';
-    const back=document.createElement('button');back.type='button';back.id='taskStepBack';back.className='btn btn-outline';back.setAttribute('aria-label','ย้อนกลับ');back.title='ย้อนกลับ';back.innerHTML=ic('chevron');back.onclick=()=>this.go(this.step-1);actions.prepend(back);
+    const close = actions.querySelector('button[type="button"]');
+    close.id = 'taskDraftClose';
+    close.textContent = 'เก็บร่างและปิด';
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.id = 'taskStepBack';
+    back.className = 'btn btn-outline';
+    back.innerHTML = ic('pencil') + ' กลับไปแก้ข้อมูล';
+    back.onclick = () => this.go(0);
+    actions.prepend(back);
     const next=document.createElement('button');next.type='button';next.id='taskStepNext';next.className='btn btn-primary';next.innerHTML=(this.compact?'ตรวจรายการ':'ถัดไป')+' '+ic('chevron');next.onclick=()=>this.go(this.compact?2:this.step+1);actions.append(next);
     const status=document.createElement('p');status.id='taskDraftStatus';status.className='task-draft-status';status.setAttribute('role','status');form.append(status);
     if(this.compact)this.compactLayout();
@@ -116,7 +125,11 @@ const TaskWizard = {
     renderTaskPhotoPreview('form');Inspection.contextRefresh();Inspection.pointsRender();
     labelFormFields(this.form);ConceptWorkflows.formSummary();
     this.renderPlots();
-    this.ready=true;if(projectSetup)projectSetup.dataset.all='false';App.taskProjectRefresh(true);this.show(0,false);
+    this.ready = true;
+    App.costRateRefresh();
+    if (projectSetup) projectSetup.dataset.all = 'false';
+    App.taskProjectRefresh(true);
+    this.show(0, false);
     const step=Number.isInteger(d.step)?Math.max(0,Math.min(2,d.step)):0;
     if(step)this.go(step);else this.persist();
   },
@@ -141,6 +154,11 @@ const TaskWizard = {
     document.getElementById('taskMultiPlotEnabled').checked=this.multiPlot;
     const enabled=this.usesPlots(), rows=document.getElementById('taskMultiPlotRows');rows.hidden=!enabled;
     document.getElementById('taskPlotCycleFields').hidden=enabled || !!document.getElementById('t_scope_farm')?.checked;
+    const plotSettings = mount.closest?.('.task-compact-plots');
+    if (plotSettings && document.getElementById('t_scope_plot').checked
+      && (!document.getElementById('t_plot').value || !document.getElementById('t_cycle').value)) {
+      plotSettings.open = true;
+    }
     const area=document.getElementById('t_material_area');area.readOnly=enabled;
     document.querySelector('label[for="t_material_area"]').textContent=enabled?'พื้นที่ทำจริงรวมทุกแปลง (ไร่)':'พื้นที่ใช้ยา/ปุ๋ย (ไร่)';
     if(!enabled){if(this.lastMultiActive){this.form.querySelectorAll('.ci-area').forEach(input=>{input.readOnly=false;});App.costAreaSetPlot();App.taskScopeChange();}this.lastMultiActive=false;App.taskProjectRefresh();return;}
@@ -185,31 +203,77 @@ const TaskWizard = {
   compactLayout() {
     const form=this.form;form.classList.add('task-compact');form.closest('.modal').classList.add('task-compact-modal');
     const first=form.querySelector('[data-task-step="0"]'),second=form.querySelector('[data-task-step="1"]');
-    const scope=form.querySelector('.task-scope');first.prepend(scope);
+    const scope = form.querySelector('.task-scope');
     const type=document.getElementById('t_type').closest('.field');type.hidden=false;
     const date=document.getElementById('t_date').closest('.form-row-2');date.prepend(type);
-    const title=document.getElementById('t_title').closest('.field');date.after(title);
+    const title = document.getElementById('t_title').closest('.field');
+    const time = document.getElementById('t_time').closest('.field');
+    const nameRow = document.createElement('div');
+    nameRow.className = 'form-row-2 task-name-time';
+    nameRow.append(title, time);
+    date.after(nameRow);
+
+    const context = document.createElement('div');
+    context.className = 'task-entry-context';
+    nameRow.after(context);
+    const plotSettings = document.createElement('details');
+    plotSettings.className = 'task-compact-plots';
+    const plotSummary = document.createElement('summary');
+    plotSummary.innerHTML = '<span class="task-context-icon">' + ic('pin') + '</span><span class="task-context-copy"><small>บันทึกให้กับ</small></span>' + ic('chevron');
+    plotSummary.querySelector('.task-context-copy').append(
+      document.getElementById('taskScopeSummary'),
+      document.getElementById('taskScopeSummaryDetail')
+    );
+    scope.querySelector('.task-scope-current').remove();
+    document.getElementById('taskScopeChangeButton').remove();
+    scope.append(document.getElementById('taskMultiPlot'), document.getElementById('taskPlotCycleFields'));
+    const area = document.getElementById('materialAreaFields');
+    if (area) scope.append(area);
+    plotSettings.append(plotSummary, scope);
+    context.append(plotSettings);
+
+    const project = form.querySelector('.task-project-setup');
+    if (project) {
+      const fold = document.createElement('details');
+      fold.className = 'task-project-fold';
+      fold.innerHTML = '<summary><span class="task-context-icon">' + ic('briefcase') + '</span><span class="task-context-copy"><span id="taskProjectHeading">โครงการ <small>· ไม่บังคับ</small></span><b class="task-context-project-value"></b></span>' + ic('chevron') + '</summary>';
+      project.querySelector('h4').remove();
+      fold.append(project);
+      context.append(fold);
+    }
     const more=document.createElement('details');more.className='task-compact-more';more.innerHTML='<summary>รายรับ / ความครบถ้วน / ตั้งงานซ้ำ</summary>';
     for(const el of [form.querySelector('.task-repeat-setup'),document.getElementById('t_useincome')?.closest('label'),document.getElementById('incomeBox'),form.querySelector('.task-data-review')])if(el)more.append(el);
     if(document.getElementById('t_useincome')?.checked || document.getElementById('t_data_pending')?.checked)more.open=true;
     second.append(more);
-    const plotFields=document.getElementById('taskPlotCycleFields'),plots=document.getElementById('taskMultiPlot'),plotSettings=document.createElement('details');plotSettings.className='task-compact-plots';plotSettings.innerHTML='<summary>เปลี่ยนแปลง / รอบปลูก / พื้นที่ทำจริง</summary>';scope.append(plotSettings);plotSettings.append(plots,plotFields);const area=document.getElementById('materialAreaFields');if(area)plotSettings.append(area);if(!document.getElementById('t_plot').value)plotSettings.open=true;
     const extra=form.querySelector('.task-extras'),photo=extra?.querySelector('.task-photo-panel');if(photo){extra.before(photo);extra.querySelector('summary').textContent='หมายเหตุ';photo.querySelector('.task-photo-head button').innerHTML=ic('camera')+' ถ่ายรูป / แนบรูป';}
-    const project=form.querySelector('.task-project-setup');if(project){const fold=document.createElement('details');fold.className='task-project-fold';fold.innerHTML='<summary></summary>';fold.open=!document.getElementById('t_project')?.value;scope.after(fold);fold.append(project);}
-    const total=document.createElement('div');total.className='task-compact-total';total.innerHTML='<div>รวมค่าใช้จ่าย<strong id="taskCompactTotal">0 บาท</strong></div><small>ยังไม่ยืนยันหรือตัดสต็อก</small>';document.querySelector('.task-wizard-actions').before(total);
+    const total = document.createElement('div');
+    total.className = 'task-compact-total';
+    total.innerHTML = '<span id="taskCompactTotalLabel"></span><strong id="taskCompactTotal"></strong>';
+    document.getElementById('taskStepNext').closest('.task-wizard-actions').prepend(total);
     this.compactTotal();
   },
   compactTotal() {
     if(!this.compact)return;
     const el=document.getElementById('taskCompactTotal');if(!el)return;
-    el.textContent=document.getElementById('t_usecost')?.checked?document.getElementById('costSum')?.textContent || '0 บาท':'0 บาท';
+    el.closest('.task-compact-total').hidden = this.step === 2 || !document.getElementById('t_usecost')?.checked;
+    el.textContent = document.getElementById('costSum')?.textContent || '0 บาท';
+    document.getElementById('taskCompactTotalLabel').textContent = document.getElementById('t_status').value === 'planned'
+      ? 'งบประมาณตามแผน' : 'ค่าใช้จ่ายก่อนยืนยัน';
+    document.getElementById('taskScopeChoices').hidden = document.getElementById('t_scope_farm').disabled;
     if(!this.usesPlots()){
       const p=plotById(S,document.getElementById('t_plot')?.value),c=cycleById(S,document.getElementById('t_cycle')?.value),farm=document.getElementById('t_scope_farm')?.checked;
       document.getElementById('taskScopeSummary').textContent=farm?'งานส่วนกลาง':p?.name || 'เลือกแปลง';
-      document.getElementById('taskScopeSummaryDetail').textContent=farm?'งานทั่วไปที่ไม่ผูกแปลง':c?c.plant+' · รอบ '+c.round+' · '+fmtNum(p.sizeRai)+' ไร่':'ต้นทุนรวมแปลง';
+      const cycleValue = document.getElementById('t_cycle')?.value;
+      document.getElementById('taskScopeSummaryDetail').textContent = farm ? '' : c
+        ? c.plant + ' · รอบ ' + (c.round || '—')
+        : cycleValue === '__none__' ? 'ไม่ผูกรอบปลูก' : p ? 'เลือกรอบปลูก' : '';
     }
     const fold=this.form.querySelector('.task-project-fold'),project=projectById(document.getElementById('t_project')?.value);
-    if(fold){fold.querySelector('summary').textContent=project?'โครงการ: '+project.name+' · เปลี่ยน':'เลือกโครงการที่เกี่ยวข้อง (ไม่บังคับ)';if(fold.dataset.project && !project)fold.open=true;fold.dataset.project=project?.id || '';}
+    if (fold) {
+      fold.querySelector('.task-context-project-value').textContent = project?.name || 'ไม่อยู่ในโครงการ';
+      if (fold.dataset.project && !project) fold.open = true;
+      fold.dataset.project = project?.id || '';
+    }
   },
   compactCosts() {
     if(!this.compact || !this.form?.isConnected || !this.form.classList.contains('task-compact'))return;
@@ -237,6 +301,7 @@ const TaskWizard = {
     this.form.querySelectorAll('[data-wizard-step]').forEach(el=>el.setAttribute('aria-current',Number(el.dataset.wizardStep)===(this.step===2?2:0)?'step':'false'));
     this.form.querySelectorAll('[data-wizard-type]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.wizardType===document.getElementById('t_type').value)));
     document.getElementById('taskStepBack').hidden=this.compact?this.step<2:this.step===0;
+    document.getElementById('taskDraftClose').hidden = this.step === 2;
     document.getElementById('taskStepNext').hidden=this.step===2;
     document.getElementById('taskSubmitButton').hidden=this.step!==2;
     if(this.step===2)this.review();
@@ -244,7 +309,16 @@ const TaskWizard = {
     this.compactCosts();
     if(focus){const current=this.compact?this.form.querySelector(this.step===2?'[data-task-step="2"] h4':'[data-task-step="0"]'):this.form.querySelector(`[data-wizard-step="${this.step}"]`);current?.focus({preventScroll:true});(this.form.closest('.modal-scroll') || this.form.closest('.modal'))?.scrollTo({top:0});}
   },
-  error(id,message,step) { this.show(step);const input=document.getElementById(id);setModalFieldError(input,message);input?.focus();return false; },
+  error(id, message, step) {
+    this.show(step);
+    const input = document.getElementById(id);
+    for (let parent = input?.parentElement; parent && parent !== this.form; parent = parent.parentElement) {
+      if (parent.tagName === 'DETAILS') parent.open = true;
+    }
+    setModalFieldError(input, message);
+    input?.focus();
+    return false;
+  },
   validate(step) {
     this.show(step,false);
     const panel=this.form.querySelector(`[data-task-step="${step}"]`);
@@ -294,14 +368,16 @@ const TaskWizard = {
     const project=projectById(document.getElementById('t_project')?.value);
     const projectText=`<div><dt>โครงการ / ช่วง</dt><dd>${project?esc(projectCode(project)+' · '+project.name)+' · '+esc(projectStageById(project,document.getElementById('t_project_stage')?.value)?.name || 'ไม่ระบุช่วง'):'ไม่อยู่ในโครงการ'}</dd></div>`;
     document.getElementById('taskReviewContext').innerHTML=`<dl><div><dt>กิจกรรม</dt><dd>${esc(document.getElementById('t_title').value)}</dd></div><div><dt>วันที่</dt><dd>${esc(dateLabel(document.getElementById('t_date').value))}</dd></div>${timeText}${projectText}${repeatText}</dl>${type==='water'?'<p>'+esc(waterSessionTotalText(taskWaterSessions))+'</p>':''}${type==='inspect'?'<p>'+esc(inspectionSummary(Inspection.draft))+' · '+fmtNum(Inspection.draft.points.length)+' จุดสำรวจ</p>':''}${note?'<p>'+esc(note)+'</p>':''}<p class="muted">รูปประกอบ ${taskFormPhotos.length} รูป</p>`;
+    const breakdowns = document.getElementById('taskReviewBreakdowns');
+    breakdowns.replaceChildren();
     if(this.usesPlots()){
       const section=document.createElement('section');section.className='task-plot-allocation';
       const tasks=taskPlotAllocations(S,this.batchData(),this.selections());
       section.innerHTML='<h4>ยอดที่แบ่งให้แต่ละแปลง</h4>'+tasks.map(t=>`<div><strong>${esc(plotById(S,t.plotId)?.name)} · ${fmtNum(t.materialAreaRai)} ไร่</strong><small>${t.cycleId?esc(cycleById(S,t.cycleId)?.plant)+' · รอบ '+esc(cycleById(S,t.cycleId)?.round||'-'):'ต้นทุนรวมแปลง'}</small><ul>${t.costItems.map(ci=>`<li>${esc(ci.name||stockById(S,ci.stockId)?.name||'ค่าใช้จ่าย')} <b>${fmtNum(ci.usageUnit?ci.usageQty:ci.qty)} ${esc(unitLabel(ci.usageUnit||ci.unit||''))}</b> · ${fmtMoney(ci.totalCost)} บาท</li>`).join('')}</ul><b>รวม ${fmtMoney(Math.round(t.cost*100)/100)} บาท</b></div>`).join('');
-      document.getElementById('taskReviewContext').append(section);
+      breakdowns.append(section);
     }
     const stock=taskWizardStockPreview(S,document.getElementById('t_usecost').checked?taskCostItems:[],document.getElementById('t_status').value);
-    if(stock.length){const section=document.createElement('section');section.className='task-stock-preview';section.innerHTML='<h4>สต็อกหลังยืนยันบันทึก</h4>'+stock.map(({before,after})=>`<div><strong>${esc(before.name)}</strong><p>สต็อกหลัก ${fmtNum(before.qty)} → ${fmtNum(after.qty)} ${esc(before.unit)}<br>ของเปิดแล้ว ${esc(costOpenedAmount(before,Number(before.openQty)||0))} → ${esc(costOpenedAmount(after,Number(after.openQty)||0))}</p></div>`).join('');document.getElementById('taskReviewContext').append(section);}
+    if(stock.length){const section=document.createElement('section');section.className='task-stock-preview';section.innerHTML='<h4>สต็อกหลังยืนยันบันทึก</h4>'+stock.map(({before,after})=>`<div><strong>${esc(before.name)}</strong><p>สต็อกหลัก ${fmtNum(before.qty)} → ${fmtNum(after.qty)} ${esc(before.unit)}<br>ของเปิดแล้ว ${esc(costOpenedAmount(before,Number(before.openQty)||0))} → ${esc(costOpenedAmount(after,Number(after.openQty)||0))}</p></div>`).join('');breakdowns.append(section);}
   }
 };
 const wizardModalTask=App.modalTask;

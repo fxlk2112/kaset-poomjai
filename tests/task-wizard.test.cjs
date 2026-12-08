@@ -54,6 +54,8 @@ test('resuming legacy stock drafts preserves the saved title through type hydrat
     w.form.querySelector=selector=>selector==='#t_title'?title:null;
     c.App.taskTypeChange=()=>{if(title.dataset.autoTitle==='true')title.value='ใส่ปุ๋ย';};
     for(const name of ['taskToggleCost','taskToggleHarvest','taskToggleIncome','taskRepeatToggle','taskProjectChange','waterSessionsRender','costRender','taskProjectRefresh'])c.App[name]=()=>{};
+    let refreshedWhileActive = false;
+    c.App.costRateRefresh = () => { refreshedWhileActive = w.active(); };
     Object.assign(c.Inspection,{begin:()=>'',contextRefresh(){},pointsRender(){}});
     c.renderTaskPhotoPreview=()=>{};c.labelFormFields=()=>{};c.ConceptWorkflows={formSummary(){}};
     w.renderPlots=()=>{};w.show=()=>{};let persisted='';w.persist=()=>{persisted=title.value;};
@@ -61,6 +63,7 @@ test('resuming legacy stock drafts preserves the saved title through type hydrat
     const before=JSON.stringify(draft);w.restore(draft);
     assert.equal(title.value,'ใช้ ปุ๋ยตัวอย่าง A');assert.equal(persisted,'ใช้ ปุ๋ยตัวอย่าง A');
     assert.equal(JSON.stringify(draft),before);assert.equal(title.dataset.autoTitle,autoTitle);
+    assert.equal(refreshedWhileActive, true, 'quantity labels are refreshed after draft activation');
   }
 });
 test('review validation exits before task mutation and draft deletion follows save',()=>{

@@ -234,10 +234,11 @@ App.taskProjectRefresh = function (initialize=false) {
   hint.textContent=choices.cleared ? 'แปลงหรือรอบปลูกเปลี่ยนแล้ว เลือกโครงการให้ตรงกับรายการนี้อีกครั้ง'
     : choices.recommended.length ? `แนะนำ ${choices.recommended.length} โครงการที่เกี่ยวข้อง เลือกได้ก่อนบันทึก`
     : contexts.some(c=>c.plotId) ? 'ยังไม่มีโครงการที่ตรงกับแปลงและรอบนี้ บันทึกโดยไม่ผูกโครงการได้'
+    : !contexts.length ? (choices.available.length ? 'งานส่วนกลางเลือกได้จากโครงการทั้งหมด' : 'ยังไม่มีโครงการให้เลือก')
     : 'เลือกแปลงและรอบปลูก เพื่อดูโครงการที่เกี่ยวข้อง';
   if (multiple) hint.textContent+=' · โครงการที่เลือกจะใช้กับทุกแปลงในรายการนี้';
   const toggle=document.getElementById('taskProjectShowAll');
-  toggle.hidden=!others.length;toggle.textContent=box.dataset.all === 'true' ? 'แสดงเฉพาะที่แนะนำ' : 'เลือกโครงการอื่น';
+  toggle.hidden=!others.length;toggle.textContent=box.dataset.all === 'true' ? 'แสดงเฉพาะที่แนะนำ' : 'ดูโครงการทั้งหมด';
   toggle.setAttribute('aria-expanded',String(box.dataset.all === 'true'));
 };
 App.taskProjectShowAll = function () {

@@ -1,5 +1,17 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — ACTIVITY-FORM-LAYOUT-20261208
+
+- Owner: Codex, user-authorized Farm activity form refinement; SUCHA retains integration review.
+- Branch: `codex/activity-form-layout`; source `e16ec06`, with refreshed `origin/develop` as ancestor.
+- Task / Scope: Reorder the add-activity form, simplify plot and project controls, and clarify review actions. Retain existing workflow, draft, stock and cost rules.
+- Files / lock: `js/task-wizard.js`, `js/projects.js` project guidance, scoped `css/project-workspace.css`, asset versions in `index.html` and `sw.js`, draft regression test and QA evidence. No competing active lock.
+- Status: COMPLETE_LOCAL. Desktop and mobile browser screenshots and readbacks passed. Multi-plot review, project suggestions, validation and draft restoration verified with synthetic records. `npm run check`: 852 passed, relay 9 passed.
+- Commit: local HEAD on this branch after the handoff. See `qa/activity-form-layout/README.md`.
+- Blocked / Risks: No blockers. Browser QA stopped at review and did not submit activity records.
+- Deployment: NOT_DEPLOYED.
+- Next action: Verify the revised add-activity form in the local preview.
+
 ## Task lock — TASK-DETAIL-READABILITY-20261208
 
 - Owner: Codex, user-authorized activity detail readability; SUCHA shared integration review retained.
