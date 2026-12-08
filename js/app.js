@@ -489,6 +489,11 @@ function visibleNav() {
    (กด nav) แต่จะถูกปิดตอน re-render ในหน้าเดิม เช่น กดวันที่/เปลี่ยนเดือน */
 let lastView = null;
 function render() {
+  // A restored report uses the materials and project modules loaded later in the page.
+  if (route.view === 'farm' && route.tab === 'analytics' && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', render, {once: true});
+    return;
+  }
   /* โหมดแชร์: เปิดลิงก์ ?share=... — แสดงแปลงแบบดูอย่างเดียว (ไม่ต้องล็อกอิน) */
   if (typeof Auth !== "undefined" && Auth.shareMode) { App.renderShareView(); return; }
   /* Direct-open: หน้าแดชบอร์ดและข้อมูล local แสดงได้โดยไม่ต้องมีเซสชันคลาวด์ */
@@ -573,6 +578,7 @@ function render() {
   v.innerHTML = Auth.syncStatusHtml() + (views[route.view] || renderHome)();
   v.dataset.view = route.view;
   if (route.view === 'ledgerPreview') LedgerPreview.apply();
+  if (route.view === 'farm' && route.tab === 'analytics') ReportsDashboard.mount(v);
   // Only show the team-review prompt when there is actually something waiting.
   if (route.view === "home" && typeof Team !== "undefined" && typeof Team.renderHomeInbox === "function") Team.renderHomeInbox();
   v.querySelectorAll('.tabs button, .quick-filter, .planner-filter, .chip').forEach(btn => {
@@ -4718,212 +4724,7 @@ App.deleteTask = function (id) {
 };
 
 /* ---------------- Analytics ---------------- */
-function renderAnalytics(embedded) {
-  const tab = route.analyticsTab === "shop" ? "shop" : "farm";
-  const yr = String(route.year || Number(todayISO().slice(0, 4)));
-  const beYr = Number(yr) + 543; // ปี พ.ศ. ที่แสดง
-  const years = analyticsYears(S);
-  /* ---- แท็บฟาร์ม (แปลง) — ตัวเลขจากงานในแปลงเท่านั้น ---- */
-  const ytd = ytdFinance(S, yr);
-  const cycleGroups = cycleStageFinance(S, yr);
-  const marginLabel = ytd.revenue > 0 ? `Margin ${ytd.margin.toFixed(1)}%` : "ยังคำนวณอัตรากำไรไม่ได้";
-  const months = monthlySeries(S, yr);
-  const crops = cropMargins(S, yr);
-  const costs = costBreakdown(S, yr);
-  const totalCost = costs.reduce((a, c) => a + c.value, 0);
-  const costRev = costs.map(c => ({ ...c, pct: totalCost ? (c.value / totalCost * 100).toFixed(0) : 0 }));
-  const plotRows = plotYearProfits(S, yr);
-  const chemRows = plotChemUse(S, yr);
-  const overdueTasks = S.tasks.filter(t => taskStatusOf(t) === "overdue").sort((a, b) => a.date.localeCompare(b.date));
-  const weekEnd = addDaysISO(todayISO(), 6);
-  const weekTasks = S.tasks.filter(t => !["done", "failed"].includes(t.status) && t.date >= todayISO() && t.date <= weekEnd);
-  const outStock = (S.stock || []).filter(x => (Number(x.qty) || 0) + (Number(x.openQty) || 0) <= 0);
-  const lowStock = (S.stock || [])
-    .map(x => ({ ...x, avail: (Number(x.qty) || 0) + (Number(x.openQty) || 0) }))
-    .filter(x => x.avail > 0 && x.avail <= 5)
-    .sort((a, b) => a.avail - b.avail);
-  const bestPlot = plotRows[0] || null;
-  const weakPlot = [...plotRows].reverse().find(p => p.net < 0) || null;
-  const bestCrop = [...crops].filter(c => c.revenue > 0).sort((a, b) => b.margin - a.margin)[0] || null;
-  const insightItems = [
-    overdueTasks.length ? { icon: "alert", tone: "red", title: `${fmtNum(overdueTasks.length)} งานเลยกำหนด`, sub: "งานที่ยังรอทำ", action: "App.openPlannerFilter('overdue')" } : { icon: "check", tone: "green", title: "ไม่มีงานเลยกำหนด", sub: "ตารางงานสะอาดดี", action: "App.nav('planner')" },
-    outStock.length ? { icon: "box", tone: "red", title: `${fmtNum(outStock.length)} รายการสต็อกหมด`, sub: outStock.slice(0, 2).map(x => x.name).join(" · "), action: "App.nav('stock')" } : { icon: "box", tone: "green", title: "ไม่มีสต็อกหมด", sub: lowStock.length ? `${fmtNum(lowStock.length)} รายการใกล้หมด` : "จำนวนคงเหลือยังดูดี", action: "App.nav('stock')" },
-    weakPlot ? { icon: "chart", tone: "amber", title: `ต้นทุนยังเกินรายรับ: ${weakPlot.name}`, sub: `ส่วนต่าง ${fmtMoney(weakPlot.net)} บาท ในพ.ศ. ${beYr}`, action: `App.openPlot('${weakPlot.plotId}')` } : { icon: "chart", tone: "green", title: bestPlot ? `แปลงเด่น: ${bestPlot.name}` : "ยังไม่มีข้อมูลรายรับและต้นทุน", sub: bestPlot ? `ส่วนต่าง ${fmtMoney(bestPlot.net)} บาท` : "ยังไม่มีรายการในปีนี้", action: bestPlot ? `App.openPlot('${bestPlot.plotId}')` : "App.nav('planner')" },
-    bestCrop ? { icon: "leaf", tone: "blue", title: `พืชมาร์จินดี: ${bestCrop.crop}`, sub: `Margin ${fmtNum(bestCrop.margin)}%`, action: "App.analyticsTab('farm')" } : { icon: "leaf", tone: "blue", title: "รอข้อมูลพืช", sub: "เมื่อมีรายได้และต้นทุนจะจัดอันดับให้", action: "App.nav('plots')" }
-  ];
-  const analyticsBrief = `
-    <div class="analytics-brief">
-      <button class="analytics-brief-card" onclick="App.nav('planner')">
-        <b>${fmtNum(weekTasks.length)}</b><span>งาน 7 วันข้างหน้า</span><small>${overdueTasks.length ? `${fmtNum(overdueTasks.length)} งานค้างปัจจุบัน` : "ไม่มีงานค้าง"}</small>
-      </button>
-      <button class="analytics-brief-card" onclick="App.nav('stock')">
-        <b>${fmtNum(outStock.length)}</b><span>สต็อกหมดปัจจุบัน</span><small>${lowStock.length ? `${fmtNum(lowStock.length)} ใกล้หมด` : "คงเหลือปกติ"}</small>
-      </button>
-      <button class="analytics-brief-card" onclick="App.analyticsTab('farm')">
-        <b>${fmtMoney(ytd.net)}</b><span>ส่วนต่างรายรับ-ต้นทุน</span><small>${marginLabel}</small>
-      </button>
-      <button class="analytics-brief-card" onclick="App.analyticsTab('shop')">
-        <b>${salesProfitYTD(S, yr) === null ? "ไม่ครบ" : fmtMoney(salesProfitYTD(S, yr))}</b><span>กำไรร้าน</span><small>${salesProfitYTD(S, yr) === null ? "ใบเก่าไม่มีต้นทุน ณ วันขาย" : `${salesYearCount(S, yr)} ใบเสร็จ`}</small>
-      </button>
-    </div>
-    <div class="analytics-insights">
-      ${insightItems.map(it => `
-        <button class="analytics-insight ${it.tone}" onclick="${it.action}">
-          <span class="action-ico">${ic(it.icon)}</span>
-          <span><b>${esc(it.title)}</b><small>${esc(it.sub || "")}</small></span>
-          <span class="more-chevron">${ic("chevron")}</span>
-        </button>`).join("")}
-    </div>`;
-  const farmHtml = `
-    <div class="kpi-row">
-      <div class="kpi green"><div class="kpi-icon">${ic("dollar")}</div><div class="kpi-label">รายได้</div><div class="kpi-value">${fmtMoney(ytd.revenue)}</div><div class="kpi-sub">บาท</div></div>
-      <div class="kpi amber"><div class="kpi-icon">${ic("box")}</div><div class="kpi-label">ต้นทุน</div><div class="kpi-value">${fmtMoney(ytd.cost)}</div><div class="kpi-sub">บาท</div></div>
-      <div class="kpi blue ${ytd.net >= 0 ? "pos" : "neg"}"><div class="kpi-icon">${ic("chart")}</div><div class="kpi-label">ส่วนต่างรายรับ-ต้นทุน</div><div class="kpi-value">${fmtMoney(ytd.net)}</div><div class="kpi-sub">${marginLabel}</div></div>
-    </div>
-
-    <details class="cycle-stage-finance">
-      <summary>ต้นทุนและรายรับตามสถานะรอบปลูก</summary>
-      ${cycleGroups.map(group => `<div class="cycle-stage-row"><div><b>${group.label}</b><small>${group.key === "unassigned" ? "รายการที่ไม่ผูกรอบ" : `${group.count} รอบที่มีรายการปีนี้`}${group.key === "active" ? " · ผลยังไม่สิ้นสุด" : ""}</small></div><div><span>ต้นทุน</span><b>${fmtMoney(group.cost)} บาท</b></div><div><span>รายรับ</span><b>${fmtMoney(group.revenue)} บาท</b></div><div><span>${group.key === "closed" ? "กำไร/ขาดทุน" : "ส่วนต่างปัจจุบัน"}</span><b class="${group.net < 0 ? "price-trend-down" : "price-trend-up"}">${fmtMoney(group.net)} บาท</b></div></div>`).join("")}
-    </details>
-
-    <div class="section-title">ส่วนต่างรายรับ-ต้นทุนรายเดือน</div>
-    <div class="card">
-      <div class="chart-wrap" id="chartYear"></div>
-      <details><summary>ตัวเลขรายเดือน (บาท)</summary><div class="inspection-table-scroll"><table class="audit-data-table"><thead><tr><th scope="col">เดือน</th><th scope="col">รายรับ</th><th scope="col">ต้นทุน</th><th scope="col">ส่วนต่าง</th></tr></thead><tbody>${months.map(m=>`<tr><th scope="row">${esc(m.label)}</th><td>${fmtMoney(m.revenue)}</td><td>${fmtMoney(m.cost)}</td><td>${fmtMoney(m.value)}</td></tr>`).join('')}</tbody></table></div></details>
-      <div class="muted mt-8" style="font-size:.72rem">รวมรายรับและค่าใช้จ่ายจริง ทั้งงานที่สำเร็จและงานที่ทำบางส่วนหรือไม่สำเร็จ</div>
-    </div>
-
-    <div class="section-title">ส่วนต่างรายรับ-ต้นทุนรายแปลง (พ.ศ. ${beYr})</div>
-    <div class="card">
-      <div class="chart-wrap" id="chartPlot" ${plotRows.length < 2 ? 'hidden' : ''}></div>
-      <div class="legend-list">
-        ${plotRows.map(p => {
-          const isProfit = p.net >= 0;
-          return `<div class="li"><span class="sw" style="background:${isProfit ? "var(--green)" : "var(--red)"}"></span><span>${ic('map')} ${esc(p.name)}</span><span class="val">${fmtMoney(p.net)} บาท</span></div>`;
-        }).join("")}
-      </div>
-      <div class="muted mt-8" style="font-size:.72rem">${ic("info")} รายได้ − ต้นทุนที่ใช้จริงในพ.ศ. ${beYr} · รอบที่กำลังปลูกยังไม่ใช่ผลกำไรสุดท้าย</div>
-    </div>
-
-    <div class="section-title">วิเคราะห์กำไรตามพืช (Margin %)</div>
-    <div class="card">
-      <div class="chart-wrap" id="chartCrop" ${crops.filter(c=>c.revenue>0).length < 2 ? 'hidden' : ''}></div>
-      <div class="legend-list">
-        ${crops.map(c => {
-          const margin = c.revenue > 0 ? ((c.revenue - c.cost) / c.revenue * 100).toFixed(0) + "%" : "ยังคำนวณไม่ได้";
-          const note = c.revenue === 0 ? " (ยังไม่มีรายได้)" : "";
-          return `<div class="li"><span class="sw" style="background:var(--green)"></span><span>${cropEmoji(c.crop)} ${esc(c.crop)}${note}</span><span class="val">${margin}</span></div>`;
-        }).join("")}
-      </div>
-    </div>
-
-    <div class="section-title">ต้นทุนแยกตามประเภท</div>
-    <div class="card">
-      <div class="chart-wrap chart-donut" id="chartCost" ${costRev.length < 2 ? 'hidden' : ''}></div>
-      <div class="legend-list">
-        ${costRev.map(c => `<div class="li"><span class="sw" style="background:${c.color}"></span><span>${esc(c.label)}</span><span class="val">${fmtMoney(c.value)} บาท (${c.pct}%)</span></div>`).join("")}
-      </div>
-    </div>
-
-    <div class="section-title">ต้นทุนยา/สารเคมีรายแปลง (พ.ศ. ${beYr})</div>
-    <div class="card">
-      ${chemRows.length === 0
-        ? `<div class="empty"><div class="e-ico">${ic("spray")}</div><div class="e-title">ยังไม่มีรายการใช้ยา/สารเคมีในพ.ศ. ${beYr}</div><div class="muted">เมื่อบันทึกงานที่มีหมวด "ค่าสารเคมีทางการเกษตร" จะแสดงที่นี่</div></div>`
-        : `<div class="chart-wrap" id="chartChem" ${chemRows.length < 2 ? 'hidden' : ''}></div>
-      <div class="legend-list">
-        ${chemRows.map(c => `
-          <div class="li"><span class="sw" style="background:#f59e0b"></span><span>${cropEmoji(c.crop)} ${esc(c.name)}${c.items.length ? ` <span class="muted">· ${esc(c.items.map(it => `${it.name} ${it.qty==null?'ยังไม่ทราบปริมาณ':fmtNum(it.qty)+' '+it.unit}${it.missingCount&&it.qty!=null?' · รวมเฉพาะที่ทราบ ขาดอีก '+it.missingCount+' รายการ':''}`).join(" · "))}</span>` : ""}</span><span class="val">${fmtMoney(c.cost)} บาท</span></div>`).join("")}
-      </div>
-      <div class="muted mt-8" style="font-size:.72rem">${ic("info")} เรียงตามต้นทุนสูงสุด ไม่ใช่ปริมาณยาที่ใช้ · แสดงรายการยาสูงสุด 3 รายการต่อแปลง</div>`}
-    </div>`;
-  /* ---- แท็บร้านค้า — ยอดขายยา/สินค้า + มูลค่าสต็อก (แยกจากกำไรแปลง) ---- */
-  const saleYr = salesRevenue(S, yr);
-  const saleCnt = salesYearCount(S, yr);
-  const cogs = salesCostYTD(S, yr);
-  const saleProfit = salesProfitYTD(S, yr);
-  const sv = stockValue(S);
-  const stockCoverage = stockPriceCoverage(S.stock);
-  const topItems = topSaleItems(S, yr, 5);
-  const topCusts = topCustomers(S, yr, 5);
-  const topStock = [...S.stock]
-    .map(x => ({ name: x.name, unit: x.unit, val: ((Number(x.qty) || 0) + (Number(x.openQty) || 0)) * (Number(x.avgCost) || 0) }))
-    .filter(x => x.val > 0).sort((a, b) => b.val - a.val).slice(0, 5);
-  const emptySale = saleCnt === 0;
-  const shopHtml = `
-    <div class="kpi-row">
-      <div class="kpi blue"><div class="kpi-icon">${ic("dollar")}</div><div class="kpi-label">ยอดขาย (พ.ศ. ${beYr})</div><div class="kpi-value">${fmtMoney(saleYr)}</div><div class="kpi-sub">${saleCnt} ใบเสร็จ</div></div>
-      <div class="kpi amber"><div class="kpi-icon">${ic("box")}</div><div class="kpi-label">ต้นทุนขาย</div><div class="kpi-value">${cogs === null ? "ไม่ครบ" : fmtMoney(cogs)}</div><div class="kpi-sub">${cogs === null ? "ใบเก่าไม่มีต้นทุน ณ วันขาย" : "บาท (COGS)"}</div></div>
-      <div class="kpi green ${saleProfit !== null && saleProfit >= 0 ? "pos" : "neg"}"><div class="kpi-icon">${ic("chart")}</div><div class="kpi-label">กำไรร้าน</div><div class="kpi-value">${saleProfit === null ? "ไม่ครบ" : fmtMoney(saleProfit)}</div><div class="kpi-sub">${saleProfit === null ? "ยังสรุปกำไรทั้งหมดไม่ได้" : saleYr > 0 ? `Margin ${(saleProfit / saleYr * 100).toFixed(1)}%` : "ยังไม่มีขาย"}</div></div>
-    </div>
-
-    <div class="section-title">ยอดขายรายเดือน (พ.ศ. ${beYr})</div>
-    <div class="card">
-      ${emptySale ? `<div class="empty"><div class="e-ico">${ic("dollar")}</div><div class="e-title">ยังไม่มีรายการขาย</div><div class="muted">กดปุ่มลัด "ขายสินค้า" เพื่อออกใบเสร็จใบแรก</div></div>` : `<div class="chart-wrap" id="chartSale"></div>`}
-      <div class="muted mt-8" style="font-size:.72rem">ยอดขายสุทธิ (หลังหักส่วนลด) เดือนต่อเดือน</div>
-    </div>
-
-    <div class="section-title">สินค้าขายดี · ยอดก่อนส่วนลด (พ.ศ. ${beYr})</div>
-    <div class="card">
-      ${topItems.length === 0 ? `<div class="muted" style="text-align:center;padding:8px">ยังไม่มีข้อมูลการขาย</div>` : topItems.map((x, i) => `
-        <div class="row-line">
-          <span class="rank-badge">${i + 1}</span>
-          <span class="grow">${esc(x.name)}</span>
-          <span class="muted" style="font-size:.72rem">${fmtNum(x.qty)} หน่วย</span>
-          <b style="margin-left:10px">${fmtMoney(x.revenue)} บาท</b>
-        </div>`).join("")}
-    </div>
-
-    <div class="section-title">ลูกค้าที่ซื้อเยอะที่สุด (พ.ศ. ${beYr})</div>
-    <div class="card">
-      ${topCusts.length === 0 ? `<div class="muted" style="text-align:center;padding:8px">ยังไม่มีข้อมูลการขาย</div>` : topCusts.map((c, i) => `
-        <div class="row-line">
-          <span class="rank-badge">${i + 1}</span>
-          <span class="grow">${esc(c.name)}</span>
-          <span class="muted" style="font-size:.72rem">${c.count} ครั้ง</span>
-          <b style="margin-left:10px">${fmtMoney(c.total)} บาท</b>
-        </div>`).join("")}
-    </div>
-
-    <div class="section-title">มูลค่าสต็อกคงเหลือ <span class="badge badge-blue">สินทรัพย์</span></div>
-    <div class="card">
-      <div class="meta-grid">
-        <div class="meta-box"><div class="lb">${stockCoverage.missing ? 'มูลค่าที่คำนวณได้' : 'มูลค่ารวม'}</div><div class="vl">${stockCoverage.missing && !stockCoverage.priced ? 'ยังคำนวณไม่ได้' : fmtMoney(sv.total)+' บาท'}</div></div>
-        <div class="meta-box"><div class="lb">สต็อกหลัก</div><div class="vl">${fmtMoney(sv.main)} บาท</div></div>
-        <div class="meta-box"><div class="lb">ของเหลือเปิดใช้</div><div class="vl">${fmtMoney(sv.open)} บาท</div></div>
-        <div class="meta-box"><div class="lb">รายการสินค้า</div><div class="vl">${S.stock.length} รายการ</div></div>
-      </div>
-      ${stockCoverage.missing ? `<p class="cost-price-warning" role="status">ยอดยังไม่ครบ · สินค้าที่มีของ ${stockCoverage.missing} รายการยังไม่ระบุต้นทุน <button class="btn btn-ghost btn-sm" onclick="App.nav('stock')">${ic('box')} ตรวจต้นทุนในคลัง</button></p>` : ''}
-      ${topStock.length ? `
-      <div class="divider"></div>
-      <div class="bold" style="font-size:.84rem;margin-bottom:4px">สินค้าที่มีมูลค่าคงคลังสูงสุด</div>
-      ${topStock.map(x => `
-        <div class="row-line">
-          <span class="grow">${esc(x.name)}</span>
-          <b>${fmtMoney(x.val)} บาท</b>
-        </div>`).join("")}` : ""}
-      <div class="muted mt-8" style="font-size:.72rem">${ic("info")} มูลค่าคงคลังคำนวณจากต้นทุนถัวเฉลี่ย × จำนวนคงเหลือ (หลัก + ของที่เปิดใช้แล้ว)</div>
-    </div>`;
-
-  /* แถวเลือกปี: ◀ ปี พ.ศ. ▶ + ปุ่มปีทั้งหมดที่มีข้อมูล */
-  const yearNav = `
-    <div class="year-nav">
-      <button class="year-nav-btn" onclick="App.analyticsYear(${Number(yr) - 1})" aria-label="ปีก่อนหน้า">◀</button>
-      <span class="year-nav-label">พ.ศ. ${beYr}</span>
-      <button class="year-nav-btn" onclick="App.analyticsYear(${Number(yr) + 1})" aria-label="ปีถัดไป">▶</button>
-    </div>
-    <div class="year-chips" ${years.length <= 1 ? 'hidden' : ''}>
-      ${years.map(y => `<button class="year-chip ${y === Number(yr) ? "active" : ""}" onclick="App.analyticsYear(${y})">${y + 543}</button>`).join("")}
-    </div>`;
-  return `
-    ${embedded ? yearNav : `<div class="analytics-heading"><h1>วิเคราะห์</h1>${yearNav}</div>`}
-    ${tab === 'farm' ? `<div class="ledger-entry"><div><b>อยากดูรายการทีละแถว?</b><span>เปิดสมุดฟาร์มแบบตารางจากกิจกรรมที่บันทึกแล้ว</span></div><button class="btn btn-outline" onclick="App.openLedgerPreview()">ดูแบบตาราง</button></div>` : ''}
-    <div class="tabs">
-      <button class="${tab === "farm" ? "active" : ""}" onclick="App.analyticsTab('farm')">${ic("leaf")} ทุกแปลงและงานส่วนกลาง</button>
-      <button class="${tab === "shop" ? "active" : ""}" onclick="App.analyticsTab('shop')">${ic("dollar")} ร้านค้า</button>
-    </div>
-    ${tab === "shop" ? shopHtml : farmHtml}
-    <details class="analytics-context"><summary>สถานะงานปัจจุบันและข้อสังเกต</summary>${analyticsBrief}</details>`;
-}
+function renderAnalytics() { return ReportsDashboard.html(); }
 App.analyticsTab = function (tab) { route.analyticsTab = tab; route.view = "farm"; route.tab = "analytics"; render(); };
 App.openLedgerPreview = function () {
   const url = new URL(location.href);
@@ -4938,19 +4739,18 @@ App.analyticsYear = function (ceYr) {
   route.year = Number(ceYr) || Number(todayISO().slice(0, 4));
   render();
 };
-/* แท็บร้านค้ายังไม่มีกราฟ — ข้ามการวาดกราฟฟาร์ม (chartYear/chartCrop/chartCost ไม่มีใน DOM) */
 
 /* ---------------- Farm-wide work ---------------- */
 /* งานกลุ่มนี้ไม่ผูกกับแปลงหรือรอบปลูก จึงมีหน้าของตัวเอง
    เพื่อไม่ให้ปะปนกับประวัติการเพาะปลูกของแต่ละแปลง */
 function renderFarmOverview() {
   const section = route.tab === "analytics" ? "analytics" : "overview";
+  if (section === "analytics") return renderAnalytics();
   const farmTabs = `<div class="tabs farm-main-tabs" role="tablist" aria-label="ข้อมูลฟาร์ม">
     <button role="tab" aria-selected="${section === "overview"}" class="${section === "overview" ? "active" : ""}" onclick="App.farmTab('overview')">${ic("briefcase")} ภาพรวมฟาร์ม</button>
     <button role="tab" aria-selected="${section === "analytics"}" class="${section === "analytics" ? "active" : ""}" onclick="App.farmTab('analytics')">${ic("chart")} วิเคราะห์</button>
   </div>`;
   const head = `<div class="analytics-heading farm-heading"><h1>ฟาร์ม</h1><button class="btn btn-primary btn-sm" onclick="App.modalTask('${todayISO()}', {scope:'farm'})">${ic("plus")} บันทึกงานส่วนกลาง</button></div>${farmTabs}`;
-  if (section === "analytics") return `${head}${renderAnalytics(true)}`;
   const yr = String(route.year || Number(todayISO().slice(0, 4)));
   const beYr = Number(yr) + 543;
   const farmTasks = (S.tasks || []).filter(t => !t.plotId);
@@ -10236,45 +10036,6 @@ function drawCharts() {
       const items = tr ? trialTrendChartItems(tr) : [];
       if (items.length) Charts.line(el, items);
     });
-  }
-  if (route.view === "analytics" || (route.view === "farm" && route.tab === "analytics")) {
-    const yr = String(route.year || Number(todayISO().slice(0, 4)));
-    /* แท็บร้านค้า: กราฟยอดขายรายเดือน (chartYear/chartCrop/chartCost ไม่มีใน DOM) */
-    if (route.analyticsTab === "shop") {
-      const el = document.getElementById("chartSale");
-      if (el) Charts.bars(el, salesMonthlySeries(S, yr), { color: "#2563eb" });
-      return;
-    }
-    const months = monthlySeries(S, yr);
-    Charts.bars(document.getElementById("chartYear"), months);
-    /* กำไรรายแปลง: เขียว = กำไร แดง = ขาดทุน (ตามเครื่องหมายค่า) */
-    const plotRows = plotYearProfits(S, yr);
-    if (plotRows.length) {
-      Charts.bars(document.getElementById("chartPlot"), plotRows.map(p => ({
-        label: p.name,
-        value: p.net
-      })));
-    }
-    const cropBars = cropMargins(S, yr).filter(c => c.revenue > 0).map(c => ({
-      label: c.crop.split(" ")[0],
-      value: c.margin,
-      color: "#16a34a"
-    }));
-    Charts.bars(document.getElementById("chartCrop"), cropBars);
-    const costs = costBreakdown(S, yr);
-    const totalCost = costs.reduce((a, c) => a + c.value, 0);
-    Charts.donut(document.getElementById("chartCost"), costs, {
-      centerLabel: fmtMoney(totalCost), centerSub: "ต้นทุนรวม (บาท)"
-    });
-    /* การใช้ยารายแปลง: แท่งสีเหลือง (หมวดสารเคมี) */
-    const chemRows = plotChemUse(S, yr);
-    if (chemRows.length) {
-      Charts.bars(document.getElementById("chartChem"), chemRows.map(c => ({
-        label: c.name,
-        value: c.cost,
-        color: "#f59e0b"
-      })));
-    }
   }
 }
 

@@ -28,9 +28,9 @@ test('uninitialized sync timestamps never appear as a real 1970 sync',()=>{
 });
 
 test('uncalculated inventory coverage follows the total into the shop report',()=>{
-  assert.match(app,/const stockCoverage = stockPriceCoverage\(S.stock\)/);
-  assert.match(app,/stockCoverage.missing \? 'มูลค่าที่คำนวณได้'/);
-  assert.match(app,/stockCoverage.missing && !stockCoverage.priced \? 'ยังคำนวณไม่ได้'/);
+  const reports=fs.readFileSync(path.join(__dirname,'..','js/reports-dashboard.js'),'utf8');
+  assert.match(reports,/m\.coverage\.missing \? 'มูลค่าคลังที่ทราบ'/);
+  assert.match(reports,/money\(m\.valuedTotal\)/);
 });
 
 test('inspection distinguishes missing selection, fallow land and missing planting dates',()=>{

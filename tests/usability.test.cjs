@@ -103,7 +103,7 @@ test('farm-wide activities have a dedicated overview and can start a task explic
   const form=section('App.modalTask = function', '/* เมื่อเปลี่ยนแปลง -> โหลดเฉพาะพืช');
   assert.match(farm,/ข้อมูลงานส่วนกลาง/);
   assert.match(farm,/App\.farmTab\('analytics'\)/);
-  assert.match(farm,/renderAnalytics\(true\)/);
+  assert.match(farm,/if \(section === "analytics"\) return renderAnalytics\(\)/);
   assert.match(farm,/!t\.plotId/);
   assert.match(farm,/App\.modalTask\('\$\{todayISO\(\)\}', \{scope:'farm'\}\)/);
   assert.match(farm,/App\.openFarmActivities/);

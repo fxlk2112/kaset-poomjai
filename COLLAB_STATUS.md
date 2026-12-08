@@ -1,5 +1,17 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — REPORTS-DASHBOARD-20261208
+
+- Owner: Codex, user-authorized analytics work. SUCHA retains integration review.
+- Branch: `codex/reports-dashboard`. Source: `abd0850`, with refreshed `origin/develop` as ancestor.
+- Task / Scope: Replace the old reports dashboard with farm, shop/stock, and work/project views, filterable charts, exact totals, and links to original records.
+- Files / lock: Scoped analytics routing in `js/app.js`, new reports module and stylesheet, ledger drill-down filters, entry/cache versions, report regressions and synthetic QA. No active competing lock.
+- Status: COMPLETE_LOCAL. Three report views, canonical totals, monthly and plot/cycle filtering, ledger drill-down, and reload verified in the browser. Desktop light and mobile dark screenshots. `npm run check`: 857 passed; relay 9 passed.
+- Commit: Local HEAD on this branch after the handoff. Evidence in `qa/reports-dashboard/README.md`.
+- Blocked / Risks: Browser checks used synthetic data. Seven incomplete records were left unedited.
+- Deployment: NOT_DEPLOYED.
+- Next action: Review the reports in the local preview at `http://127.0.0.1:4216/`.
+
 ## Task lock — SHARED-DATE-PICKER-20261208
 
 - Owner: Codex, user-authorized date control and theme refinement. SUCHA retains shared integration review.

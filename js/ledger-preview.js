@@ -12,6 +12,8 @@
     materials: 'ค่าวัสดุอุปกรณ์', utilities: 'ค่าไฟ', other: 'ค่าใช้จ่ายอื่น ๆ'
   };
   const day = value => String(value || '').slice(0, 10);
+  const filterIds = ['ledgerPlot','ledgerCycle','ledgerKind','ledgerFrom','ledgerTo','ledgerSearch'];
+  const central = '__farm__';
   const money = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
   const quantity = value => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('th-TH', { maximumFractionDigits: 4 });
   const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -31,8 +33,10 @@
     const categories = { ...COST_LABELS, ...Object.fromEntries((state.customCostCats || []).map(cat => [cat.key, cat.label])) };
     const rows = [];
     for (const task of state.tasks || []) {
-      if (task.status !== 'done') continue;
-      const date = day(task.doneDate || task.date);
+      const hasActuals = typeof taskHasActuals === 'function' ? taskHasActuals(task)
+        : task.status === 'done' || (task.status === 'failed' && ['partial','full'].includes(task.execution));
+      if (!hasActuals) continue;
+      const date = day(task.doneDate || task.weatherSnapshot?.targetDate || task.date);
       const plot = plots.get(task.plotId);
       const cycle = cycles.get(task.cycleId);
       const base = {
@@ -89,7 +93,9 @@
     render(state) {
       this.rows = rowsFromState(state);
       this.restoreFilters = true;
-      const plotOptions = [...new Set(this.rows.map(row => row.plotId))];
+      const plotOptions = (state.plots || []).map(plot => [plot.id,plot.name]);
+      const plotNames = new Map(plotOptions);
+      const cycleOptions = (state.cycles || []).map(c => [c.id,[plotNames.get(c.plotId),c.plant,'รอบ ' + (c.round || '—')].filter(Boolean).join(' · ')]);
       const cell = value => `<td>${escapeHtml(value === '' || value == null ? '—' : value)}</td>`;
       const rowHtml = (row, index) => `<tr data-ledger-index="${index}">
         <td class="ledger-date">${escapeHtml(dateLabel(row.date))}</td>
@@ -106,7 +112,8 @@
       return `<section class="ledger-preview" aria-label="สมุดฟาร์มแบบตาราง">
         <div class="ledger-head"><div><p class="ledger-eyebrow">ตัวอย่างมุมมองตาราง · อ่านจากข้อมูลเว็บ</p><h1>สมุดฟาร์ม</h1><p>รูปแบบตารางอ้างอิงจาก Farm Record ใน Lark · ข้อมูลในหน้านี้อ่านอย่างเดียวและอัปเดตตามกิจกรรมที่บันทึกในเว็บ</p></div><button class="btn btn-outline" onclick="App.nav('analytics')">กลับรายงาน</button></div>
         <div class="ledger-summary"><div><span>รายการที่แสดง</span><strong id="ledgerCount">0</strong></div><div><span>ต้นทุน</span><strong id="ledgerCost">0.00</strong></div><div><span>รายได้</span><strong id="ledgerRevenue">0.00</strong></div><div><span>ส่วนต่าง</span><strong id="ledgerNet">0.00</strong></div></div>
-        <div class="ledger-controls"><label>แปลง<select id="ledgerPlot" onchange="LedgerPreview.apply()">${option('', 'ทุกแปลงและงานส่วนกลาง')}${plotOptions.map(id => option(id, this.rows.find(row => row.plotId === id)?.plot || 'งานส่วนกลาง')).join('')}</select></label>
+        <div class="ledger-controls"><label>แปลง<select id="ledgerPlot" onchange="LedgerPreview.apply()">${option('', 'ทุกแปลงและงานส่วนกลาง')}${plotOptions.map(([id,name]) => option(id,name)).join('')}${option(central,'งานส่วนกลาง')}</select></label>
+          <label>รอบปลูก<select id="ledgerCycle" onchange="LedgerPreview.apply()">${option('', 'ทุกรอบ')}${cycleOptions.map(([id,name]) => option(id,name)).join('')}</select></label>
           <label>ประเภท<select id="ledgerKind" onchange="LedgerPreview.apply()">${option('', 'ทุกประเภท')}${['รายจ่าย','รายได้','ใช้วัสดุ','กิจกรรม'].map(kind => option(kind, kind)).join('')}</select></label>
           <label>ตั้งแต่<input type="date" id="ledgerFrom" onchange="LedgerPreview.apply()"></label><label>ถึง<input type="date" id="ledgerTo" onchange="LedgerPreview.apply()"></label>
           <div class="ledger-search"><label for="ledgerSearch">ค้นหา</label><div class="search-control">${typeof ic==='function'?ic('search'):''}<input id="ledgerSearch" type="search" enterkeyhint="search" placeholder="ชื่องาน ยา ปุ๋ย แปลง" oninput="LedgerPreview.apply()"><button type="button" class="search-clear" aria-label="ล้างคำค้นสมุดฟาร์ม" onclick="App.clearSearch(this)">${typeof ic==='function'?ic('x'):'×'}</button></div></div></div>
@@ -127,18 +134,19 @@
         this.restoreFilters=false;
       }
       const get = id => document.getElementById(id)?.value || '';
-      this.filters=Object.fromEntries(['ledgerPlot','ledgerKind','ledgerFrom','ledgerTo','ledgerSearch'].map(id=>[id,get(id)]));
-      const plot = get('ledgerPlot'), kind = get('ledgerKind'), from = get('ledgerFrom'), to = get('ledgerTo');
+      this.filters=Object.fromEntries(filterIds.map(id=>[id,get(id)]));
+      const plot = get('ledgerPlot'), cycle = get('ledgerCycle'), kind = get('ledgerKind'), from = get('ledgerFrom'), to = get('ledgerTo');
       const query = get('ledgerSearch').trim().toLocaleLowerCase('th');
       let count = 0, cost = 0, revenue = 0;
       const matches=[];
       this.rows.forEach((row,index) => {
         const search = `${row.plot} ${row.cycle} ${row.title} ${row.topic} ${row.costType} ${row.description} ${row.note}`.toLocaleLowerCase('th');
-        const show = (!plot || row.plotId === plot) && (!kind || row.kind === kind)
+        const matchesPlot = !plot || row.plotId === (plot === central ? '' : plot);
+        const show = matchesPlot && (!cycle || row.cycleId === cycle) && (!kind || row.kind === kind)
           && (!from || row.date >= from) && (!to || row.date <= to) && (!query || search.includes(query));
         if (show) { matches.push({row,index}); count++; if (row.amount < 0) cost -= row.amount; else if (row.amount > 0) revenue += row.amount; }
       });
-      const page = root.FarmList?.window('ledger',matches,{signature:JSON.stringify([plot,kind,from,to,query]),anchor:'#ledgerScroll',refresh:()=>this.apply()});
+      const page = root.FarmList?.window('ledger',matches,{signature:JSON.stringify([plot,cycle,kind,from,to,query]),anchor:'#ledgerScroll',refresh:()=>this.apply()});
       if(this.rowHtml) document.getElementById('ledgerBody').innerHTML=(page?page.items:matches).map(({row,index})=>this.rowHtml(row,index)).join('');
       let nav=document.getElementById('ledgerPagination');
       if(!nav && root.FarmList){nav=document.createElement('div');nav.id='ledgerPagination';document.getElementById('ledgerScroll').after(nav);}
@@ -154,7 +162,7 @@
     },
     resetFilters() {
       this.filters={};this.restoreFilters=false;
-      for(const id of ['ledgerPlot','ledgerKind','ledgerFrom','ledgerTo','ledgerSearch']){const input=document.getElementById(id);if(input)input.value='';}
+      for(const id of filterIds){const input=document.getElementById(id);if(input)input.value='';}
       this.apply();
     },
     toggleDetail() {
