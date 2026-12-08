@@ -9411,6 +9411,8 @@ App.taskModeChange = function (status) {
   });
   const label = document.querySelector('label[for="t_date"]');
   if (label) label.textContent = status === "planned" ? "กำหนดทำงาน *" : "วันที่ทำจริง *";
+  const dateInput = document.getElementById('t_date');
+  if (dateInput) dateInput.max = status === 'planned' ? '' : todayISO();
   const plannedTime = document.getElementById('t_time');
   if (plannedTime) { plannedTime.disabled = status !== 'planned'; plannedTime.closest('.field').hidden = status !== 'planned'; }
   const submit = document.getElementById("taskSubmitButton");
@@ -9475,7 +9477,7 @@ App.modalTask = function (date, preset) {
         ${Object.keys(TYPE_LABELS).map(k => `<option value="${k}" ${k === type ? "selected" : ""}>${TYPE_LABELS[k]}</option>`).join("")}
       </select></div>
       <div class="form-row-2">
-        <div class="field"><label for="t_date">${status === "planned" ? "กำหนดทำงาน" : "วันที่ทำจริง"} *</label><input id="t_date" type="date" value="${d}" required onchange="Inspection.contextRefresh()" oninput="Inspection.contextRefresh()"></div>
+        <div class="field"><label for="t_date">${status === "planned" ? "กำหนดทำงาน" : "วันที่ทำจริง"} *</label><input id="t_date" type="date" value="${d}" ${status === 'planned' ? '' : 'max="' + todayISO() + '"'} required onchange="Inspection.contextRefresh()" oninput="Inspection.contextRefresh()"></div>
         <div class="field" ${!editing || completionReview ? "hidden" : ""}><label for="t_status">สถานะ</label><select id="t_status" onchange="App.taskModeChange(this.value)">
           <option value="planned" ${status === "planned" ? "selected" : ""}>วางแผนไว้</option>
           <option value="done" ${status === "done" ? "selected" : ""}>เสร็จสิ้น</option>

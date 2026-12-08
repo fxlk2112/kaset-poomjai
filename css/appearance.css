@@ -167,7 +167,7 @@
   html[data-appearance] :is(body,body.concept) :is(.fo-project,.fo-task-row,.mh-activity,.nb-work-row,.pw-project-card) { background:var(--card); color:var(--text); }
   html[data-appearance] :is(body,body.concept) :is(.fo-review,.fo-overdue,.fo-week-warning,.pp-amber,.cost-price-warning) { background:var(--amber-light); color:var(--amber); border-color:color-mix(in srgb,var(--amber) 48%,transparent); }
   html[data-appearance] :is(body,body.concept) :is(.fo-done,.fo-done-toggle,.mh-summary,.nb-total) { background:var(--green-soft); color:var(--green-deep); }
-  html[data-appearance] :is(body,body.concept) :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]) { background:var(--input-bg); border-color:var(--control-border); color:var(--text); border-radius:8px; }
+  html[data-appearance] :is(body,body.concept) :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]) { background:var(--input-fill,var(--input-bg)); border-color:var(--control-border); color:var(--text); border-radius:var(--input-radius,8px); }
   html[data-appearance] :is(body,body.concept) :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
   html[data-appearance] :is(body,body.concept) select option { background:var(--input-bg); color:var(--text); }
   html[data-appearance] :is(body,body.concept) :is(input[type=checkbox],input[type=radio],input[type=range]) { accent-color:var(--primary); }

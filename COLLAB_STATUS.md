@@ -1,5 +1,17 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — SHARED-DATE-PICKER-20261208
+
+- Owner: Codex, user-authorized date control and theme refinement. SUCHA retains shared integration review.
+- Branch: `codex/shared-date-picker`. Source: `04added`, with refreshed `origin/develop` as ancestor.
+- Task / Scope: Open date selection from the full field and share a themed calendar across the farm app, collector and wallet preview.
+- Files / lock: Shared date UI module and stylesheet, shared appearance field tokens, activity date limits in `js/app.js`, entry asset references, service worker cache, tests and QA evidence. No active competing lock.
+- Status: COMPLETE_LOCAL. Full-field opening, date limits, optional clear, keyboard, and desktop/light and mobile/dark layouts verified. `npm run check`: 854 passed, relay 9 passed.
+- Commit: Local HEAD on this branch after the handoff. Evidence in `qa/shared-date-picker/README.md`.
+- Blocked / Risks: Companion entry wiring checked. Visual workflow checks used the main app in the local synthetic account.
+- Deployment: NOT_DEPLOYED.
+- Next action: Verify date selection and responsive theme in the local preview.
+
 ## Task lock — ACTIVITY-FORM-LAYOUT-20261208
 
 - Owner: Codex, user-authorized Farm activity form refinement; SUCHA retains integration review.
