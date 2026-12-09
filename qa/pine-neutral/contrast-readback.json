@@ -1,0 +1,78 @@
+{
+  "light": [
+    {
+      "label": "primary label",
+      "foreground": "#fff",
+      "background": "#285a49",
+      "ratio": 7.93
+    },
+    {
+      "label": "card text",
+      "foreground": "#202925",
+      "background": "#fff",
+      "ratio": 14.94
+    },
+    {
+      "label": "input text",
+      "foreground": "#202925",
+      "background": "#f7f8f7",
+      "ratio": 14.04
+    },
+    {
+      "label": "card secondary text",
+      "foreground": "#626c66",
+      "background": "#fff",
+      "ratio": 5.45
+    },
+    {
+      "label": "input placeholder base",
+      "foreground": "#626c66",
+      "background": "#f7f8f7",
+      "ratio": 5.12
+    },
+    {
+      "label": "focus outline on card",
+      "foreground": "#285a49",
+      "background": "#fff",
+      "ratio": 7.93
+    }
+  ],
+  "dark": [
+    {
+      "label": "primary label",
+      "foreground": "#f3f6f4",
+      "background": "#315b48",
+      "ratio": 7.09
+    },
+    {
+      "label": "card text",
+      "foreground": "#e8ede9",
+      "background": "#212527",
+      "ratio": 13.04
+    },
+    {
+      "label": "input text",
+      "foreground": "#e8ede9",
+      "background": "#1b1f21",
+      "ratio": 14.01
+    },
+    {
+      "label": "card secondary text",
+      "foreground": "#adb6b1",
+      "background": "#212527",
+      "ratio": 7.44
+    },
+    {
+      "label": "input placeholder base",
+      "foreground": "#adb6b1",
+      "background": "#1b1f21",
+      "ratio": 7.99
+    },
+    {
+      "label": "focus outline on card",
+      "foreground": "#91b8a3",
+      "background": "#212527",
+      "ratio": 7.06
+    }
+  ]
+}
