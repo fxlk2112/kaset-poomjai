@@ -1,5 +1,13 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — PROJECT-CARD-FIT-20261210
+
+- Owner: Codex for the requested project-page layout repair; SUCHA retains shared integration review.
+- Branch: `codex/project-card-fit-20261210`. Source: released runtime `543172f9526d8442549f29b664dee20f15d80f1a`, with `origin/develop` as ancestor.
+- Scope / lock: Equal-size project preview cards and filter controls, consistent proposal detail actions and metrics at responsive widths, asset/cache versions, and visual QA. Shared hotspots: `index.html`, `sw.js`.
+- Status: IN_PROGRESS. Production read-only inspection found project preview cards 318px and 240px high at 390px; detail metrics used a two-plus-one layout and action buttons had uneven widths.
+- Deployment: NOT_DEPLOYED.
+
 ## Task lock — LIVE-AUDIT-MOBILE-20261210
 
 - Owner: Codex for the requested audit corrections; SUCHA retains shared integration review.
