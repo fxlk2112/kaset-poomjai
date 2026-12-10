@@ -5,7 +5,7 @@
 - Owner: Codex for the user-requested division of one physical plot among concurrent crops; SUCHA retains integration review.
 - Branch: `codex/plot-area-split-20261210`. Source: released runtime `53fb9f21d4a1a056b2038378bc2597813f37f3ad`; `origin/develop` is an ancestor. Depends on project layout PR #26.
 - Scope / lock: Optional area per crop cycle with legacy fallback, active-area validation, plot and cycle detail UI, task area defaults, cycle-specific share read model, tests, asset versions and visual QA. Shared hotspots: `js/app.js`, `js/data.js`, `worker/src/lark.js`, `index.html`, `sw.js`.
-- Status: COMPLETE_LOCAL_AWAITING_VISUAL_QA. Existing plot/cycle/task IDs, saved financial records, and historical areas remain unchanged until explicitly edited. `npm run check` passed 867 tests and relay validation 9/9; Pages artifact validated. Browser screenshot/readback remains outstanding because the available browser could not reach the local preview and blocked direct file navigation.
+- Status: VISUAL_QA_PASSED_READY_TO_RELEASE. Existing plot/cycle/task IDs, saved financial records, and historical areas remain unchanged until explicitly edited. `npm run check` passed 867 tests and relay validation 9/9; Pages artifact validated. In the user's local preview, a 4-rai synthetic plot accepted kale 2 rai and corn 2 rai, rejected a 3-rai over-allocation, and displayed 4 rai used / 0 remaining. Light and dark readback at 390px, narrow 320px, and desktop 1440px showed no page overflow. Production API health passed before release. Draft PR #27 is open for later integration review; #25 and #26 remain draft.
 - Deployment: NOT_DEPLOYED. No user data migration or hardware action is authorized by this task.
 
 ## Task lock — PROJECT-CARD-FIT-20261210
