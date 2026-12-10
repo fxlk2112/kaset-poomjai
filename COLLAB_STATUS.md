@@ -5,9 +5,9 @@
 - Owner: Codex for the requested audit corrections; SUCHA retains shared integration review.
 - Branch: `codex/live-audit-fixes-20261210`. Source: `46a135081d9995e7f7783718898238547f40fdb1`; `origin/develop` is an ancestor.
 - Scope / lock: Mobile crop notebook numbers, report tables and income review, activity drafts and entry label, project composer and progress counts, wallet navigation, release metadata, scoped styles, tests and QA. Shared hotspots: `js/app.js`, `index.html`, `sw.js`.
-- Status: LOCAL_TESTED. `npm run check` passed 859 tests and nine relay messages; Pages build verified.
-- Blocked / Risks: Responsive visual readback after the changes is pending because browser access to the loopback preview timed out and direct file navigation was blocked. The existing wallet destination could not be read back from this environment. External wallet navigation is a temporary exception to the one-origin target architecture.
-- Deployment: NOT_DEPLOYED. SUCHA review, mobile visual readback and production approval remain required.
+- Status: RELEASED. `npm run check` passed 859 tests and nine relay messages; Pages build verified. Production browser readback at 390px covered crop totals in light and dark modes and report finance tables in dark mode.
+- Blocked / Risks: SUCHA integration review and PR checks remain outstanding. The existing wallet destination was not exercised in the live browser. External wallet navigation is a temporary exception to the one-origin target architecture.
+- Deployment: DEPLOYED on 2026-12-10 at `https://farmultimate-solutions.pages.dev/` from runtime `543172f9526d8442549f29b664dee20f15d80f1a`, under the user's deploy request. Cloudflare deployment `3a04dc03-87f0-4674-bb16-1da80869bf25`; see `qa/live-audit-mobile-20261210/DEPLOYMENT-20261210.md`. Git `master` and `develop` were not changed.
 
 
 

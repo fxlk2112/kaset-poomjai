@@ -15,9 +15,9 @@ Source: `46a135081d9995e7f7783718898238547f40fdb1`. Branch: `codex/live-audit-fi
 
 - `npm run check`: 859 tests passed; relay validation 9/9.
 - `node scripts/build-pages.mjs --out <new directory>`: validated the release artifact and SHA meta tag.
-- Mobile and desktop visual readback after the changes is **pending**. The browser could not reach the loopback preview and refused direct file navigation; no screenshot of the fixed pages is claimed.
+- Production visual readback after deployment covered crop-cycle amounts at 390 × 844 in light and dark modes and report finance tables at that size in dark mode. Amounts stayed together; the report table scrolled inside its region. The browser did not report JavaScript errors. No screenshot file was retained.
 - No production records or stock were changed. The existing QA images from the preceding audit show the original defects.
 
-## Release gate
+## Release
 
-SUCHA integration review, responsive visual readback, and the repository's production approval are required before deployment.
+The user requested deployment on 2026-12-10. The tested runtime `543172f9` is live; see [deployment readback](DEPLOYMENT-20261210.md). SUCHA integration review and GitHub PR checks remain outstanding.
