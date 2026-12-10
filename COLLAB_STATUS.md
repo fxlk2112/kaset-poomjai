@@ -1,5 +1,13 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — PLOT-AREA-SPLIT-20261210
+
+- Owner: Codex for the user-requested division of one physical plot among concurrent crops; SUCHA retains integration review.
+- Branch: `codex/plot-area-split-20261210`. Source: released runtime `53fb9f21d4a1a056b2038378bc2597813f37f3ad`; `origin/develop` is an ancestor. Depends on project layout PR #26.
+- Scope / lock: Optional area per crop cycle with legacy fallback, active-area validation, plot and cycle detail UI, task area defaults, cycle-specific share read model, tests, asset versions and visual QA. Shared hotspots: `js/app.js`, `js/data.js`, `worker/src/lark.js`, `index.html`, `sw.js`.
+- Status: COMPLETE_LOCAL_AWAITING_VISUAL_QA. Existing plot/cycle/task IDs, saved financial records, and historical areas remain unchanged until explicitly edited. `npm run check` passed 867 tests and relay validation 9/9; Pages artifact validated. Browser screenshot/readback remains outstanding because the available browser could not reach the local preview and blocked direct file navigation.
+- Deployment: NOT_DEPLOYED. No user data migration or hardware action is authorized by this task.
+
 ## Task lock — PROJECT-CARD-FIT-20261210
 
 - Owner: Codex for the requested project-page layout repair; SUCHA retains shared integration review.

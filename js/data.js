@@ -782,6 +782,18 @@ const STOCK_CODE_MAP = {};
 /* ---------- derived helpers ---------- */
 function plotById(s, id) { return s.plots.find(p => p.id === id); }
 function cycleById(s, id) { return s.cycles.find(c => c.id === id); }
+// A crop cycle may occupy only part of its physical plot. Old cycles had no
+// area field; keep their former whole-plot meaning until someone edits them.
+function cycleAreaRai(s, cycle) {
+  if (!cycle) return 0;
+  const explicit = Number(cycle.areaRai);
+  return cycle.areaRai != null && cycle.areaRai !== '' && Number.isFinite(explicit) && explicit > 0
+    ? explicit : Number(plotById(s, cycle.plotId)?.sizeRai) || 0;
+}
+function plotActiveAreaRai(s, plotId, excludeCycleId = '') {
+  return (s.cycles || []).filter(c => c.plotId === plotId && c.status === 'active' && c.id !== excludeCycleId)
+    .reduce((sum, c) => sum + cycleAreaRai(s, c), 0);
+}
 /* เลขรอบถัดไปของแปลงนี้ = จำนวนรอบทั้งหมดของแปลง + 1 (เพิ่มรอบอัตโนมัติ: รอบ 1, รอบ 2, รอบ 3...) */
 function nextCycleRound(s, plotId) {
   return (s.cycles || []).filter(c => c.plotId === plotId).length + 1;
@@ -1327,8 +1339,9 @@ function taskPlotAllocations(s, data, selections) {
     if (!plot || seen.has(row.plotId)) throw new Error('แปลงที่เลือกไม่ถูกต้องหรือซ้ำกัน');
     seen.add(row.plotId);
     if (!Number.isFinite(Number(row.areaRai)) || Number(row.areaRai) <= 0) throw new Error('ระบุพื้นที่ทำจริงของทุกแปลงให้มากกว่า 0 ไร่');
-    if (Number(plot.sizeRai) > 0 && Number(row.areaRai) > Number(plot.sizeRai)) throw new Error('พื้นที่ทำจริงต้องไม่เกินขนาดแปลง ' + plot.name);
     if (row.cycleId !== '__none__' && (!cycle || cycle.plotId !== row.plotId || cycle.status !== 'active')) throw new Error('เลือกรอบปลูกที่ใช้งานอยู่ของทุกแปลง หรือเลือกต้นทุนรวมแปลง');
+    const availableArea = row.cycleId === '__none__' ? Number(plot.sizeRai) : cycleAreaRai(s, cycle);
+    if (availableArea > 0 && Number(row.areaRai) > availableArea + 0.000001) throw new Error('พื้นที่ทำจริงต้องไม่เกินพื้นที่ปลูกของ ' + plot.name);
   });
   if (data.revenue || data.harvestQty || data.finishCycle) throw new Error('การเก็บเกี่ยวต้องบันทึกแยกแปลง');
   const items = data.costItems || [];

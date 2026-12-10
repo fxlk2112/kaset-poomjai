@@ -26,7 +26,7 @@ function notebookModel(c) {
     } else categories[bucket(t.costCat)]+=cost;
   }
   const materials=tasks.filter(taskHasActuals).filter(t=>['spray','fertilize'].includes(t.type) || t.costItems?.some(ci=>['chemical','fertilizer'].includes(ci.category)));
-  return {tasks,done,finance,categories,materials,projects:notebookProjects(c),area:Number(plotById(S,c.plotId)?.sizeRai)||0};
+  return {tasks,done,finance,categories,materials,projects:notebookProjects(c),area:cycleAreaRai(S,c)};
 }
 function notebookMaterialItems(t, category='') {
   const items=(t.costItems || []).filter(taskItemIsMaterial);

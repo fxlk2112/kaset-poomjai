@@ -783,7 +783,8 @@ async function doShareGet(env, p) {
   if (target) {
     out.plot = { name: target.name, sizeRai: target.sizeRai || 0, status: target.status || "", crop: target.crop || "" };
     out.cycles = (targetCycle ? [targetCycle] : allCycles.filter(c => c.plotId === target.id))
-      .map(c => ({ plant: c.plant || "", startDate: c.startDate || "", status: c.status || "", round: c.round || 0 }));
+      .map(c => ({ plant: c.plant || "", startDate: c.startDate || "", status: c.status || "", round: c.round || 0,
+        areaRai: Number(c.areaRai) > 0 ? Number(c.areaRai) : Number(target.sizeRai) || 0 }));
     out.cycle = targetCycle ? out.cycles[0] : null;
     out.tasks = (state.tasks || [])
       .filter(t => targetCycle ? t.cycleId === targetCycle.id : t.plotId === target.id)

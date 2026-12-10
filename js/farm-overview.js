@@ -84,7 +84,7 @@ function overviewProjectsHtml(projects) {
 function overviewPlotsHtml(model) {
   const planted=model.plots.filter(p=>model.cycles.some(c=>c.plotId===p.id));
   return `<section class="fo-card fo-plots" id="overviewPlots"><header class="fo-section-head"><h2>${ic('leaf')}แปลงที่กำลังปลูก</h2><button class="fo-link" onclick="Concept.go('plots')">ดูทั้งหมด ${ic('chevron')}</button></header>
-    ${planted.map(p=>`<button class="fo-plot" onclick="${overviewApp('openPlot',p.id)}"><span class="fo-plot-icon">${ic('leaf')}</span><span><strong>${esc(p.name)}</strong>${model.cycles.filter(c=>c.plotId===p.id).map(c=>`<small>${esc(c.plant)} · รอบ ${esc(c.round||'—')}</small>`).join('')}</span><small class="fo-plot-area">${fmtNum(p.sizeRai)} ไร่</small>${ic('chevron')}</button>`).join('')||'<p class="fo-empty">ยังไม่มีแปลงที่กำลังปลูกในกลุ่มนี้</p>'}</section>`;
+    ${planted.map(p=>`<button class="fo-plot" onclick="${overviewApp('openPlot',p.id)}"><span class="fo-plot-icon">${ic('leaf')}</span><span><strong>${esc(p.name)}</strong>${model.cycles.filter(c=>c.plotId===p.id).map(c=>`<small>${esc(c.plant)} ${fmtNum(cycleAreaRai(S,c))} ไร่ · รอบ ${esc(c.round||'—')}</small>`).join('')}</span><small class="fo-plot-area">${fmtNum(p.sizeRai)} ไร่</small>${ic('chevron')}</button>`).join('')||'<p class="fo-empty">ยังไม่มีแปลงที่กำลังปลูกในกลุ่มนี้</p>'}</section>`;
 }
 function overviewFarmHtml(model) {
   const year=model.today.slice(0,4),fin=ytdFinance(S);

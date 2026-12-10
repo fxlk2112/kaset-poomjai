@@ -1,0 +1,11 @@
+# Split one physical plot among crops
+
+- Owner: Codex for farm plot area; SUCHA retains integration review of shared files.
+- Branch: `codex/plot-area-split-20261210`.
+- Task / Scope: Keep one physical plot and allocate explicit areas to concurrent crop cycles. In a 4-rai plot, edit the existing kale cycle to 2 rai, then create a corn cycle for the remaining 2 rai. New material work defaults to the selected cycle's area. Active allocations cannot exceed the physical plot. Closed cycles do not reserve space; reopening checks capacity. Old cycles without an area continue to mean the full plot until edited.
+- Files changed: `js/data.js`, `js/app.js`, `js/task-wizard.js`, `js/cycle-notebook.js`, `js/project-activity.js`, `js/farm-overview.js`, `worker/src/lark.js`, `index.html`, `sw.js`, `tests/plot-area-split.test.cjs`, `COLLAB_STATUS.md`, this handoff.
+- Commit: feature commit on this branch (SHA reported in handoff).
+- Validation: `npm run check` passed 867 tests, zero failures, relay validation 9/9. Eight new tests cover legacy fallback, 2+2 split, over-allocation, preserving recorded cost and historical actual area, form defaults, per-rai finance, reopening, plot size reduction, and grouped material area. `git diff --check` passed. `node scripts/build-pages.mjs --out <isolated artifact>` validated the Pages artifact, including `_routes.json` and `_worker.js`.
+- Blocked / Risks: No visual screenshot or browser readback of the changed UI. The available browser timed out on the local preview and blocked direct file navigation under its URL security policy; do not claim visual QA. The feature has not been tried against live account data. An old full-plot crop must be edited down before another crop can use its space. Editing the cycle area changes its per-rai denominator, while historical task amounts and recorded work areas remain unchanged. Grouped material work still accepts one row per physical plot; separate crop cycles in the same plot are recorded as separate activities.
+- Deployment: NOT_DEPLOYED. No production data, secrets, irrigation controls, or live records were written.
+- Next action: Complete desktop and phone visual QA in an approved browser before integration and release.

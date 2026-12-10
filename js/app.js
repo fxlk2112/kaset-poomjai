@@ -261,7 +261,7 @@ function taskMaterialQuantity(it) {
 function taskMaterialCalculatedRate(t, it) {
   const saved = Object.hasOwn(t, "materialAreaRai");
   const reportedArea = Number(t.applicationWork?.areaRai) || 0;
-  const area = saved ? t.materialAreaRai : reportedArea || (t.plotId ? plotById(S, t.plotId)?.sizeRai : null);
+  const area = saved ? t.materialAreaRai : reportedArea || (t.cycleId && cycleById(S, t.cycleId) ? cycleAreaRai(S, cycleById(S, t.cycleId)) : t.plotId ? plotById(S, t.plotId)?.sizeRai : null);
   const quantity = taskMaterialQuantity(it);
   const result = materialRateFromArea(quantity.input, area);
   const currentArea = !saved && !reportedArea;
@@ -1017,7 +1017,7 @@ function renderPlots() {
           <div class="plot-emoji">${cropEmoji(p.crop)}</div>
           <div class="grow">
             <div class="plot-name">${esc(p.name)} ${statusBadge}</div>
-            <div class="muted" style="font-size:.82rem">${activeCycles.length ? activeCycles.map(cycle => `${esc(cycle.plant)} · รอบ ${cycle.round || '—'} · อายุ ${ageDays(cycle.startDate)} วัน`).join('<br>') : "ยังไม่มีรอบปลูกที่เปิดอยู่"}</div>
+            <div class="muted" style="font-size:.82rem">${activeCycles.length ? activeCycles.map(cycle => `${esc(cycle.plant)} ${fmtNum(cycleAreaRai(S,cycle))} ไร่ · รอบ ${cycle.round || '—'} · อายุ ${ageDays(cycle.startDate)} วัน`).join('<br>') : "ยังไม่มีรอบปลูกที่เปิดอยู่"}</div>
           </div>
           <span class="muted" style="font-size:1.1rem">›</span>
         </button>
@@ -1046,7 +1046,7 @@ function renderPlots() {
           <div class="plot-emoji">${cropEmoji(c.plant)}</div>
           <div class="grow">
             <button class="plot-name card-open" onclick="App.openCycle('${c.id}')">${esc(c.plant)} <span class="badge badge-blue">รอบ ${c.round || "—"}</span></button>
-            <div class="muted">เริ่ม ${dateLabel(c.startDate)} · ${cycleDurationLabel(c)}</div>
+            <div class="muted">${fmtNum(cycleAreaRai(S,c))} ไร่ · เริ่ม ${dateLabel(c.startDate)} · ${cycleDurationLabel(c)}</div>
           </div>
           ${c.status === "active" ? `<span class="badge badge-green">กำลังปลูก</span>` : `<span class="badge badge-gray">ปิดรอบ</span>`}
         </div>
@@ -3806,6 +3806,7 @@ function renderPlotDetail() {
   const cycles = S.cycles.filter(c => c.plotId === p.id).sort((a, b) => b.startDate.localeCompare(a.startDate));
   const tasks = S.tasks.filter(t => t.plotId === p.id).sort((a, b) => b.date.localeCompare(a.date));
   const activeCycle = cycles.find(c => c.status === "active");
+  const activePlantedArea = plotActiveAreaRai(S, p.id);
   /* กรองงาน/กิจกรรมตามรอบการปลูก (ดูเฉพาะรอบที่เลือก) — งานที่ cycleId ไม่อยู่ในรอบของแปลงนี้ ถือว่า "ไม่มีรอบ" ด้วย */
   const noCycleTasks = tasks.filter(t => !t.cycleId || !cycles.some(c => c.id === t.cycleId));
   const shownTasks = plotTaskCycle === "__none__" ? noCycleTasks
@@ -3816,7 +3817,8 @@ function renderPlotDetail() {
       ${ic(icon)} <span>${label}</span>${count != null ? `<b>${fmtNum(count)}</b>` : ""}
     </button>`;
   const cyclesHtml = `
-    <div class="section-title">รอบการปลูก (${cycles.length})</div>
+    <div class="row row-between"><div class="section-title">พื้นที่ปลูกในแปลง (${cycles.length} รอบ)</div><button class="btn btn-primary btn-sm" onclick="App.modalCycle('${p.id}')">${ic('plus')} เพิ่มพื้นที่ปลูก</button></div>
+    <p class="muted">แปลง ${fmtNum(p.sizeRai)} ไร่ · กำลังปลูก ${fmtNum(activePlantedArea)} ไร่ · เหลือ ${fmtNum(Math.max(0, Number(p.sizeRai)-activePlantedArea))} ไร่${activePlantedArea > Number(p.sizeRai)+0.000001 ? ' · ตรวจพื้นที่รอบเดิมที่เกินขนาดแปลง' : ''}</p>
     ${cycles.length === 0 ? `<div class="card"><div class="empty"><div class="e-ico">${ic("leaf")}</div><div class="e-title">ยังไม่มีรอบการปลูก</div><div class="muted">กดเริ่มปลูกได้เลย</div></div></div>` : ""}
     <div class="card-grid">
     ${cycles.map(c => {
@@ -3828,7 +3830,7 @@ function renderPlotDetail() {
           <div class="plot-emoji">${cropEmoji(c.plant)}</div>
           <div class="grow">
             <button class="plot-name card-open" onclick="App.openCycle('${c.id}')">${esc(c.plant)} <span class="badge badge-blue">รอบ ${c.round || "—"}</span></button>
-            <div class="muted">เริ่ม ${dateLabel(c.startDate)} · ${cycleDurationLabel(c)}</div>
+            <div class="muted">${fmtNum(cycleAreaRai(S,c))} ไร่ · เริ่ม ${dateLabel(c.startDate)} · ${cycleDurationLabel(c)}</div>
           </div>
           ${c.status === "active" ? `<span class="badge badge-green">กำลังปลูก</span>` : `<span class="badge badge-gray">ปิดรอบ</span>`}
         </div>
@@ -3857,7 +3859,7 @@ function renderPlotDetail() {
     </div>
     ${typeof notebookHistoryHtml === 'function' ? notebookHistoryHtml(shownTasks,'plot:'+p.id+':'+plotTaskCycle,{showCycle:true}) : '<p role="status">กำลังโหลดประวัติงาน...</p>'}`;
   const overviewHtml = `
-    <section class="plot-current-cycles"><h2>รอบที่กำลังปลูก</h2>${cycles.filter(c=>c.status==='active').map(c=>`<button class="btn btn-outline" onclick="App.openCycle('${c.id}')">${esc(c.plant)} · รอบ ${c.round || '-'} · อายุ ${ageDays(c.startDate)} วัน</button>`).join('') || '<p class="muted">ยังไม่มีรอบที่กำลังปลูก</p>'}</section>
+    <section class="plot-current-cycles"><h2>พื้นที่ที่กำลังปลูก</h2>${cycles.filter(c=>c.status==='active').map(c=>`<button class="btn btn-outline" onclick="App.openCycle('${c.id}')">${esc(c.plant)} · ${fmtNum(cycleAreaRai(S,c))} ไร่ · รอบ ${c.round || '-'} · อายุ ${ageDays(c.startDate)} วัน</button>`).join('') || '<p class="muted">ยังไม่มีรอบที่กำลังปลูก</p>'}</section>
     <section class="plot-recent-work"><h2>งานที่ต้องทำ</h2>${tasks.filter(t=>!['done','failed'].includes(t.status)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3).map(t=>taskRowHtml(t,{showDate:true,showNote:false})).join('') || '<p class="muted">ไม่มีงานที่รอทำ</p>'}<button class="btn btn-ghost btn-sm" onclick="App.plotDetailTab('tasks')">${ic('calendar')} ดูกิจกรรมทั้งหมด</button></section>
     <section class="plot-recent-work"><h2>ผลตรวจล่าสุด</h2>${tasks.filter(t=>t.type==='inspect' && t.status==='done').slice(0,1).map(t=>taskRowHtml(t,{showDate:true,showNote:false})).join('') || '<p class="muted">ยังไม่มีผลตรวจที่บันทึก</p>'}</section>
     <div class="section-title">รายรับและต้นทุนของแปลงนี้</div>
@@ -3887,7 +3889,7 @@ function renderPlotDetail() {
           <div class="plot-name">${esc(p.name)} ${p.status === "active" ? `<span class="badge badge-green">เปิดใช้งาน</span>` : `<span class="badge badge-gray">ว่าง</span>`}</div>
         </div>
       </div>
-      <p class="plot-header-context">${fmtNum(p.sizeRai)} ไร่ · ${activeCycle ? esc(activeCycle.plant) + ' · รอบ ' + esc(activeCycle.round || '—') + (cycles.filter(c=>c.status==='active').length > 1 ? ' · กำลังปลูก ' + cycles.filter(c=>c.status==='active').length + ' รอบ' : '') : 'ยังไม่มีรอบที่กำลังปลูก'}</p>
+      <p class="plot-header-context">${fmtNum(p.sizeRai)} ไร่ทั้งแปลง · ${activeCycle ? 'กำลังปลูก ' + fmtNum(activePlantedArea) + ' ไร่ · ' + cycles.filter(c=>c.status==='active').map(c=>esc(c.plant)+' '+fmtNum(cycleAreaRai(S,c))+' ไร่').join(' · ') : 'ยังไม่มีรอบที่กำลังปลูก'}</p>
       <div class="meta-grid" id="plotHeaderMeta">
         <div class="meta-box"><div class="lb">ขนาดพื้นที่</div><div class="vl">${fmtNum(p.sizeRai)} ไร่</div></div>
         <div class="meta-box"><div class="lb">พิกัด GPS</div><div class="vl" style="font-size:.85rem">${plotCoordinatesHtml(p)}</div></div>
@@ -3895,7 +3897,7 @@ function renderPlotDetail() {
         <div class="meta-box"><div class="lb">จำนวนรอบ</div><div class="vl">${cycles.length} รอบ</div></div>
       </div>
       <div class="actions-row">
-        ${activeCycle ? "" : `<button class="btn btn-sm btn-primary" onclick="App.modalCycle('${p.id}')">${ic("leaf")} เริ่มปลูก</button>`}
+        <button class="btn btn-sm btn-primary" onclick="App.modalCycle('${p.id}')">${ic("leaf")} ${activeCycle ? 'เพิ่มพื้นที่ปลูก' : 'เริ่มปลูก'}</button>
         <button class="btn btn-sm btn-primary" onclick="App.modalTask(todayISO(), { plotId: '${p.id}' })">${ic("plus")} เพิ่มกิจกรรม</button>
         <div class="plot-header-tools" id="plotHeaderTools"><button class="btn btn-sm btn-outline" onclick="App.modalTask(todayISO(), { plotId: '${p.id}', type: 'inspect', status: 'done' })">${ic('search')} ตรวจแปลง</button>
         <button class="btn btn-sm btn-ghost" onclick="Inspection.history('${p.id}')">${ic('chart')} ผลตรวจย้อนหลัง</button></div>
@@ -4200,6 +4202,11 @@ App.completeCycle = function (id) {
 App.reopenCycle = function (id) {
   const c = cycleById(S, id);
   if (!c) return;
+  const plot = plotById(S, c.plotId);
+  if (!plot || plotActiveAreaRai(S, c.plotId, c.id) + cycleAreaRai(S, c) > Number(plot.sizeRai) + 0.000001) {
+    toast('พื้นที่ปลูกรวมเกินขนาดแปลง กรุณาปรับพื้นที่รอบปลูกก่อนเปิดรอบ');
+    return;
+  }
   c.status = "active";
   delete c.endDate;
   delete c.closedByTaskId;
@@ -5838,7 +5845,8 @@ function passportMiniStats(d, m) {
   const f = d.finance || { revenue: 0, cost: 0, net: 0 };
   const shareCycle = d.cycle || null;
   const age = shareCycle && shareCycle.startDate ? ageDays(shareCycle.startDate) : 0;
-  const perRaiCost = d.plot && d.plot.sizeRai > 0 ? Math.round(f.cost / d.plot.sizeRai) : 0;
+  const shareArea = Number(shareCycle?.areaRai) > 0 ? Number(shareCycle.areaRai) : Number(d.plot?.sizeRai) || 0;
+  const perRaiCost = shareArea > 0 ? Math.round(f.cost / shareArea) : 0;
   const perKgCost = m.harvestKg > 0 ? Math.round(f.cost / m.harvestKg) : 0;
   return [
     { label: "อายุรอบปลูก", value: shareCycle ? age + " วัน" : (d.cycles || []).length + " รอบ" },
@@ -5914,8 +5922,9 @@ App.loadShareView = async function () {
   let body = "";
   if (d.plot) {
     const f = d.finance || { revenue: 0, cost: 0, net: 0 };
-    const perRai = d.plot.sizeRai > 0 ? Math.round(f.cost / d.plot.sizeRai) : 0;
     const shareCycle = d.cycle || null;
+    const shareArea = Number(shareCycle?.areaRai) > 0 ? Number(shareCycle.areaRai) : Number(d.plot.sizeRai) || 0;
+    const perRai = shareArea > 0 ? Math.round(f.cost / shareArea) : 0;
     const pm = passportMetrics(d);
     const stats = passportMiniStats(d, pm);
     const pageLink = location.href;
@@ -5946,7 +5955,7 @@ App.loadShareView = async function () {
       </div>
       <div class="section-title">สรุปผลผลิตและต้นทุน</div>
       <div class="card">
-        <div class="row row-between"><span class="muted">ขนาดพื้นที่</span><span class="bold">${fmtNum(d.plot.sizeRai)} ไร่</span></div>
+        <div class="row row-between"><span class="muted">${shareCycle ? 'พื้นที่ปลูกพืชนี้' : 'ขนาดพื้นที่ทั้งแปลง'}</span><span class="bold">${fmtNum(shareArea)} ไร่</span></div>
         <div class="row row-between mt-4"><span class="muted">รายได้รวม</span><span class="bold price-trend-up">${fmtMoney(f.revenue)} บาท</span></div>
         <div class="row row-between mt-4"><span class="muted">ต้นทุนรวม</span><span class="bold price-trend-down">${fmtMoney(f.cost)} บาท</span></div>
         <div class="divider"></div>
@@ -5968,7 +5977,7 @@ App.loadShareView = async function () {
       <div class="section-title">ข้อมูลรอบปลูก</div>
       <div class="card">
         ${d.cycles.length === 0 ? '<div class="muted" style="text-align:center;padding:8px;font-size:.8rem">ยังไม่มีรอบปลูก</div>' : d.cycles.map(c => `
-        <div class="row-line"><span class="task-ico">${ic("leaf")}</span><div class="grow"><div class="bold" style="font-size:.84rem">${esc(c.plant)}</div><div class="muted" style="font-size:.7rem">เริ่ม ${dateLabel(c.startDate || "")} · รอบ ${c.round || "-"}</div></div>${c.status === "active" ? '<span class="badge badge-green">กำลังปลูก</span>' : '<span class="badge badge-gray">ปิดแล้ว</span>'}</div>`).join("")}
+        <div class="row-line"><span class="task-ico">${ic("leaf")}</span><div class="grow"><div class="bold" style="font-size:.84rem">${esc(c.plant)}</div><div class="muted" style="font-size:.7rem">${fmtNum(Number(c.areaRai)>0?c.areaRai:d.plot.sizeRai)} ไร่ · เริ่ม ${dateLabel(c.startDate || "")} · รอบ ${c.round || "-"}</div></div>${c.status === "active" ? '<span class="badge badge-green">กำลังปลูก</span>' : '<span class="badge badge-gray">ปิดแล้ว</span>'}</div>`).join("")}
       </div>
       <div class="section-title">${shareCycle ? "ไทม์ไลน์กิจกรรมของพืชนี้" : "กิจกรรมล่าสุด"}</div>
       <div class="card">
@@ -7216,6 +7225,9 @@ App.submitPlot = function (e, id) {
   const lat = rawLat === '' ? null : Number(rawLat);
   const lng = rawLng === '' ? null : Number(rawLng);
   if (!name || !Number.isFinite(size) || size <= 0) return false;
+  if (id && plotActiveAreaRai(S, id) > size + 0.000001) {
+    setModalFieldError(document.getElementById('f_size'), 'ขนาดแปลงต้องไม่น้อยกว่าพื้นที่ของรอบที่กำลังปลูก'); return false;
+  }
   if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180))) {
     setModalFieldError(document.getElementById('f_lat'), 'ระบุพิกัดให้ครบและถูกต้อง หรือเว้นว่างทั้งสองช่อง'); return false;
   }
@@ -7428,8 +7440,14 @@ App.planPreviewRefresh = function () {
 App.cyclePlotChange = function () {
   const plotSel = document.getElementById("f_plot");
   const roundInput = document.getElementById("f_round");
-  if (!plotSel || !roundInput || App._cycleRoundAuto === false) return;
-  roundInput.value = nextCycleRound(S, plotSel.value);
+  if (!plotSel) return;
+  if (roundInput && App._cycleRoundAuto !== false) roundInput.value = nextCycleRound(S, plotSel.value);
+  const plot = plotById(S, plotSel.value);
+  const free = Math.max(0, (Number(plot?.sizeRai) || 0) - plotActiveAreaRai(S, plotSel.value, App._cycleEditingId));
+  const areaInput = document.getElementById('f_cycle_area');
+  if (areaInput && App._cycleAreaAuto) areaInput.value = free > 0 ? String(Math.round(free * 10000) / 10000) : '';
+  const hint = document.getElementById('f_cycle_area_hint');
+  if (hint) hint.textContent = `แปลงทั้งหมด ${fmtNum(plot?.sizeRai || 0)} ไร่ · รอบอื่นกำลังใช้ ${fmtNum(plotActiveAreaRai(S, plotSel.value, App._cycleEditingId))} ไร่ · เหลือให้รอบนี้ ${fmtNum(free)} ไร่${!free ? ' — แก้พื้นที่รอบเดิมหรือปิดรอบก่อน' : ''}`;
 };
 function cycleDateDeltaDays(oldStart, newStart) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(oldStart || "") || !/^\d{4}-\d{2}-\d{2}$/.test(newStart || "")) return 0;
@@ -7483,15 +7501,18 @@ App.modalCycle = function (plotId, cycleId) {
   /* เพิ่มรอบอัตโนมัติ: รอบแรก = รอบ 1, รอบที่ 2 = รอบ 2 ... (นับจากรอบทั้งหมดของแปลงนั้น) */
   const newRound = c ? c.round : nextCycleRound(S, selectedPlotId);
   App._cycleRoundAuto = !c;
+  App._cycleAreaAuto = !c;
+  App._cycleEditingId = c?.id || '';
   App._ppKey = null;
   openModal(`
     <button class="modal-x" onclick="App.closeModal()">✕</button>
     <h3>${c ? "แก้ไขรอบการปลูก" : "เริ่มรอบการปลูกใหม่"}</h3>
     <div class="modal-sub">${c ? "แก้ไขชื่อพืช และวันเริ่มปลูก — อายุและรอบจะคำนวณใหม่ตามวันที่ที่แก้" : `รอบการปลูกจะเพิ่มเป็น <b>รอบที่ ${newRound}</b> ของแปลงนี้ อัตโนมัติ`}</div>
     <form onsubmit="return App.submitCycle(event, '${c ? c.id : ""}')">
-      <div class="field"><label>แปลง *</label><select id="f_plot" required onchange="App.cyclePlotChange()">
+      <div class="field"><label>แปลง *</label><select id="f_plot" required onchange="App._cycleAreaAuto=!App._cycleEditingId;App.cyclePlotChange()">
         ${S.plots.map(p => `<option value="${p.id}" ${selectedPlotId === p.id ? "selected" : ""}>${esc(p.name)} — ${fmtNum(p.sizeRai)} ไร่</option>`).join("")}
       </select></div>
+      <div class="field"><label for="f_cycle_area">พื้นที่ที่ปลูกพืชนี้ (ไร่) *</label><input id="f_cycle_area" type="number" min="0.0001" step="any" inputmode="decimal" required value="${c ? esc(cycleAreaRai(S,c)) : ''}" oninput="App._cycleAreaAuto=false"><div class="hint" id="f_cycle_area_hint"></div><div class="hint">หนึ่งแปลงแบ่งปลูกหลายพืชพร้อมกันได้ เช่น ข้าวโพด 2 ไร่ + คะน้า 2 ไร่ในแปลง 4 ไร่ · งานเก่าที่บันทึกแล้วไม่เปลี่ยนปริมาณหรือต้นทุน</div></div>
       ${c ? "" : `<div class="field"><label>เลขรอบ (อัตโนมัติ)</label><input id="f_round" type="number" min="1" value="${newRound}" oninput="App._cycleRoundAuto=false"><div class="hint">เพิ่มรอบใหม่ระบบจะนับให้อัตโนมัติ (รอบ 1, รอบ 2...) — เปลี่ยนแปลงแล้วเลขรอบจะตามอัตโนมัติจนกว่าจะแก้เลขเอง</div></div>`}
       <div class="field"><label>วันที่เริ่ม *</label><input id="f_start" type="date" value="${c ? c.startDate : todayISO()}" required oninput="App.planPreviewDatesRefresh()" onchange="App.planPreviewDatesRefresh()"></div>
       <div class="field"><label>ชื่อพืช / รอบ *</label><input id="f_plant" value="${c ? esc(c.plant) : ""}" placeholder="เช่น ข้าวโพดหวาน / ข้าวนาปี" required oninput="App.planPreviewRefresh()" onchange="App.planPreviewRefresh()"></div>
@@ -7516,6 +7537,16 @@ App.submitCycle = function (e, cycleId) {
   const plotId = document.getElementById("f_plot").value;
   const plant = document.getElementById("f_plant").value.trim();
   const start = document.getElementById("f_start").value;
+  const areaInput = document.getElementById('f_cycle_area');
+  const area = Number(areaInput?.value);
+  const plot = plotById(S, plotId);
+  const existing = cycleId ? cycleById(S, cycleId) : null;
+  if (!plot || !areaInput?.value || !Number.isFinite(area) || area <= 0 || area > Number(plot.sizeRai) + 0.000001) {
+    setModalFieldError(areaInput, 'พื้นที่ปลูกต้องมากกว่า 0 และไม่เกินขนาดแปลง'); return false;
+  }
+  if ((!existing || existing.status === 'active') && plotActiveAreaRai(S, plotId, cycleId) + area > Number(plot.sizeRai) + 0.000001) {
+    setModalFieldError(areaInput, 'พื้นที่ปลูกรวมเกินขนาดแปลง กรุณาลดพื้นที่รอบเดิมก่อน'); return false;
+  }
   if (!plant) return false;
   if (cycleId) {
     const c = cycleById(S, cycleId);
@@ -7525,6 +7556,7 @@ App.submitCycle = function (e, cycleId) {
       c.plotId = plotId;
       c.plant = plant;
       c.startDate = start;
+      c.areaRai = area;
       synced = syncCycleAutoTasks(c.id, plotId, oldStart, start);
     }
     saveState(S);
@@ -7535,7 +7567,7 @@ App.submitCycle = function (e, cycleId) {
     /* เลขรอบอัตโนมัติ: ใช้ค่าจากฟอร์ม (ระบบเติมให้แล้ว) — กันเลขซ้ำ/กระโดดด้วยการนับจริง */
     const roundInput = document.getElementById("f_round");
     const round = roundInput ? (Math.max(1, Math.round(Number(roundInput.value) || 0)) || nextCycleRound(S, plotId)) : nextCycleRound(S, plotId);
-    const c = { id: uid(), plotId, plant, startDate: start, status: "active", round };
+    const c = { id: uid(), plotId, plant, startDate: start, status: "active", round, areaRai: area };
     S.cycles.push(c);
     /* สร้างงานจากแผนที่ผู้ใช้ตรวจ/แก้ไว้ในฟอร์ม (ติ๊กเฉพาะขั้นที่เลือก + วัน/ข้อความที่แก้) */
     let made = 0;
@@ -8263,9 +8295,12 @@ App.costAreaSetPlot = function (keepValue = false) {
   const input = document.getElementById("t_material_area");
   if (!input) return;
   const plotId = document.getElementById("t_scope_plot")?.checked ? document.getElementById("t_plot")?.value : "";
-  if (!keepValue) input.value = (plotId ? plotById(S, plotId)?.sizeRai : "") || "";
+  const cycleId = plotId ? document.getElementById('t_cycle')?.value : '';
+  const cycle = cycleId && cycleId !== '__none__' ? cycleById(S, cycleId) : null;
+  if (!keepValue) input.value = (cycle && cycle.plotId === plotId ? cycleAreaRai(S, cycle) : plotId ? plotById(S, plotId)?.sizeRai : '') || '';
   input.dataset.ready = "yes";
   input.dataset.plotId = plotId || "";
+  input.dataset.cycleId = cycleId || '';
   App.costRateRefresh();
 };
 App.costUseMeasured = function (i) {
@@ -9119,7 +9154,7 @@ App.taskScopeChange = function () {
     ? "ประวัติและรายงานจะอยู่กับแปลงที่เลือก"
     : "เหมาะกับงานทั่วไปที่ไม่ผูกแปลง";
   const areaInput = document.getElementById("t_material_area");
-  if (areaInput?.dataset.ready && areaInput.dataset.plotId !== (plotScope ? plot?.value || "" : "")) App.costAreaSetPlot();
+  if (areaInput?.dataset.ready && (areaInput.dataset.plotId !== (plotScope ? plot?.value || "" : "") || areaInput.dataset.cycleId !== (plotScope ? cycle?.value || '' : ''))) App.costAreaSetPlot();
   if (typeof Inspection !== "undefined") Inspection.contextRefresh();
   App.taskProjectRefresh();
 };
@@ -9299,7 +9334,7 @@ App.modalTask = function (date, preset) {
       </fieldset>
       <div class="form-row-2" id="taskPlotCycleFields">
         <div class="field"><label>แปลง</label><select id="t_plot" onchange="App.taskPlotChange()"></select></div>
-        <div class="field"><label>พืช / รอบ</label><select id="t_cycle" disabled onchange="Inspection.contextRefresh();App.taskProjectRefresh()"></select></div>
+        <div class="field"><label>พืช / รอบ</label><select id="t_cycle" disabled onchange="App.costAreaSetPlot();Inspection.contextRefresh();App.taskProjectRefresh()"></select></div>
       </div>
       <section class="task-project-setup" id="taskProjectSetup" aria-labelledby="taskProjectHeading">
         <h4 id="taskProjectHeading">${ic("briefcase")} โครงการที่เกี่ยวข้อง <small>(ไม่บังคับ)</small></h4>
@@ -9461,6 +9496,7 @@ App.taskPlotChange = function () {
   if (active.length === 1) cycSel.value = active[0].id;
   else if (cycles.length === 1) cycSel.value = cycles[0].id;
   else if (!cycles.length) cycSel.value = "__none__";
+  App.costAreaSetPlot();
   if ((document.getElementById("t_type") || {}).value === "water") {
     if (!taskEditingId && waterSessionsLookUntouched(taskWaterSessions)) taskWaterSessions = defaultWaterSessionsForPlot(pid);
     App.waterSessionsRender();
@@ -9584,6 +9620,12 @@ App.submitTask = function (e, editId, validateOnly) {
   /* "ยังไม่ปลูกอะไร" = ไม่ผูกกับรอบ แต่ยังเข้ารวมต้นทุนของแปลงที่เลือก */
   const tCycle = tCycleRaw === "__none__" ? null : (tCycleRaw || null);
   const existing = editId ? S.tasks.find(x => x.id === editId) : null;
+  const selectedCycle = tCycle ? cycleById(S, tCycle) : null;
+  if (useCost && areaInput && !areaInput.disabled && selectedCycle && !(typeof TaskWizard !== 'undefined' && TaskWizard.active() && TaskWizard.usesPlots())
+    && Number(areaInput.value) > cycleAreaRai(S, selectedCycle) + 0.000001
+    && (!existing || Number(areaInput.value) !== Number(existing.materialAreaRai))) {
+    setModalFieldError(areaInput, 'พื้นที่ทำจริงต้องไม่เกินพื้นที่ปลูกของพืชนี้'); return false;
+  }
   const generalInput=document.getElementById('t_useincome'),amountInput=document.getElementById('t_income');
   const useGeneral=generalInput ? generalInput.checked : (!useHarvest && taskIncomeMode(existing)==='general');
   let tRevenue;
