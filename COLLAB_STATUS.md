@@ -5,8 +5,9 @@
 - Owner: Codex for the requested project-page layout repair; SUCHA retains shared integration review.
 - Branch: `codex/project-card-fit-20261210`. Source: released runtime `543172f9526d8442549f29b664dee20f15d80f1a`, with `origin/develop` as ancestor.
 - Scope / lock: Equal-size project preview cards and filter controls, consistent proposal detail actions and metrics at responsive widths, asset/cache versions, and visual QA. Shared hotspots: `index.html`, `sw.js`.
-- Status: IN_PROGRESS. Production read-only inspection found project preview cards 318px and 240px high at 390px; detail metrics used a two-plus-one layout and action buttons had uneven widths.
-- Deployment: NOT_DEPLOYED.
+- Status: RELEASED. The live readback at 390px found all four preview cards 310px high, four detail actions 172x60px, three full-width detail metric rows, and no horizontal page overflow. At 829px, preview cards were 282px high and detail metrics were three equal columns. `npm run check` passed 859 tests and relay validation 9/9. The theme's higher-specificity 44px button minimum was corrected in this scoped release.
+- Blocked / Risks: Draft PR #26 still needs integration review; its two `npm-check` runs passed and the independent existing `Workers Builds: flytechfarm` check failed. Production same-origin API, document capability, and SAFE_OFF health passed. No account data was written during visual QA.
+- Deployment: DEPLOYED on 2026-12-10 at `https://farmultimate-solutions.pages.dev/` from runtime `53fb9f21d4a1a056b2038378bc2597813f37f3ad`. Cloudflare deployment `05bd127c-06d5-4218-b7d9-c97db75fa51c`; Git `master` and `develop` were not changed. See `qa/project-card-fit-20261210/README.md`.
 
 ## Task lock — LIVE-AUDIT-MOBILE-20261210
 
