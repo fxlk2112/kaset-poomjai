@@ -19,6 +19,11 @@ export async function buildPages(output) {
     } else if(tracked.has(relative.split(path.sep).join('/'))) { await mkdir(path.dirname(target), {recursive:true}); await copyFile(source,target); }
   }
   for (const relative of ['index.html','collector.html','guide.html','sw.js','manifest.json','logo.jpg','css','js','icons','images','data/weather-models.json']) await copy(relative);
+  const release = execFileSync('git',['rev-parse','--short=8','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+  const entry = path.join(out,'index.html');
+  const html = await readFile(entry,'utf8');
+  if (!html.includes('<meta name="farmult-release" content="local">')) throw Error('Missing release meta tag');
+  await writeFile(entry,html.replace('<meta name="farmult-release" content="local">','<meta name="farmult-release" content="'+release+'">'));
   try { await copy('_redirects'); } catch(error) { if(error.code!=='ENOENT')throw error; }
   const proxy = await readFile(path.join(root,'functions/api/[[path]].js'),'utf8');
   if (/^import\s/m.test(proxy) || !proxy.includes('export async function onRequest(context)')) throw Error('Update the Pages assembler for the changed proxy contract');

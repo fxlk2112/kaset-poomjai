@@ -8,7 +8,7 @@ function taskWizardStockPreview(state,items,status) {
   return [...ids].map(id=>({before:stockById(state,id),after:stockById(staged,id)}));
 }
 const TaskWizard = {
-  step:0, ready:false, timer:null, form:null, owner:'',
+  step:0, ready:false, timer:null, form:null, owner:'', baseline:'', existingDraft:false,
   key() { return 'farmult-task-draft-v1::'+String(Auth.session?.email || 'local').toLowerCase(); },
   read() {
     try { const d=JSON.parse(localStorage.getItem(this.key()));return d?.version===1 && d.fields && Array.isArray(d.items)?d:null; }
@@ -25,12 +25,21 @@ const TaskWizard = {
       items:taskCostItems,costDrafts:App._taskCostDrafts,water:taskWaterSessions,photos:taskFormPhotos,inspection:Inspection.draft,
       multiPlot:this.multiPlot,plotSelections:this.plotSelections};
   },
+  signature(draft) {
+    const {at,step,...meaningful}=draft;
+    return JSON.stringify(meaningful);
+  },
   persist() {
     clearTimeout(this.timer);
     if(!this.active())return false;
     this.compactTotal();
     const status=document.getElementById('taskDraftStatus');
-    try { localStorage.setItem(this.owner,JSON.stringify(this.capture()));if(status)status.textContent='เก็บฉบับร่างในเครื่องนี้แล้ว';return true; }
+    const draft=this.capture();
+    if(!this.existingDraft && this.signature(draft)===this.baseline){
+      try { localStorage.removeItem(this.owner);if(status)status.textContent='ยังไม่มีข้อมูลที่ต้องเก็บ';return true; }
+      catch (_) { return false; }
+    }
+    try { localStorage.setItem(this.owner,JSON.stringify(draft));this.existingDraft=true;if(status)status.textContent='เก็บฉบับร่างในเครื่องนี้แล้ว';return true; }
     catch (_) { if(status)status.textContent='เก็บฉบับร่างไม่ได้ พื้นที่เครื่องอาจเต็ม อย่าเพิ่งปิดหน้านี้';return false; }
   },
   schedule() { if(this.active()){this.compactTotal();clearTimeout(this.timer);this.timer=setTimeout(()=>this.persist(),250);} },
@@ -45,7 +54,7 @@ const TaskWizard = {
     clearTimeout(this.timer);this.ready=false;this.form=null;
     if(taskEditingId)return;
     const form=document.querySelector('.task-form');if(!form)return;
-    this.form=form;this.owner=this.key();this.step=0;this.compact=true;
+    this.form=form;this.owner=this.key();this.step=0;this.compact=true;this.existingDraft=false;
     this.multiPlot=false;this.plotSelections=[];this.lastMultiActive=false;
     form.classList.add('task-wizard');form.noValidate=true;
     const first=form.querySelector('[data-task-step="0"]');
@@ -85,6 +94,7 @@ const TaskWizard = {
     if(this.compact)this.compactLayout();
     form.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();if(this.step<2){this.go(this.compact?2:this.step+1);return;}if(this.validate(0)&&this.validate(1)){this.show(2);wizardSubmitTask(e,'');}},true);
     this.ready=true;this.renderPlots();this.show(0,false);
+    this.baseline=this.signature(this.capture());
     const draft=preset._wizardDraft || this.read();
     if(preset._wizardDraft){this.restore(draft);return;}
     if(draft){
@@ -102,9 +112,10 @@ const TaskWizard = {
     try{localStorage.removeItem(this.owner);}catch(_){}
     document.getElementById('taskDraftResume')?.remove();this.form.hidden=false;
     document.getElementById('taskSubmitButton').closest('.modal-actions').hidden=false;
-    this.ready=true;this.show(0);
+    this.ready=true;this.show(0);this.existingDraft=false;this.baseline=this.signature(this.capture());
   },
   restore(d) {
+    this.existingDraft=true;
     this.ready=false;
     const projectSetup=document.getElementById('taskProjectSetup');
     if(projectSetup){projectSetup.dataset.all='true';App.taskProjectRefresh(true);projectSetup.dataset.ready='false';}

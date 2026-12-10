@@ -225,6 +225,7 @@ const ReportsDashboard = (() => {
     const materials = materialHistoryModel(model.tasks);
     const products = [...materials.products].sort((a,b) => b.cost - a.cost || b.tasks.size - a.tasks.size);
     const chem = plotChemUse(model.scoped,year);
+    const otherIncome = model.tasks.filter(t => taskIncomeMode(t) !== 'harvest' && (Number(t.revenue) || 0) > 0);
     return `<div class="rp-metrics">
       ${metric('รายรับฟาร์ม',show(f.revenue),hasValues?'บาท':'',hasValues ? 'เก็บเกี่ยว ' + baht(model.harvestRevenue) + ' · อื่น ๆ ' + baht(f.revenue - model.harvestRevenue) : 'ยังไม่มีรายการในช่วงนี้','dollar')}
       ${metric('ต้นทุนที่บันทึก',show(f.cost),hasValues?'บาท':'',n(model.tasks.length) + ' บันทึกที่มีการทำจริง','box')}
@@ -232,6 +233,7 @@ const ReportsDashboard = (() => {
       ${metric('ผลผลิตที่ชั่งได้',model.harvest.kg === null ? '—' : n(model.harvest.kg),model.harvest.kg === null ? '' : 'กก.',model.harvest.kg !== null ? 'รวมเฉพาะหน่วยน้ำหนัก' : model.harvest.rows.length ? 'ดูหน่วยอื่นในตารางผลผลิต' : 'ยังไม่มีบันทึกปริมาณผลผลิต','leaf')}
     </div>
     ${model.pending.length || model.undated.length ? `<aside class="rp-notice">${ic('alert')}<div><strong>ยอดอิงตามข้อมูลที่บันทึก</strong>${model.pending.length ? '<p>มี ' + n(model.pending.length) + ' บันทึกรอตรวจในช่วงนี้</p>' + details('ดูรายการรอตรวจ',pendingList(model.pending)) : ''}${model.undated.length ? details('บันทึกไม่ระบุวันที่ ' + n(model.undated.length) + ' รายการ · ยังไม่รวมในยอดรายช่วง',pendingList(model.undated)) : ''}</div></aside>` : ''}
+    ${otherIncome.length ? details('ตรวจรายการรายรับอื่น ๆ ' + n(otherIncome.length) + ' รายการ', table('รายรับที่ไม่ใช่ผลผลิต',['กิจกรรม','วันที่','รายรับ (บาท)'],otherIncome.map(t => [action('task',t.id,t.title || 'กิจกรรม'),reportsRecordedDay(taskRecordDate(t)) ? esc(dateLabel(taskRecordDate(t))) : 'ยังไม่ระบุวัน',money(Number(t.revenue) || 0)]),'rp-money-table')) : ''}
     <div class="rp-grid rp-primary-grid">
       ${card('รายรับและต้นทุนรายเดือน','บาท · แสดงทั้งปีตามแปลงและรอบที่เลือก · กดเดือนเพื่อกรองรายงาน',monthlyChart(model.months),'rp-wide')}
       ${card('ต้นทุนไปอยู่ที่ไหน','สัดส่วนตามหมวดค่าใช้จ่ายในช่วงที่เลือก',costChart(model.costs,f.cost))}
@@ -245,7 +247,7 @@ const ReportsDashboard = (() => {
         (model.harvest.missing ? '<p class="rp-note">มี ' + n(model.harvest.missing) + ' บันทึกเก็บเกี่ยวที่ยังไม่ระบุปริมาณ</p>' : ''))}
       ${card('รายรับและต้นทุนตามรอบปลูก','บาท · รอบที่ยังปลูกแสดงส่วนต่างสะสมในช่วงที่เลือก',
         table('รายรับและต้นทุนตามสถานะรอบ',['สถานะ',...financeHeadings],model.stages.filter(r=>r.count || r.cost || r.revenue).map(r => [esc(r.label),...financeCells(r)]),'rp-money-table') +
-        (model.rounds.length ? details('ดูรายละเอียดแต่ละรอบ',table('รายละเอียดแต่ละรอบ',['รอบปลูก','สถานะปัจจุบัน',...financeHeadings],model.rounds.map(r=>[roundLabel(r),r.status,...financeCells(r)]),'rp-money-table')) : ''))}
+        (model.rounds.length ? details('ดูรายละเอียดแต่ละรอบ',table('รายละเอียดแต่ละรอบ',['รอบปลูก','สถานะปัจจุบัน',...financeHeadings],model.rounds.map(r=>[roundLabel(r),r.status,...financeCells(r)]),'rp-money-table rp-round-table')) : ''))}
       ${card('รายรับและอัตราส่วนต่างตามพืช','บาท · คิดอัตราส่วนต่างเมื่อมีรายรับ',
         table('อัตราส่วนต่างตามพืช',['พืช','รายรับ','ต้นทุน','ส่วนต่าง (%)'],crops,'rp-money-table'))}
     </div>

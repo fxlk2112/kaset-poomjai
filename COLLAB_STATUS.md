@@ -1,5 +1,16 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — LIVE-AUDIT-MOBILE-20261210
+
+- Owner: Codex for the requested audit corrections; SUCHA retains shared integration review.
+- Branch: `codex/live-audit-fixes-20261210`. Source: `46a135081d9995e7f7783718898238547f40fdb1`; `origin/develop` is an ancestor.
+- Scope / lock: Mobile crop notebook numbers, report tables and income review, activity drafts and entry label, project composer and progress counts, wallet navigation, release metadata, scoped styles, tests and QA. Shared hotspots: `js/app.js`, `index.html`, `sw.js`.
+- Status: LOCAL_TESTED. `npm run check` passed 859 tests and nine relay messages; Pages build verified.
+- Blocked / Risks: Responsive visual readback after the changes is pending because browser access to the loopback preview timed out and direct file navigation was blocked. The existing wallet destination could not be read back from this environment. External wallet navigation is a temporary exception to the one-origin target architecture.
+- Deployment: NOT_DEPLOYED. SUCHA review, mobile visual readback and production approval remain required.
+
+
+
 ## Task lock — COMPACT-SCREEN-LAYOUT-20261208
 
 - Owner: Codex for the requested screen typography and layout. SUCHA retains shared integration review.

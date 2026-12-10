@@ -43,7 +43,8 @@ test('planned progress excludes imported work and failed outcomes stay out of re
   h.run(`const p=S.projects[0];S.tasks=[{id:'a',title:'Complete',projectId:p.id,status:'done',planTracked:true,date:'2026-11-27',cost:100},{id:'b',title:'Failed work',projectId:p.id,status:'failed',planTracked:true,date:'2026-11-27',cost:900},{id:'c',title:'Imported',projectId:p.id,status:'done',source:'project-history',date:'2026-11-27',cost:50}];const before=JSON.stringify(S);`);
   const html=h.run('farmCalendarProjects([p])');
   assert.match(html,/งานตามแผน 1\/2 งาน · 50%/);assert.match(html,/ไม่สำเร็จ 1 งาน/);
-  assert.match(html,/ทำแล้ว 2 กิจกรรม/); // Imported work is complete, while failed work is not.
+  assert.match(html,/สำเร็จ 2 กิจกรรม/); // Imported work is complete, while failed work is not.
+  assert.match(html,/บันทึกผลรวม 3 กิจกรรม/);
   h.run(`FarmOverview.projectTasks(p.id,'remaining');`);
   assert.doesNotMatch(h.calls.at(-1),/Failed work/);assert.match(h.calls.at(-1),/งานที่เหลือ 0/);
   h.run(`FarmOverview.projectTasks(p.id,'failed');`);assert.match(h.calls.at(-1),/Failed work/);

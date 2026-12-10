@@ -42,7 +42,7 @@ function projectPlanProgress(p) {
 }
 function projectProgressHtml(p) {
   const plan=projectPlanProgress(p),n=projectCounts(p);
-  return `<div class="project-progress-summary"><strong>ทำแล้ว ${fmtNum(n.done)} กิจกรรม</strong>${plan.total?`<span>งานตามแผน ${plan.done}/${plan.total} งาน · ${plan.percent}%</span><progress max="100" value="${plan.percent}" aria-label="งานตามแผนที่ทำแล้ว"></progress><small>ความคืบหน้าของงานตามแผน ไม่ใช่ผลสำเร็จของโครงการ</small>`:'<small>ยังไม่มีฐานงานตามแผนสำหรับคำนวณความคืบหน้า</small>'}${n.pendingData?`<small>ทำแล้ว · ข้อมูลรอตรวจ ${fmtNum(n.pendingData)} กิจกรรม</small>`:''}${n.failed?`<small>ไม่สำเร็จ ${fmtNum(n.failed)} งาน</small>`:''}</div>`;
+  return `<div class="project-progress-summary"><strong>สำเร็จ ${fmtNum(n.done)} กิจกรรม</strong>${n.failed?`<small>บันทึกผลรวม ${fmtNum(n.done+n.failed)} กิจกรรม</small>`:''}${plan.total?`<span>งานตามแผน ${plan.done}/${plan.total} งาน · ${plan.percent}%</span><progress max="100" value="${plan.percent}" aria-label="งานตามแผนที่ทำแล้ว"></progress><small>ความคืบหน้าของงานตามแผน ไม่ใช่ผลสำเร็จของโครงการ</small>`:'<small>ยังไม่มีฐานงานตามแผนสำหรับคำนวณความคืบหน้า</small>'}${n.pendingData?`<small>ทำแล้ว · ข้อมูลรอตรวจ ${fmtNum(n.pendingData)} กิจกรรม</small>`:''}${n.failed?`<small>ไม่สำเร็จ ${fmtNum(n.failed)} งาน</small>`:''}</div>`;
 }
 function projectStageProgress(tasks) {
   if (!tasks.length) return "ยังไม่มีงาน";

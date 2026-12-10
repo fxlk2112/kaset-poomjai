@@ -587,3 +587,12 @@ input.cost-calculated-total { background:var(--green-light); border-color:transp
   .concept .trial-work-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; }
   .concept .trial-work-tabs button { padding:10px 6px; }
 }
+
+/* Put the first activity record closer to the top on compact screens. */
+@media (max-width:600px) {
+  .concept .planner-view-tabs { margin-block:7px; }
+  .concept #view .planner-filters { margin-block:7px; }
+  .concept .planner-period { margin-bottom:8px; }
+  .concept .planner-list-head { margin-bottom:6px; }
+  .concept .planner-list-head .muted { display:none; }
+}

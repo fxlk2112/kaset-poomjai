@@ -166,3 +166,13 @@ html[data-theme="dark"] .rp-page {
   .rp-metric strong { font-size:20px; }
   .rp-task-links { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Financial figures have intrinsic width; scroll the table rather than wrapping digits. */
+.rp-table-scroll .rp-money-table { width:max-content; min-width:100%; table-layout:auto; }
+.rp-table-scroll .rp-money-table :is(th,td):not(:first-child) { white-space:nowrap; }
+.rp-table-scroll .rp-money-table :is(th,td):first-child { max-width:210px; white-space:normal; }
+.rp-table-scroll .rp-round-table :is(th,td):nth-child(2) { max-width:170px; white-space:normal; }
+@media (max-width:740px) {
+  .rp-table-scroll .rp-round-table thead th:first-child { position:sticky; left:0; z-index:2; background:var(--surface-heading); }
+  .rp-table-scroll .rp-round-table tbody th:first-child { position:sticky; left:0; z-index:1; background:var(--card); }
+}

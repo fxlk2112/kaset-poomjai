@@ -10,6 +10,7 @@ test('release artifact contains real API proxy, routes and public assets; no int
   t.after(async()=>{assert.ok(path.resolve(parent).startsWith(path.resolve(os.tmpdir())+path.sep+'farm-pages-contract-'));await fs.rm(parent,{recursive:true});});
   const {buildPages,verifyPages}=await import('../scripts/build-pages.mjs');
   const out=await buildPages(path.join(parent,'site'));
+  assert.match(await fs.readFile(path.join(out,'index.html'),'utf8'),/<meta name="farmult-release" content="[0-9a-f]{8}">/);
   for(const file of ['guide.html','index.html','_worker.js','_routes.json','js/auth.js','data/weather-models.json'])assert.ok((await fs.stat(path.join(out,file))).isFile(),file);
   for(const file of ['worker','qa','.git','tests','node_modules','data/private'])await assert.rejects(fs.stat(path.join(out,file)));
   await verifyPages(out);

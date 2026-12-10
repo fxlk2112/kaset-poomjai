@@ -4,8 +4,10 @@ Auth.applyTheme();
 const Concept = {
   enabled() { return !!Auth.session && !Auth.shareMode && !Auth.landingMode; },
   walletUrl() {
-    return this.enabled() && ['https://farmultimate-solutions.pages.dev', 'http://127.0.0.1:4207'].includes(window.location.origin)
-      ? '/wallet-preview.html?mode=lark' : '';
+    if (!this.enabled()) return '';
+    if (window.location.origin === 'https://farmultimate-solutions.pages.dev')
+      return 'https://farmultimate-wallet.carfork123.workers.dev/wallet-preview.html?mode=lark';
+    return window.location.origin === 'http://127.0.0.1:4207' ? '/wallet-preview.html?mode=lark' : '';
   },
   taskFilter: 'auto',
   groups: { team: false, tools: false },

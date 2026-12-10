@@ -107,3 +107,17 @@
     .concept #view .rp-header .btn { flex-shrink:1; }
   }
 }
+
+/* Keep measured amounts legible: long labels may wrap, digits may not split. */
+@media screen {
+  .concept #view .nb-stat strong { overflow-wrap:normal; word-break:normal; }
+  .concept #view .rp-table-scroll .rp-money-table :is(th,td):not(:first-child) {
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+  @media (max-width:600px) {
+    .concept #view .nb-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .concept #view .nb-stats>.nb-stat:last-child { grid-column:1/-1; flex-direction:row; align-items:center; }
+    .concept #view .nb-stat strong { font-size:clamp(1rem,4.5vw,1.25rem); }
+  }
+}

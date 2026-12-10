@@ -19,6 +19,21 @@ test('drafts are account-scoped and preserve material data without writing farm 
   c.Auth.session.email='other@example.test';assert.equal(w.read(),null);assert.equal(w.persist(),false);
   assert.equal(storage.size,1);
 });
+test('closing an untouched form does not create a recoverable empty draft',()=>{
+  const {w,storage,status,closed}=setup();
+  w.baseline=w.signature(w.capture());
+  w.close();
+  assert.equal(closed(),1);
+  assert.equal(storage.size,0);
+  assert.match(status.textContent,/ยังไม่มีข้อมูล/);
+});
+test('a changed form still saves its account draft',()=>{
+  const {w,storage}=setup();
+  w.baseline=w.signature(w.capture());
+  w.capture=()=>({version:1,fields:{t_title:{value:'งานใหม่'}},items:[]});
+  assert.equal(w.persist(),true);
+  assert.equal(storage.get(w.owner).includes('งานใหม่'),true);
+});
 test('quota failure does not claim saved or close the live form',()=>{
   const {c,w,status,closed}=setup();c.localStorage.setItem=()=>{throw new Error('quota');};
   assert.equal(w.persist(),false);assert.match(status.textContent,/เก็บฉบับร่างไม่ได้/);

@@ -5,14 +5,15 @@ const path=require('node:path');
 const vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const ui=read('js/workspace.js'),flows=read('js/workspace-flows.js');
-test('wallet entry keeps the wallet on the same origin from owner navigation only',()=>{
+test('wallet entry uses the existing wallet application for the owner only',()=>{
   const body=ui.match(/walletUrl\(\) \{([^}]+)\}/)[1];
   const url=(origin,enabled)=>vm.runInNewContext('(function(){'+body+'}).call({enabled:()=>enabled})',{window:{location:{origin}},enabled});
   const hosted='/wallet-preview.html?mode=lark';
-  for(const origin of ['http://127.0.0.1:4207','https://farmultimate-solutions.pages.dev']){
-    assert.equal(url(origin,true),hosted);
+  const wallet='https://farmultimate-wallet.carfork123.workers.dev/wallet-preview.html?mode=lark';
+  assert.equal(url('http://127.0.0.1:4207',true),hosted);
+  assert.equal(url('https://farmultimate-solutions.pages.dev',true),wallet);
+  for(const origin of ['http://127.0.0.1:4207','https://farmultimate-solutions.pages.dev'])
     assert.equal(url(origin,false),'');
-  }
   for(const origin of ['http://127.0.0.1:4208','http://localhost:4207','https://example.com'])assert.equal(url(origin,true),'');
   assert.match(ui,/this.walletUrl\(\)\?navItem\('wallet'/);
   assert.match(ui,/navItem\('wallet','กระเป๋าเงิน','briefcase'\)/);

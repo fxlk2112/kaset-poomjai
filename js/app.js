@@ -7,7 +7,7 @@
 
 /* ---------------- state & bootstrap ----------------
    (S ประกาศใน data.js — ให้ระบบบัญชี (auth.js) สลับ slot ข้อมูลรายบัญชีได้ก่อน render) */
-const APP_BUILD_VERSION = "20261118projects1";
+const APP_BUILD_VERSION = document.querySelector('meta[name="farmult-release"]')?.content || 'local';
 window.APP_BUILD_VERSION = APP_BUILD_VERSION;
 function ensureFreshAppBuild() {
   try {
@@ -4596,7 +4596,7 @@ function renderPlanner() {
   return `
     <div class="row row-between section-title">
       <span>กิจกรรม</span>
-      <button class="btn btn-primary btn-sm" onclick="App.modalTask('${today}')">${ic("plus")} เพิ่มกิจกรรม</button>
+      <button class="btn btn-primary btn-sm" onclick="App.modalTask('${today}', {status:'done'})">${ic("plus")} บันทึกงานที่ทำแล้ว</button>
     </div>
     <div class="planner-search-fields">
       <div class="field"><label for="plannerQuery">ค้นหากิจกรรม</label><div class="search-control">${ic('search')}<input id="plannerQuery" type="search" enterkeyhint="search" value="${esc(plannerSearch.query)}" placeholder="ชื่องานหรือบันทึก" oninput="App.plannerQueryInput(this,event)" oncompositionend="App.plannerQueryInput(this,event)"><button type="button" class="search-clear" aria-label="ล้างคำค้นกิจกรรม" onclick="App.clearSearch(this)">${ic('x')}</button></div></div>

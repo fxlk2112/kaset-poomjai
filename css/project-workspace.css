@@ -225,3 +225,8 @@ html #app .task-compact-modal .task-wizard-actions > .btn { min-height:48px; }
   .task-context-copy > :first-child { flex-basis:100%; }
   .task-entry-context .task-scope-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+.pw-composer summary { cursor:pointer; font-weight:700; color:var(--text); min-height:44px; display:flex; align-items:center; }
+.pw-composer summary:focus-visible { outline:2px solid var(--green-dark); outline-offset:3px; }
+.pw-composer:not([open]) { padding-block:8px; margin-block:10px; }
+.pw-composer[open] summary { margin-bottom:10px; }
