@@ -1,5 +1,13 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — SHARED-EXPENSE-CROP-AREAS-20261211
+
+- Owner: Codex for shared expenses across plots and concurrent crop areas; SUCHA retains integration review.
+- Branch: `codex/shared-expenses-20261211`. Source: released plot-area work `0922a09`; `origin/develop` is an ancestor. Depends on PR #27.
+- Scope / lock: Select multiple plot/crop-cycle targets for expense and work records as well as spray/fertilizer, allocate a single cost and material total by actual area, preserve stock and draft behavior, add tests and responsive QA. Shared hotspots: `js/data.js`, `js/app.js`, `js/workspace-flows.js`, `index.html`, `sw.js`.
+- Status: LOCAL_VALIDATED. `npm run check` passed 872 tests and relay validation 9/9; Pages artifact validated. Desktop and 390px mobile readback confirmed the expense review totals and target controls; the example draft was discarded. See `qa/shared-expenses-20261211/README.md`.
+- Deployment: NOT_DEPLOYED.
+
 ## Task lock — PLOT-AREA-SPLIT-20261210
 
 - Owner: Codex for the user-requested division of one physical plot among concurrent crops; SUCHA retains integration review.

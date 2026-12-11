@@ -96,3 +96,54 @@ test('mixed opened and content rows cannot overdraw the same stock',()=>{
   data.costItems=[{...data.costItems[0],qty:.4,stockMode:'open'},{...data.costItems[0],qty:.4}];
   const before=JSON.stringify(s);assert.throws(()=>c.addTasksForPlots(s,data,selections),/พร้อมใช้/);assert.equal(JSON.stringify(s),before);
 });
+
+test('one shared non-material expense splits across two crops in the same plot once',()=>{
+  const {c,s,data}=setup();
+  s.plots=[{id:'d',name:'D',sizeRai:4}];
+  s.cycles=[{id:'corn',plotId:'d',status:'active',areaRai:1},{id:'kale',plotId:'d',status:'active',areaRai:3}];
+  const selections=[{plotId:'d',cycleId:'corn',areaRai:1},{plotId:'d',cycleId:'kale',areaRai:3}];
+  Object.assign(data,{type:'expense',cost:200,costItems:[{name:'ค่าขนส่ง',category:'other',externalPriceMode:'total',externalTotal:200,totalCost:200}]});
+  const tasks=c.addTasksForPlots(s,data,selections);
+  assert.deepEqual(Array.from(tasks,t=>t.cost),[50,150]);
+  assert.equal(c.cycleFinance(s,'corn').cost,50);
+  assert.equal(c.cycleFinance(s,'kale').cost,150);
+  assert.equal(c.plotFinance(s,'d').cost,200);
+  assert.equal(s.stock[0].openQty,.5);
+  assert.equal(new Set(tasks.map(t=>t.batchId)).size,1);
+});
+
+test('same-plot crop split consumes the combined material once and keeps crop shares',()=>{
+  const {c,s,data}=setup();
+  s.plots=[{id:'d',name:'D',sizeRai:4}];
+  s.cycles=[{id:'corn',plotId:'d',status:'active',areaRai:2},{id:'kale',plotId:'d',status:'active',areaRai:2}];
+  data.costItems[0]={...data.costItems[0],qty:.2,usageQty:100,totalCost:76};
+  const tasks=c.addTasksForPlots(s,data,[{plotId:'d',cycleId:'corn',areaRai:2},{plotId:'d',cycleId:'kale',areaRai:2}]);
+  assert.deepEqual(Array.from(tasks,t=>t.cost),[38,38]);
+  assert.equal(s.stock[0].openQty,.3);
+  assert.equal(c.plotFinance(s,'d').cost,76);
+});
+
+test('shared work cost stays planned until each crop result is confirmed',()=>{
+  const {c,s,data}=setup();s.plots=[{id:'d',name:'D',sizeRai:4}];
+  s.cycles=[{id:'corn',plotId:'d',status:'active',areaRai:2},{id:'kale',plotId:'d',status:'active',areaRai:2}];
+  Object.assign(data,{type:'work',status:'planned',cost:201,costItems:[{name:'ค่าแรง',category:'labor',externalPriceMode:'total',externalTotal:201,totalCost:201}]});
+  const tasks=c.addTasksForPlots(s,data,[{plotId:'d',cycleId:'corn',areaRai:2},{plotId:'d',cycleId:'kale',areaRai:2}]);
+  assert.equal(c.plotFinance(s,'d').cost,0);
+  c.toggleTaskDone(s,tasks[0].id);assert.equal(c.plotFinance(s,'d').cost,tasks[0].cost);
+  c.toggleTaskDone(s,tasks[1].id);assert.equal(c.plotFinance(s,'d').cost,201);
+});
+
+test('same crop twice, whole plot plus crop, or overlarge combined area is rejected atomically',()=>{
+  for(const selections of [
+    [{plotId:'d',cycleId:'corn',areaRai:1},{plotId:'d',cycleId:'corn',areaRai:1}],
+    [{plotId:'d',cycleId:'corn',areaRai:1},{plotId:'d',cycleId:'__none__',areaRai:1}],
+    [{plotId:'d',cycleId:'corn',areaRai:3},{plotId:'d',cycleId:'kale',areaRai:2}]
+  ]){
+    const {c,s,data}=setup();s.plots=[{id:'d',name:'D',sizeRai:4}];
+    s.cycles=[{id:'corn',plotId:'d',status:'active',areaRai:3},{id:'kale',plotId:'d',status:'active',areaRai:3}];
+    data.type='expense';data.costItems=[{name:'ค่าแรง',externalPriceMode:'total',externalTotal:200,totalCost:200}];
+    const before=JSON.stringify(s);
+    assert.throws(()=>c.addTasksForPlots(s,data,selections));
+    assert.equal(JSON.stringify(s),before);
+  }
+});

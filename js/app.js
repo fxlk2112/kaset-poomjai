@@ -8279,7 +8279,7 @@ function costAutoRateHtml(it) {
 App.costRateRefresh = function () {
   const multi = typeof TaskWizard !== 'undefined' && TaskWizard.active() && TaskWizard.usesPlots();
   const label = document.getElementById('t_status')?.value === 'planned' ? 'ปริมาณตามแผน' : 'ปริมาณที่ใช้จริง';
-  document.querySelectorAll('.ci-quantity-label').forEach(el => { el.textContent = label + (multi ? ' (รวมทุกแปลง)' : ''); });
+  document.querySelectorAll('.ci-quantity-label').forEach(el => { el.textContent = label + (multi ? ' (รวมทุกพื้นที่ปลูก)' : ''); });
   taskCostItems.forEach((it, i) => {
     const out = document.getElementById("ciAutoRate_" + i);
     if (out) out.textContent = costAutoRateHtml(it);
@@ -9327,8 +9327,8 @@ App.modalTask = function (date, preset) {
         <div class="task-scope-current"><span class="task-scope-current-icon">${ic("pin")}</span><span><b id="taskScopeSummary">${plotScope === "plot" ? "แปลงและรอบปลูก" : "งานส่วนกลาง"}</b><small id="taskScopeSummaryDetail">${plotScope === "plot" ? "ประวัติและรายงานจะอยู่กับแปลงที่เลือก" : "เหมาะกับงานทั่วไปที่ไม่ผูกแปลง"}</small></span></div>
         <button type="button" class="btn btn-sm btn-ghost task-scope-change" id="taskScopeChangeButton" onclick="App.taskScopeToggle()">${ic("pencil")} เปลี่ยนการบันทึก</button>
         <div class="task-scope-options" id="taskScopeChoices" hidden>
-          <label class="task-scope-choice"><input type="radio" name="t_scope" id="t_scope_plot" value="plot" ${plotScope === "plot" ? "checked" : ""} onchange="App.taskScopeChange()"><span><b>แปลงและรอบปลูก</b><small>งานจะอยู่ในประวัติและรายงานของแปลง</small></span></label>
-          <label class="task-scope-choice" id="taskFarmScopeOption"><input type="radio" name="t_scope" id="t_scope_farm" value="farm" ${plotScope === "farm" ? "checked" : ""} onchange="App.taskScopeChange()"><span><b>งานส่วนกลาง</b><small>สำหรับงานทั่วไปที่ไม่ผูกแปลง</small></span></label>
+          <label class="task-scope-choice"><input type="radio" name="t_scope" id="t_scope_plot" value="plot" ${plotScope === "plot" ? "checked" : ""} onchange="App.taskScopeChange();TaskWizard.renderPlots()"><span><b>แปลงและรอบปลูก</b><small>งานจะอยู่ในประวัติและรายงานของแปลง</small></span></label>
+          <label class="task-scope-choice" id="taskFarmScopeOption"><input type="radio" name="t_scope" id="t_scope_farm" value="farm" ${plotScope === "farm" ? "checked" : ""} onchange="App.taskScopeChange();TaskWizard.renderPlots()"><span><b>งานส่วนกลาง</b><small>สำหรับงานทั่วไปที่ไม่ผูกแปลง</small></span></label>
         </div>
         <div class="hint" id="taskScopeHint"></div>
       </fieldset>
@@ -9868,7 +9868,7 @@ App.submitTask = function (e, editId, validateOnly) {
       : data.revenue > 0 ? `บันทึกกิจกรรมแล้ว · รายรับ ${fmtMoney(data.revenue)} บาท`
       : data.cost > 0 ? `บันทึกกิจกรรมแล้ว · ต้นทุน ${fmtMoney(data.cost)} บาท`
       : "บันทึกกิจกรรมแล้ว";
-    toast(createdCount > 1 ? msg + ` · แยก ${createdCount} แปลง` : msg);
+    toast(createdCount > 1 ? msg + ` · แยก ${createdCount} พื้นที่ปลูก` : msg);
     commit();
   }
   return false;

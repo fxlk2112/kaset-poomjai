@@ -1331,17 +1331,26 @@ function taskAllocationCostKey(ci) {
     ci.externalPriceMode, Number(ci.externalPackQty)||0, ci.externalPackUnit, Number(ci.externalPackPrice)||0, Number(ci.externalTotal)||0]);
 }
 function taskPlotAllocations(s, data, selections) {
-  if (!['spray', 'fertilize'].includes(data.type)) throw new Error('เลือกหลายแปลงได้สำหรับฉีดยาและใส่ปุ๋ย');
-  if (!Array.isArray(selections) || selections.length < 2) throw new Error('เลือกอย่างน้อย 2 แปลง');
-  const seen = new Set();
+  if (!['spray', 'fertilize', 'expense', 'work'].includes(data.type)) throw new Error('กิจกรรมนี้ยังไม่รองรับการแบ่งหลายพื้นที่ปลูก');
+  if (!Array.isArray(selections) || selections.length < 2) throw new Error('เลือกอย่างน้อย 2 พื้นที่ปลูก');
+  const seen = new Set(), areaByPlot = new Map(), unassignedPlots = new Set(), cyclePlots = new Set();
   selections.forEach(row => {
     const plot = plotById(s, row.plotId), cycle = cycleById(s, row.cycleId);
-    if (!plot || seen.has(row.plotId)) throw new Error('แปลงที่เลือกไม่ถูกต้องหรือซ้ำกัน');
-    seen.add(row.plotId);
-    if (!Number.isFinite(Number(row.areaRai)) || Number(row.areaRai) <= 0) throw new Error('ระบุพื้นที่ทำจริงของทุกแปลงให้มากกว่า 0 ไร่');
+    const target = String(row.plotId) + '::' + String(row.cycleId);
+    if (!plot || seen.has(target)) throw new Error('พื้นที่ปลูกที่เลือกไม่ถูกต้องหรือซ้ำกัน');
+    seen.add(target);
+    if (!Number.isFinite(Number(row.areaRai)) || Number(row.areaRai) <= 0) throw new Error('ระบุพื้นที่ทำจริงของทุกพื้นที่ปลูกให้มากกว่า 0 ไร่');
     if (row.cycleId !== '__none__' && (!cycle || cycle.plotId !== row.plotId || cycle.status !== 'active')) throw new Error('เลือกรอบปลูกที่ใช้งานอยู่ของทุกแปลง หรือเลือกต้นทุนรวมแปลง');
+    if (row.cycleId === '__none__') unassignedPlots.add(row.plotId);
+    else cyclePlots.add(row.plotId);
     const availableArea = row.cycleId === '__none__' ? Number(plot.sizeRai) : cycleAreaRai(s, cycle);
     if (availableArea > 0 && Number(row.areaRai) > availableArea + 0.000001) throw new Error('พื้นที่ทำจริงต้องไม่เกินพื้นที่ปลูกของ ' + plot.name);
+    areaByPlot.set(row.plotId, (areaByPlot.get(row.plotId) || 0) + Number(row.areaRai));
+  });
+  areaByPlot.forEach((used, id) => {
+    const plot = plotById(s, id);
+    if (unassignedPlots.has(id) && cyclePlots.has(id)) throw new Error('เลือกต้นทุนรวมแปลงหรือเลือกรอบปลูกของ ' + plot.name + ' อย่างใดอย่างหนึ่ง');
+    if (Number(plot.sizeRai) > 0 && used > Number(plot.sizeRai) + 0.000001) throw new Error('พื้นที่ทำจริงรวมต้องไม่เกินพื้นที่ของ ' + plot.name);
   });
   if (data.revenue || data.harvestQty || data.finishCycle) throw new Error('การเก็บเกี่ยวต้องบันทึกแยกแปลง');
   const items = data.costItems || [];
@@ -1362,6 +1371,7 @@ function taskPlotAllocations(s, data, selections) {
   };
   const parts = items.map(ci => ({qty: split(ci.qty, ci.stockId ? 4 : 8), usage: split(ci.usageQty, 8),
     cost: split(ci.totalCost == null ? taskMaterialCost(ci, stockById(s, ci.stockId)) : ci.totalCost, 2)}));
+  const bareCosts = items.length ? null : split(data.cost, 2);
   return selections.map((row, i) => {
     const task = JSON.parse(JSON.stringify(data));
     task.scope = 'plot'; task.plotId = row.plotId; task.cycleId = row.cycleId === '__none__' ? null : row.cycleId;
@@ -1377,7 +1387,7 @@ function taskPlotAllocations(s, data, selections) {
       item.areaAllocation = {key: taskAllocationCostKey(item), cost: part.cost[i]};
       return item;
     });
-    task.cost = task.costItems.reduce((n, ci) => n + ci.totalCost, 0);
+    task.cost = bareCosts ? bareCosts[i] : task.costItems.reduce((n, ci) => n + ci.totalCost, 0);
     const first = task.costItems.find(ci => ci.stockId) || task.costItems[0];
     task.stockId = first?.stockId || null; task.qty = first?.qty || 0; task.unit = first?.unit || '';
     return task;

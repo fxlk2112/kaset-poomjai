@@ -136,11 +136,12 @@ function typeForm(){
 test('native activity dropdown reveals multi-plot selection and respects central-work scope',()=>{
   const {nodes,change}=typeForm();
   change('work');assert.equal(nodes.taskMultiPlot.hidden,true);assert.equal(nodes.taskPlotCycleFields.hidden,true);
+  nodes.t_scope_plot.checked=true;change('work');assert.equal(nodes.taskMultiPlot.hidden,false);
   change('fertilize');assert.equal(nodes.taskMultiPlot.hidden,false);assert.equal(nodes.taskPlotCycleFields.hidden,false);
   assert.equal(nodes.t_scope_plot.checked,true);assert.equal(nodes.t_plot.disabled,false);
   change('spray');assert.equal(nodes.taskMultiPlot.hidden,false);
-  change('work');assert.equal(nodes.taskMultiPlot.hidden,true);
-  nodes.t_scope_farm.checked=true;change('work');assert.equal(nodes.taskPlotCycleFields.hidden,true);
+  change('expense');assert.equal(nodes.taskMultiPlot.hidden,false);
+  nodes.t_scope_farm.checked=true;change('work');assert.equal(nodes.taskMultiPlot.hidden,true);assert.equal(nodes.taskPlotCycleFields.hidden,true);
 });
 
 test('type changes preserve multiple plots and areas without showing stale single-plot inputs',()=>{
@@ -154,11 +155,28 @@ test('type changes preserve multiple plots and areas without showing stale singl
     assert.equal(itemArea.value,4);assert.equal(itemArea.readOnly,true);
     assert.match(nodes.taskMultiPlotTotal.textContent,/2 แปลง.*4 ไร่/);
   }
-  change('work');assert.equal(nodes.taskMultiPlot.hidden,true);assert.equal(nodes.taskPlotCycleFields.hidden,false);
-  assert.equal(nodes.t_material_area.value,1);assert.equal(itemArea.readOnly,false);
+  change('work');assert.equal(nodes.taskMultiPlot.hidden,false);assert.equal(nodes.taskPlotCycleFields.hidden,true);
+  assert.equal(nodes.t_material_area.value,4);assert.equal(itemArea.readOnly,true);
   nodes.t_scope_farm.checked=true;c.App.taskScopeChange();change('work');assert.equal(nodes.taskPlotCycleFields.hidden,true);
   change('spray');assert.equal(nodes.taskPlotCycleFields.hidden,true);assert.equal(nodes.t_material_area.value,4);
   assert.equal(JSON.stringify(w.plotSelections),selected);
+});
+
+test('one physical plot exposes both active crops as independent targets',()=>{
+  const {c,w,nodes,change}=typeForm();
+  c.S.plots=[{id:'d',name:'D',sizeRai:4}];
+  c.S.cycles=[{id:'corn',plotId:'d',plant:'ข้าวโพด',round:1,status:'active',areaRai:2},
+    {id:'kale',plotId:'d',plant:'คะน้า',round:1,status:'active',areaRai:2}];
+  c.cycleAreaRai=(s,cycle)=>cycle.areaRai;
+  c.cycleById=(s,id)=>s.cycles.find(c=>c.id===id);
+  change('expense');nodes.t_scope_plot.checked=true;
+  w.multiPlot=true;w.renderPlots();
+  assert.match(nodes.taskMultiPlotRows.innerHTML,/D · ข้าวโพด/);
+  assert.match(nodes.taskMultiPlotRows.innerHTML,/D · คะน้า/);
+  w.selectPlot(0,true);w.selectPlot(1,true);
+  assert.deepEqual(Array.from(w.selections(),r=>r.cycleId),['corn','kale']);
+  assert.match(nodes.taskMultiPlotTotal.textContent,/2 พื้นที่ปลูกจาก 1 แปลง.*4 ไร่/);
+  assert.match(nodes.taskMultiPlotRows.innerHTML,/disabled[^>]*>\s*<span><b>D · ต้นทุนรวมแปลง/);
 });
 
 test('type refresh does not activate a closed, editing or hydrating wizard',()=>{

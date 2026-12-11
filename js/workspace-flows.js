@@ -144,7 +144,14 @@ const ConceptWorkflows = {
     }).join('');
     summary.innerHTML=`<h4>สรุปก่อนบันทึก</h4><dl><div><dt>บันทึกให้กับ</dt><dd>${esc(scope==='farm'?'งานส่วนกลาง':plot?.name||'ยังไม่ได้เลือกแปลง')}${scope!=='farm'&&cycle?' · รอบ '+esc(String(cycle.round||'-')):''}</dd></div><div><dt>ผลการทำงาน</dt><dd>${{planned:'วางแผน',done:'ทำแล้ว',failed:'ไม่สำเร็จ'}[status]||status}</dd></div></dl>${rows?'<ul>'+rows+'</ul>':''}<div class="cw-summary-total"><span>${status==='planned'?'ค่าใช้จ่ายตามแผน':'ค่าใช้จ่ายที่ระบุ'}</span><strong>${fmtMoney(total)} บาท</strong></div>${document.getElementById('t_useincome')?.checked?'<div class="cw-summary-total"><span>รายรับทั่วไป</span><strong>'+fmtMoney(Number(document.getElementById('t_income')?.value)||0)+' บาท</strong></div>':''}${document.getElementById('t_useharvest')?.checked?'<div class="cw-summary-total"><span>รายรับเก็บเกี่ยว</span><strong>'+esc(document.getElementById('harvestSum')?.textContent||'0 บาท')+'</strong></div>':''}`;
     if(missing){const warning=document.createElement('p');warning.className='cost-price-warning';warning.textContent=`ยอดยังไม่ครบ ขาดราคา ${missing} รายการ`;summary.append(warning);}
-    if(multi.length){summary.querySelector('dd').textContent=multi.length+' แปลง · '+multi.map(row=>plotById(S,row.plotId)?.name||'ไม่พบแปลง').join(', ');summary.querySelector('h4').textContent='ยอดรวมทุกแปลง';}
+    if(multi.length){
+      const plots=new Set(multi.map(row=>row.plotId)).size;
+      summary.querySelector('dd').textContent=multi.length+' พื้นที่ปลูกจาก '+plots+' แปลง · '+multi.map(row=>{
+        const plot=plotById(S,row.plotId),cycle=cycleById(S,row.cycleId);
+        return (plot?.name||'ไม่พบแปลง')+(cycle?' · '+cycle.plant:' · ต้นทุนรวมแปลง');
+      }).join(', ');
+      summary.querySelector('h4').textContent='ยอดรวมทุกพื้นที่ปลูก';
+    }
   },
   teamSearch() {
     const page=document.getElementById('teamPageContent');

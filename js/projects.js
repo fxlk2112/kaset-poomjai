@@ -211,7 +211,7 @@ App.taskProjectRefresh = function (initialize=false) {
   const multiple=typeof TaskWizard !== 'undefined' && TaskWizard.active() && TaskWizard.usesPlots();
   const contexts=multiple ? TaskWizard.selections().map(r=>({plotId:r.plotId,cycleId:r.cycleId}))
     : document.getElementById('t_scope_plot')?.checked ? [{plotId:document.getElementById('t_plot')?.value || '',cycleId:document.getElementById('t_cycle')?.value || ''}] : [];
-  const key=JSON.stringify(contexts.slice().sort((a,b)=>a.plotId.localeCompare(b.plotId)));
+  const key=JSON.stringify(contexts.slice().sort((a,b)=>a.plotId.localeCompare(b.plotId) || String(a.cycleId).localeCompare(String(b.cycleId))));
   const contextChanged=!initialize && box.dataset.context !== key;
   const previous=select.value,stage=document.getElementById('t_project_stage')?.value;
   const editingProjectId=(S.tasks || []).find(t=>t.id === taskEditingId)?.projectId || '';
