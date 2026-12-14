@@ -1,5 +1,13 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — OVERVIEW-CROP-AGE-20261214
+
+- Owner: Codex for the requested crop-age design on the farm overview; SUCHA retains shared integration review.
+- Branch: `codex/overview-crop-age-20261214`. Source: plot-area runtime `0922a09`, with `origin/develop` as an ancestor. Depends on plot-area PR #27.
+- Scope / lock: Show the age of each active crop cycle on the overview, including multiple crops in one plot and unknown or future start dates. Files: `js/farm-overview.js`, `css/farm-overview.css`, `tests/farm-overview.test.cjs`, `index.html`, `sw.js`, and scoped QA evidence. Shared hotspots: `index.html`, `sw.js`.
+- Status: COMPLETE_LOCAL. `npm run check` passed 868 tests and relay validation 9/9. Synthetic overview readback verified desktop and 390/320px mobile in light and dark themes. At 320px the age wraps beneath crop details and the document width remains 310px within the 320px viewport. See `qa/overview-crop-age-20261214/README.md`. No account data, stock, finance, or crop-cycle dates were changed.
+- Deployment: NOT_DEPLOYED.
+
 ## Task lock — PLOT-AREA-SPLIT-20261210
 
 - Owner: Codex for the user-requested division of one physical plot among concurrent crops; SUCHA retains integration review.

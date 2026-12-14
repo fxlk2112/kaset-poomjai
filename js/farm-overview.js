@@ -15,6 +15,12 @@ function overviewWeek(date) {
 function overviewDate(date, full=false) {
   return new Date(date+'T12:00:00').toLocaleDateString('th-TH',full ? {weekday:'long',day:'numeric',month:'long',year:'numeric'} : {day:'numeric',month:'short'});
 }
+function overviewCropAge(startDate,today) {
+  if(!overviewValidDate(startDate)||!overviewValidDate(today))return {label:'ยังไม่ระบุวันปลูก',known:false};
+  const days=Math.round((new Date(today+'T12:00:00')-new Date(startDate+'T12:00:00'))/86400000);
+  if(days<0)return {label:'เริ่มปลูก '+overviewDate(startDate),known:false};
+  return {label:'อายุวันนี้ '+days+' วัน',known:true};
+}
 function overviewTaskDate(t) { return ['done','failed'].includes(t.status) ? taskRecordDate(t) : t.date; }
 function overviewTaskSort(a,b) {
   return String(overviewTaskDate(a)||'').localeCompare(String(overviewTaskDate(b)||'')) || String(a.time||'').localeCompare(String(b.time||'')) || String(a.id).localeCompare(String(b.id));
@@ -83,8 +89,13 @@ function overviewProjectsHtml(projects) {
 }
 function overviewPlotsHtml(model) {
   const planted=model.plots.filter(p=>model.cycles.some(c=>c.plotId===p.id));
+  const cropRow=c=>{
+    const age=overviewCropAge(c.startDate,model.today);
+    return `<span class="fo-plot-crop"><small>${esc(c.plant||'ไม่ระบุพืช')} · ${fmtNum(cycleAreaRai(S,c))} ไร่ · รอบ ${esc(c.round||'—')}</small><span class="fo-plot-age${age.known?'':' fo-plot-age-unknown'}">${esc(age.label)}</span></span>`;
+  };
+  const plotRow=p=>`<button class="fo-plot" onclick="${overviewApp('openPlot',p.id)}"><span class="fo-plot-icon">${ic('leaf')}</span><span><strong>${esc(p.name)}</strong>${model.cycles.filter(c=>c.plotId===p.id).map(cropRow).join('')}</span><small class="fo-plot-area">${fmtNum(p.sizeRai)} ไร่</small>${ic('chevron')}</button>`;
   return `<section class="fo-card fo-plots" id="overviewPlots"><header class="fo-section-head"><h2>${ic('leaf')}แปลงที่กำลังปลูก</h2><button class="fo-link" onclick="Concept.go('plots')">ดูทั้งหมด ${ic('chevron')}</button></header>
-    ${planted.map(p=>`<button class="fo-plot" onclick="${overviewApp('openPlot',p.id)}"><span class="fo-plot-icon">${ic('leaf')}</span><span><strong>${esc(p.name)}</strong>${model.cycles.filter(c=>c.plotId===p.id).map(c=>`<small>${esc(c.plant)} ${fmtNum(cycleAreaRai(S,c))} ไร่ · รอบ ${esc(c.round||'—')}</small>`).join('')}</span><small class="fo-plot-area">${fmtNum(p.sizeRai)} ไร่</small>${ic('chevron')}</button>`).join('')||'<p class="fo-empty">ยังไม่มีแปลงที่กำลังปลูกในกลุ่มนี้</p>'}</section>`;
+    ${planted.map(plotRow).join('')||'<p class="fo-empty">ยังไม่มีแปลงที่กำลังปลูกในกลุ่มนี้</p>'}</section>`;
 }
 function overviewFarmHtml(model) {
   const year=model.today.slice(0,4),fin=ytdFinance(S);

@@ -26,6 +26,23 @@ test('week navigation handles months, leap days and Buddhist-year labels without
   assert.equal(h.run(`overviewValidDate('2026-02-30')`),false);assert.equal(h.run(`overviewValidDate('2026-13-01')`),false);
   assert.match(h.run(`overviewDate('2026-11-27',true)`),/2569/);
 });
+test('overview shows each crop age from its own planting date, independent of the selected work day',()=>{
+  const h=harness();
+  h.run(`S.plots=[{id:'mixed',name:'แปลง D',sizeRai:4,status:'active'}];
+    S.cycles=[
+      {id:'corn',plotId:'mixed',plant:'ข้าวโพด',round:1,areaRai:2,startDate:'2026-11-27',status:'active'},
+      {id:'kale',plotId:'mixed',plant:'คะน้า',round:2,areaRai:2,startDate:'2026-11-17',status:'active'},
+      {id:'unknown',plotId:'mixed',plant:'พืชใหม่',round:3,areaRai:0,startDate:'2026-02-30',status:'active'},
+      {id:'future',plotId:'mixed',plant:'พืชทดลอง',round:4,areaRai:0,startDate:'2026-12-01',status:'active'}
+    ];const before=JSON.stringify(S);const html=overviewPlotsHtml(overviewModel(S,'2026-11-10','2026-11-27'));`);
+  const html=h.run('html');
+  assert.match(html,/ข้าวโพด[^<]*2 ไร่[^<]*รอบ 1[\s\S]*?อายุวันนี้ 0 วัน/);
+  assert.match(html,/คะน้า[^<]*2 ไร่[^<]*รอบ 2[\s\S]*?อายุวันนี้ 10 วัน/);
+  assert.match(html,/พืชใหม่[\s\S]*?ยังไม่ระบุวันปลูก/);
+  assert.match(html,/พืชทดลอง[\s\S]*?เริ่มปลูก 1 ธ\.ค\./);
+  assert.doesNotMatch(html,/NaN|Invalid Date/);
+  assert.equal(h.run('JSON.stringify(S)===before'),true);
+});
 test('home and project lists read the same tasks without changing money, stock or saved state',()=>{
   const h=harness();h.run('const before=JSON.stringify(S);const first=renderHome();FarmOverview.select("2026-11-28");const second=renderHome();FarmOverview.projectTasks("overview-project-0","done");');
   assert.equal(h.run('JSON.stringify(S)===before'),true);
