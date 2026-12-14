@@ -1,0 +1,39 @@
+{
+  "viewport390": {
+    "buttons": [
+      {
+        "height": 48,
+        "text": "แก้ไขงาน",
+        "width": 176
+      },
+      {
+        "height": 48,
+        "text": "แก้ผลหลังทำ",
+        "width": 176
+      }
+    ],
+    "dialog": [
+      {
+        "scrollWidth": 0,
+        "width": 0
+      },
+      {
+        "scrollWidth": 390,
+        "width": 390
+      }
+    ],
+    "page": 390,
+    "viewport": 390
+  },
+  "viewport320": {
+    "viewport": 320,
+    "page": 320,
+    "dialog": 320,
+    "buttonHeight": 48
+  },
+  "record": {
+    "cost": 50,
+    "quantityKg": 1
+  },
+  "dataWrites": false
+}
