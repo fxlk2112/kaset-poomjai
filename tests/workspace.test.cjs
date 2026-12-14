@@ -67,6 +67,27 @@ test('team rerenders preserve current page without closing dialogs or reloading'
   context.Auth.session.token='b';context.render();assert.equal(loads,3);
 });
 
+test('detail Back restores the prior view and direct crop notebooks fall back to their plot',()=>{
+  const backSource=flows.slice(flows.indexOf('  back() {'),flows.indexOf('  scope() {'));
+  const ctx={route:{view:'cycleDetail',cycleId:'cycle-1'},S:{},plotDetailTab:'overview',plotTaskCycle:'',cycleDetailTab:'tasks',cycleCal:{y:2026,m:9,sel:null},
+    cycleById:()=>({plotId:'plot-1'}),plotById:()=>({id:'plot-1'}),render:()=>{ctx.renders++;},renders:0,
+    App:{nav:key=>{ctx.nav=key;},projectBack:()=>{ctx.projectBack=true;},closeTrial:()=>{ctx.trialBack=true;}},
+    window:{scrollTo:()=>{},scrollY:0},document:{getElementById:()=>({scrollTop:0}),querySelectorAll:()=>[]},requestAnimationFrame:()=>{}};
+  vm.createContext(ctx);
+  const back=vm.runInContext('({'+backSource+'}).back',ctx);
+  back.call({backStack:[]});
+  assert.equal(ctx.route.view,'plotDetail');assert.equal(ctx.route.plotId,'plot-1');assert.equal(ctx.plotDetailTab,'cycles');assert.equal(ctx.renders,1);
+  ctx.route={view:'cycleDetail',cycleId:'cycle-1'};
+  const prior={route:{view:'plotDetail',plotId:'plot-1'},plotDetailTab:'materials',plotTaskCycle:'cycle-1',cycleDetailTab:'overview',cycleCal:{y:2026,m:8,sel:null},y:0,viewY:0,focus:null};
+  back.call({backStack:[prior]});
+  assert.equal(ctx.route.view,'plotDetail');assert.equal(ctx.plotDetailTab,'materials');assert.equal(ctx.plotTaskCycle,'cycle-1');assert.equal(ctx.renders,2);
+  ctx.route={view:'plotDetail',plotId:'plot-1'};back.call({backStack:[]});assert.equal(ctx.nav,'plots');
+  ctx.route={view:'projectDetail'};back.call({backStack:[]});assert.equal(ctx.projectBack,true);
+  ctx.route={view:'plots',trialId:'trial-1'};back.call({backStack:[]});assert.equal(ctx.trialBack,true);
+  assert.match(flows,/cw-detail-return.*ConceptWorkflows\.back\(\)/);
+  assert.match(ui,/cn-crumb-back.*ConceptWorkflows\.back\(\)/);
+});
+
 test('production assets keep public screens, offline shell and real API isolated from the demo',()=>{
   const index=read('index.html'),sw=read('sw.js'),css=read('css/workspace.css');
   for(const file of ['js/workspace.js','js/workspace-flows.js','css/workspace.css']){

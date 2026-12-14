@@ -26,6 +26,12 @@ body:not(.concept) :is(#conceptSidebar,.cn-scrim,.cn-top-left) { display:none!im
 .cn-crumb { display:flex; align-items:center; gap:12px; font-size:13px; min-width:0; }
 .cn-crumb>span { color:#7d8882; }
 .cn-crumb .ic { width:13px; color:#9eaaa3; }
+.cn-crumb-back { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; padding:0 8px; border:0; border-radius:6px; background:transparent; color:var(--text); font:inherit; font-weight:700; cursor:pointer; flex-shrink:0; }
+.cn-crumb-back:hover,.cn-crumb-back:focus-visible { background:var(--green-soft); color:var(--green-deep); }
+.cn-crumb-back .ic,.cw-detail-return .ic { transform:rotate(180deg); }
+.cw-detail-return { margin-bottom:12px; }
+.cw-detail-return .btn { min-height:44px; padding-inline:10px; }
+.cw-detail-return .btn:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
 .cn-demo { border:1px solid #dce7e2; border-radius:4px; padding:4px 8px; font-size:11px; color:#62766a; background:#f7faf8; }
 #conceptSidebar { position:fixed; inset:0 auto 0 0; width:252px; background:#fff; border-right:1px solid var(--line); display:flex; flex-direction:column; z-index:50; }
 .cn-brand { display:flex; align-items:center; gap:10px; padding:22px 21px; min-height:91px; text-align:left; }
@@ -149,7 +155,7 @@ body:not(.concept) :is(#conceptSidebar,.cn-scrim,.cn-top-left) { display:none!im
   #conceptSidebar { transform:translateX(-100%); width:260px; z-index:101; }
   .concept-drawer #conceptSidebar { transform:none; }
   .concept-drawer .cn-scrim { display:block; position:fixed; inset:0; background:#142b2266; z-index:100; }
-  .concept .topbar { padding:0 16px; height:64px; }.cn-top-left{gap:10px}.cn-crumb>span,.cn-crumb>.ic{display:none}.cn-crumb strong{font-size:13px}
+  .concept .topbar { padding:0 16px; height:64px; }.cn-top-left{gap:10px}.cn-crumb>span,.cn-crumb>.ic{display:none}.cn-crumb strong{font-size:13px}.cn-crumb-detail>strong:not(:last-of-type){display:none}.cn-crumb-detail>strong:last-of-type{min-width:0}
   .concept .topbar-actions { gap:6px; }.concept #tourBtn,.concept #profileBtn{display:none}.cn-demo{font-size:10px}
   .concept .view { padding:22px 18px 92px; }.concept #app{max-width:100%;display:block}
   .concept .bottomnav { height:65px; max-width:none; background:#fff; border-top:1px solid var(--line); box-shadow:none; border-radius:0; }

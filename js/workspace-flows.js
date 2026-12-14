@@ -61,7 +61,17 @@ const ConceptWorkflows = {
   },
   back() {
     const saved=this.backStack.pop();
-    if(!saved){App.nav('plots');return;}
+    if(!saved){
+      if(route.view==='cycleDetail'){
+        const cycle=cycleById(S,route.cycleId);
+        if(cycle&&plotById(S,cycle.plotId)){
+          route.view='plotDetail';route.plotId=cycle.plotId;plotDetailTab='cycles';render();return;
+        }
+      }
+      if(route.view==='projectDetail'){App.projectBack();return;}
+      if(route.view==='plots'&&route.trialId){App.closeTrial();return;}
+      App.nav('plots');return;
+    }
     route={...saved.route};plotDetailTab=saved.plotDetailTab;plotTaskCycle=saved.plotTaskCycle;
     cycleDetailTab=saved.cycleDetailTab;cycleCal={...saved.cycleCal};
     render();
@@ -69,6 +79,10 @@ const ConceptWorkflows = {
   },
   scope() {
     const view=document.getElementById('view');
+    if(route.view==='cycleDetail'){
+      const notebook=view.querySelector('.nb-page');
+      if(notebook)notebook.insertAdjacentHTML('afterbegin',`<div class="cw-detail-return"><button class="btn btn-ghost" type="button" onclick="ConceptWorkflows.back()" aria-label="กลับไปหน้าก่อนหน้า">${ic('chevron')} กลับ</button></div>`);
+    }
     const overviewHeading=view.querySelector('.fo-heading>div'),overviewSync=view.querySelector(':scope>.sync-status');
     if(overviewHeading&&overviewSync)overviewHeading.querySelector('h1').after(overviewSync);
     const year=Number(route.year||todayISO().slice(0,4));

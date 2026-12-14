@@ -1,5 +1,13 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — DETAIL-BACK-NAVIGATION-20261214
+
+- Owner: Codex for the requested Back navigation audit and repair; SUCHA retains integration review.
+- Branch: `codex/detail-back-navigation-20261214`. Source: deployed crop-age runtime `b67845b`, with `origin/develop` as an ancestor. Depends on prior draft PRs for integration.
+- Scope / lock: Restore visible Back controls in plot and crop-cycle details, including direct-open fallbacks and previous-view context. Files: `js/workspace.js`, `js/workspace-flows.js`, `css/workspace.css`, `tests/workspace.test.cjs`, `index.html`, `sw.js`, and scoped QA evidence. Shared hotspots: `index.html`, `sw.js`.
+- Status: COMPLETE_LOCAL. Production QA account reproduced the missing Back control in the crop-cycle notebook at a 390px viewport; plot detail and project detail already had content Back controls. Synthetic preview verified list → plot → cycle → plot → list at 390px, desktop layout, and no horizontal overflow at 320px. `npm run check` passed 869 tests and relay validation 9/9. See `qa/detail-back-navigation-20261214/README.md`.
+- Deployment: NOT_DEPLOYED for this task.
+
 ## Task lock — OVERVIEW-CROP-AGE-20261214
 
 - Owner: Codex for the requested crop-age design on the farm overview; SUCHA retains shared integration review.

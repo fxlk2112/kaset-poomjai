@@ -102,19 +102,23 @@ const Concept = {
       ${group('tools','เครื่องมือฟาร์ม','gear',navItem('weather','สภาพอากาศ','cloud')+navItem('equipment','อุปกรณ์','truck')+navItem('iot','ระบบน้ำ','droplet')+navItem('prices','ราคาตลาด','chart'))}</div>
       <div class="cn-footer"><div class="cn-footer-links"><button onclick="Concept.go('settings')">${ic('gear')} ตั้งค่า</button><button onclick="Concept.go('guide')">${ic('info')} คู่มือ</button></div><button class="cn-account" aria-label="จัดการบัญชี" aria-controls="profilePanel" onclick="Concept.openAccount(event)"><span class="cn-avatar">${ic('user')}</span><span><strong>${esc(Auth.session?.name||'บัญชีของฉัน')}</strong><small>จัดการบัญชี</small></span>${ic('chevron')}</button></div>`;
     const titles={home:'ภาพรวมฟาร์ม',team:'ทีมบันทึกข้อมูล',tasks:'กิจกรรม',plots:'แปลงและรอบปลูก',trials:'งานทดลอง',projects:'งานและการทดลอง',stock:'คลังวัสดุและยา',sales:'ขายสินค้าและเอกสาร',farm:'งานส่วนกลาง',reports:'รายงานและวิเคราะห์',more:'เครื่องมือเพิ่มเติม',settings:'ตั้งค่า',equipment:'อุปกรณ์',iot:'ระบบน้ำ',weather:'สภาพอากาศ',prices:'ราคาตลาด'};
-    document.getElementById('conceptCrumb').innerHTML=`<span>${esc(T('brandName'))}</span>${ic('chevron')}<strong>${titles[active]||'รายละเอียด'}</strong>`;
-    if(active==='members')document.getElementById('conceptCrumb').querySelector('strong').textContent='สมาชิกและสิทธิ์';
+    const crumb=document.getElementById('conceptCrumb');
+    crumb.innerHTML=`<span>${esc(T('brandName'))}</span>${ic('chevron')}<strong>${titles[active]||'รายละเอียด'}</strong>`;
+    if(active==='members')crumb.querySelector('strong').textContent='สมาชิกและสิทธิ์';
     this.syncNav();
     const view=document.getElementById('view');
     document.body.classList.toggle('pw-view',!!view.querySelector('.pw-page'));
-    if(['projectDraft','projectDetail'].includes(route.view))document.getElementById('conceptCrumb').innerHTML+=`${ic('chevron')}<strong>${route.view==='projectDraft'?'ร่างโครงการ':esc(projectById(route.projectId)?projectCode(projectById(route.projectId)):'โครงการ')}</strong>`;
+    if(['projectDraft','projectDetail'].includes(route.view))crumb.innerHTML+=`${ic('chevron')}<strong>${route.view==='projectDraft'?'ร่างโครงการ':esc(projectById(route.projectId)?projectCode(projectById(route.projectId)):'โครงการ')}</strong>`;
+    if(route.view==='plotDetail')crumb.innerHTML+=`${ic('chevron')}<strong>${esc(plotById(S,route.plotId)?.name||'แปลง')}</strong>`;
     const notebook=route.view==='cycleDetail' && !!view.querySelector('.nb-page');
     document.body.classList.toggle('nb-view',notebook);
     if(notebook){
       const cycle=cycleById(S,route.cycleId);
-      document.getElementById('conceptCrumb').innerHTML+=`${ic('chevron')}<strong>รอบปลูก ${esc(cycle?.round || '—')}</strong>`;
+      crumb.innerHTML+=`${ic('chevron')}<strong>รอบปลูก ${esc(cycle?.round || '—')}</strong>`;
       App.cycleNotebookLoadPending(route.cycleId);
     }
+    crumb.classList.toggle('cn-crumb-detail',['plotDetail','cycleDetail'].includes(route.view));
+    if(crumb.classList.contains('cn-crumb-detail'))crumb.insertAdjacentHTML('afterbegin',`<button type="button" class="cn-crumb-back" onclick="ConceptWorkflows.back()" aria-label="กลับไปหน้าก่อนหน้า">${ic('chevron')}<span>กลับ</span></button>`);
     view.classList.toggle('cn-trials-view',active==='trials');
     const farmTitle=view.querySelector('.farm-heading h1');
     if(farmTitle){farmTitle.textContent=titles[active];view.querySelector('.farm-main-tabs button').innerHTML=ic('briefcase')+' งานส่วนกลาง';}
