@@ -5,7 +5,7 @@
 - Owner: Codex for the requested medicine stocktaking; SUCHA retains shared integration review.
 - Branch: `codex/stock-count-20261217`. Source: released runtime `b67845b`, with `origin/develop` as an ancestor.
 - Scope / lock: Count sealed and opened medicine stock against current balances, review differences, save an audit record, optionally apply inventory corrections without changing farm costs, and offer Lark quantity preservation for counted items. Files: `js/stock.js`, `js/lark.js`, new stock-count modules/styles/tests, `index.html`, `sw.js`, and scoped QA. Shared hotspots: `index.html`, `sw.js`.
-- Status: COMPLETE_LOCAL. `npm run check` passed 875 tests and relay validation 9/9. Synthetic count and save tests passed; local browser visual readback was blocked because the in-app browser could not connect to the isolated preview server. No production records were written. See `qa/stock-count-20261217/README.md`.
+- Status: COMPLETE_LOCAL. `npm run check` passed 875 tests and relay validation 9/9. Synthetic count and save tests passed. A follow-up local browser readback covered 388px and 1440px widths and the variance review; the test draft was reset. No production records were written. See `qa/stock-count-20261217/README.md`.
 - Deployment: NOT_DEPLOYED. Production deployment is not in scope of the current request.
 
 ## Task lock — OVERVIEW-CROP-AGE-20261214
