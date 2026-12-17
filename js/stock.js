@@ -247,6 +247,7 @@ function renderStock() {
           <button class="btn btn-sm btn-primary" onclick="App.modalStock()">${ic("plus")} เพิ่มสินค้า</button>
           <button class="btn btn-sm btn-outline" onclick="App.modalSale()">${ic("dollar")} ขายสินค้า</button>
           <button class="btn btn-sm btn-outline stock-count-trigger" onclick="StockCount.open()">${ic("check")} นับสต็อก</button>
+          <button class="btn btn-sm btn-outline stock-issue-trigger" onclick="StockWithdrawals.open()">${ic("box")} เบิกยา</button>
           <button class="btn btn-sm btn-outline stock-issue-trigger" onclick="App.stockIssueOpen()">${ic("calendar")} ใบเบิกย้อนหลัง</button>
           <button class="btn btn-sm btn-ghost stock-toolbar-secondary stock-desktop-extra" onclick="App.stockDensityToggle()">${ic("menu")} ${stockDensity === "compact" ? "ละเอียด" : "ย่อ"}</button>
           <button class="btn btn-sm btn-ghost stock-filter-mobile-btn stock-desktop-extra" onclick="App.stockFilterOpen()">${ic("search")} กรอง${filterCount ? ` (${filterCount})` : ""}</button>
@@ -307,6 +308,7 @@ App.stockQuickOptionsOpen = function () {
     <h3>${ic("menu")} ตัวเลือกสต็อก</h3>
     <div class="modal-sub">คำสั่งรองสำหรับรายการสต็อก</div>
     <div class="action-list">
+      <button class="action-item" onclick="StockWithdrawals.open()"><span class="action-ico">${ic("box")}</span><span><b>เบิกยาเป็นขวด</b><small>บันทึกและตัดสต็อกเมื่อเบิก</small></span></button>
       <button class="action-item" onclick="StockCount.open()">
         <span class="action-ico">${ic("check")}</span>
         <span><b>ตรวจนับสต็อกยา</b><small>เทียบยอดจริงกับยอดในระบบ</small></span>
@@ -370,6 +372,7 @@ App.stockToolsOpen = function () {
     <h3>${ic("box")} จัดการสต็อก</h3>
     <div class="modal-sub">คำสั่งเสริมสำหรับนำเข้า ซิงก์ แชร์ และดูประวัติ แยกไว้ตรงนี้เพื่อให้หน้าสต็อกหลักอ่านง่ายขึ้น</div>
     <div class="action-list">
+      <button class="action-item" onclick="StockWithdrawals.open()"><span class="action-ico">${ic("box")}</span><span><b>รายการเบิกยา</b><small>เบิกเต็มขวดและดูผู้เบิกย้อนหลัง</small></span></button>
       <button class="action-item" onclick="StockCount.open()">
         <span class="action-ico">${ic("check")}</span>
         <span><b>ตรวจนับสต็อก</b><small>นับของจริงและตรวจผลต่างก่อนปรับยอด</small></span>
@@ -562,6 +565,7 @@ App.stockViewSet = async function (value) {
 };
 App.deleteStock = function (id) {
   if (stockIsSharedView()) { toast("สต็อกที่แชร์มาเป็นโหมดอ่านอย่างเดียว"); return; }
+  if ((S.stockWithdrawals || []).some(row => row.stockId === id)) { toast("สินค้านี้มีประวัติใบเบิกแล้ว เก็บรายการไว้เพื่อให้ตรวจย้อนหลังได้"); return; }
   if (stockReserved(S, id) > 0) { toast("สินค้านี้มีงานจองอยู่ กรุณาแก้ไขหรือยกเลิกแผนก่อนลบ"); return; }
   App.confirm("ลบรายการวัสดุ?", "", () => {
     S.stock = S.stock.filter(x => x.id !== id);

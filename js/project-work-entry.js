@@ -61,7 +61,7 @@ function projectEntryCompactMaterials(openRows=[]){
     for(const child of [...row.children])if(child!==head && child!==source && child!==values)advanced.append(child);
     const category=source?.querySelector('.cost-category');if(category)advanced.prepend(category);
     row.append(advanced);
-    const mode={package:'เบิกเต็มขวด/ถุง',partial:'ใช้บางส่วน · เก็บที่เหลือ',open:'ใช้เฉพาะของเปิด',record:'ไม่ตัดสต็อก'}[costStockMode(it)] || 'วิธีเบิก';advanced.querySelector('summary').textContent=mode+' · ดูราคาและหน่วยบรรจุ';
+    const mode={package:'เบิกเต็มขวด/ถุง',partial:'ใช้บางส่วน · เก็บที่เหลือ',open:'ใช้เฉพาะของเปิด',record:'ไม่ตัดสต็อก',issued:'ใช้จากที่เบิกแล้ว'}[costStockMode(it)] || 'วิธีเบิก';advanced.querySelector('summary').textContent=mode+' · ดูราคาและหน่วยบรรจุ';
   });
 }
 const ppCostRender=App.costRender;App.costRender=function(...args){const openRows=[...document.querySelectorAll('.pp-material-options[open]')].map(el=>el.closest('[data-ci]').dataset.ci);const result=ppCostRender.apply(this,args);projectEntryCompactMaterials(openRows);projectEntryRefresh();return result;};

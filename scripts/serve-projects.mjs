@@ -30,4 +30,4 @@ createServer(async(req,res)=>{
     }
     res.writeHead(200,{'Content-Type':types[path.extname(file)] || 'application/octet-stream','Cache-Control':'no-store'});res.end(data);
   }catch(_){res.writeHead(404);res.end('Not found');}
-}).listen(4178,'127.0.0.1',()=>console.log('Project preview http://127.0.0.1:4178/?projectPreview=1'));
+}).listen(Number(process.env.FARMULTIMATE_PREVIEW_PORT || 4178),'127.0.0.1',()=>console.log('Project preview http://127.0.0.1:'+(process.env.FARMULTIMATE_PREVIEW_PORT || 4178)+'/?projectPreview=1'));

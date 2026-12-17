@@ -137,7 +137,7 @@ const ConceptWorkflows = {
       const unit=unitLabel(i.usageUnit||i.unit||'');
       const qty=Number(i.usageUnit?i.usageQty:i.qty)||0;
       let effect='ไม่ตัดสต็อก';
-      if(i.stockId&&costStockMode(i)!=='record')effect=status==='planned'?'จองตามแผน · ยังไม่ตัด':status==='failed'&&!taskHasActuals({status,execution:document.getElementById('t_execution')?.value})?'ไม่ตัดสต็อก (ยังไม่ได้ทำจริง)':costStockMode(i)==='open'?'ใช้จากของเปิดแล้ว':costStockMode(i)==='package'?'เบิกจากสต็อกหลัก':'หักตามปริมาณที่ใช้';
+      if(i.stockId&&costStockMode(i)!=='record')effect=costStockMode(i)==='issued'?'ใช้จากที่เบิกแล้ว · ไม่ตัดซ้ำ':status==='planned'?'จองตามแผน · ยังไม่ตัด':status==='failed'&&!taskHasActuals({status,execution:document.getElementById('t_execution')?.value})?'ไม่ตัดสต็อก (ยังไม่ได้ทำจริง)':costStockMode(i)==='open'?'ใช้จากของเปิดแล้ว':costStockMode(i)==='package'?'เบิกจากสต็อกหลัก':'หักตามปริมาณที่ใช้';
       const rate=materialRateFromArea(i,document.getElementById('t_material_area')?.value);
       const quantityText=!taskItemIsMaterial(i)&&!qty&&!unit?'ยอดรวม':fmtNum(qty)+' '+esc(unit);
       return `<li><div><strong>${esc(i.name||stockById(S,i.stockId)?.name||'รายการวัสดุ')}</strong><span>${quantityText} · ${esc(effect)}${materialIsSupported(i)?' · ได้รับสนับสนุน':''}</span>${rate?'<span>เฉลี่ย '+esc(rate.text)+' · พื้นที่ '+fmtNum(rate.areaRai)+' ไร่</span>':''}</div><b>${costPriceMissing(i)?'ยังไม่ระบุราคา':fmtMoney(Number(i.totalCost)||0)+' บาท'}</b></li>`;

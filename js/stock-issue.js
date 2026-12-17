@@ -4,7 +4,7 @@ const StockIssue = (() => {
   const round = value => Math.round((value + Number.EPSILON) * 10000) / 10000;
   const recordDate = task => String(task.doneDate || task.weatherSnapshot?.targetDate || task.date || "").slice(0, 10);
   const stockMode = item => item?.stockMode || "package";
-  const deductedItems = task => (task.costItems || []).filter(item => item.stockId && num(item.qty) > 0 && stockMode(item) !== "record");
+  const deductedItems = task => (task.costItems || []).filter(item => item.stockId && num(item.qty) > 0 && !["record", "issued"].includes(stockMode(item)));
 
   function forDate(state, date) {
     const stock = new Map((state.stock || []).map(item => [String(item.id), item]));
@@ -56,7 +56,8 @@ const StockIssue = (() => {
     const adjustments = (state.stock || []).flatMap(item => (item.adjustments || [])
       .filter(change => change.date === date && num(change.qty) < 0)
       .map(change => ({name: item.name, code: item.code || "", unit: item.unit || "หน่วย", qty: Math.abs(num(change.qty)), reason: change.reason || "ไม่ระบุเหตุผล"})));
-    return {date, entries, products: [...products.values()].map(item => ({...item,
+    const withdrawals = (state.stockWithdrawals || []).filter(row => row.date === date);
+    return {date, withdrawals, entries, products: [...products.values()].map(item => ({...item,
       used: [...item.used].map(([unit, qty]) => ({unit, qty})), plots: [...item.plots],
       activities: [...item.activities.values()].map(activity => ({title: activity.title, plots: [...activity.plots]}))})),
       adjustments, unverified: [...new Map(unverified.map(task => [task.id, task])).values()]};
@@ -65,7 +66,8 @@ const StockIssue = (() => {
   function recordDates(state) {
     const dates = (state.tasks || []).filter(task => task.status === "done" &&
       ((Array.isArray(task.stockLog) && task.stockLog.length) || deductedItems(task).length || (task.stockId && num(task.qty) > 0 && task.stockState !== "untracked")))
-      .map(recordDate).concat((state.stock || []).flatMap(item => (item.adjustments || []).filter(change => num(change.qty) < 0).map(change => change.date)));
+      .map(recordDate).concat((state.stock || []).flatMap(item => (item.adjustments || []).filter(change => num(change.qty) < 0).map(change => change.date)),
+        (state.stockWithdrawals || []).map(row => row.date));
     return [...new Set(dates.filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)))].sort().reverse();
   }
   function latestDate(state, fallback) {
@@ -80,11 +82,12 @@ const StockIssue = (() => {
       const matches = text => String(text || "").toLocaleLowerCase("th").includes(q);
       report.products = report.products.filter(item => matches(item.name) || matches(item.code) || item.plots.some(matches) ||
         item.activities.some(activity => matches(activity.title)));
+      report.withdrawals = report.withdrawals.filter(item => matches(item.name) || matches(item.code) || matches(item.recipient) || matches(item.note));
       report.adjustments = report.adjustments.filter(item => matches(item.name) || matches(item.code) || matches(item.reason));
       report.unverified = report.unverified.filter(task => matches(task.title || task.type) ||
         (task.costItems || []).some(item => matches(item.name) || matches(stock.get(String(item.stockId)))));
       return report;
-    }).filter(report => report.products.length || report.adjustments.length || report.unverified.length);
+    }).filter(report => report.products.length || report.withdrawals.length || report.adjustments.length || report.unverified.length);
   }
   function history(state, query = "") {
     return filterHistory(recordDates(state).map(date => forDate(state, date)), query, state.stock || []);
@@ -109,19 +112,20 @@ function stockIssueProductHtml(product, index) {
   </div>`;
 }
 function stockIssueReviewHtml(report) {
-  return `${report.adjustments.length ? `<section class="stock-issue-review"><h4>ปรับลดสต็อกแยกจากกิจกรรม</h4><p>ไม่มีข้อมูลว่าใช้กับแปลงไหน จึงไม่รวมในใบเบิกอัตโนมัติ</p>${report.adjustments.map(item => `<div>${esc(item.name)} · ${stockIssueNum(item.qty)} ${esc(item.unit)} · ${esc(item.reason)}</div>`).join("")}</section>` : ""}
+  return `${report.withdrawals.length ? `<section class="stock-issue-review"><h4>เบิกเป็นขวด/หน่วยเต็ม ${report.withdrawals.length} รายการ</h4><p>ตัดสต็อกแล้ว · กิจกรรมที่ใช้จากยอดนี้ไม่ตัดซ้ำ</p>${report.withdrawals.map(item => `<div>${esc(item.name)} · ${stockIssueNum(item.qty)} ${esc(item.unit)} · ผู้เบิก ${esc(item.recipient)}</div>`).join("")}</section>` : ""}
+    ${report.adjustments.length ? `<section class="stock-issue-review"><h4>ปรับลดสต็อกแยกจากกิจกรรม</h4><p>ไม่มีข้อมูลว่าใช้กับแปลงไหน จึงไม่รวมในใบเบิกอัตโนมัติ</p>${report.adjustments.map(item => `<div>${esc(item.name)} · ${stockIssueNum(item.qty)} ${esc(item.unit)} · ${esc(item.reason)}</div>`).join("")}</section>` : ""}
     ${report.unverified.length ? `<section class="stock-issue-review"><h4>กิจกรรมเก่าที่ต้องตรวจ ${report.unverified.length} รายการ</h4><p>ไม่พบหลักฐานจำนวนที่หยิบจากสต็อกหลัก จึงไม่เดาปริมาณลงใบพิมพ์</p>${report.unverified.map(task => `<div>${esc(task.title || task.type || "กิจกรรม")}</div>`).join("")}</section>` : ""}`;
 }
 function stockIssueResultsHtml() {
   if (stockIssueMode === "date") {
     const report = StockIssue.forDate(S, stockIssueDate);
-    return `<div class="stock-issue-summary">${esc(dateLabel(stockIssueDate))} · ${report.products.length} สินค้า · ${report.entries.length} รายการตัดสต็อก</div>
-      ${report.products.length ? report.products.map(stockIssueProductHtml).join("") : `<div class="empty"><div class="e-title">ไม่มีรายการตัดสต็อกในวันนี้</div><div class="muted">เลือกวันอื่น หรือกลับไปดูรายการทั้งหมด</div></div>`}
+    return `<div class="stock-issue-summary">${esc(dateLabel(stockIssueDate))} · ${report.products.length} สินค้าจากกิจกรรม · ${report.withdrawals.length} รายการเบิกขวด</div>
+      ${report.products.length ? report.products.map(stockIssueProductHtml).join("") : !report.withdrawals.length ? `<div class="empty"><div class="e-title">ไม่มีรายการตัดสต็อกในวันนี้</div><div class="muted">เลือกวันอื่น หรือกลับไปดูรายการทั้งหมด</div></div>` : ''}
       ${stockIssueReviewHtml(report)}`;
   }
   const days = StockIssue.filterHistory(stockIssueDays, stockIssueQuery, S.stock || []);
   const allDays = stockIssueDays.length;
-  const productCount = days.reduce((sum, day) => sum + day.products.length, 0);
+  const productCount = days.reduce((sum, day) => sum + day.products.length + day.withdrawals.length, 0);
   return `<div class="stock-issue-summary">${stockIssueQuery.trim() ? `พบ ${days.length} วัน · ${productCount} รายการสินค้า` : `${allDays} วัน · ${productCount} รายการสินค้า`}</div>
     ${days.length ? days.map(day => `<section class="stock-issue-day"><div class="stock-issue-day-head"><h4>${esc(dateLabel(day.date))}</h4><button class="btn btn-sm btn-ghost" onclick="App.stockIssueFilterDate('${day.date}')">ดูเฉพาะวันนี้</button></div>
       ${day.products.map(stockIssueProductHtml).join("")}${stockIssueReviewHtml(day)}</section>`).join("") : `<div class="empty"><div class="e-title">${stockIssueQuery.trim() ? "ไม่พบรายการที่ค้นหา" : "ยังไม่มีประวัติตัดสต็อก"}</div><div class="muted">${stockIssueQuery.trim() ? "ลองค้นด้วยชื่อสินค้า รหัส กิจกรรม หรือแปลง" : "กิจกรรมที่ทำเสร็จและตัดสต็อกจะปรากฏที่นี่"}</div></div>`}`;
@@ -129,13 +133,13 @@ function stockIssueResultsHtml() {
 function stockIssueRender() {
   openModal(`<button class="modal-x" onclick="App.closeModal()">✕</button>
     <h3>${ic("calendar")} ใบเบิกย้อนหลัง</h3>
-    <div class="modal-sub">แสดงของที่ใช้จากสต็อกตามวันที่ทำจริง · ดูย้อนหลังได้โดยไม่ตัดสต็อกซ้ำ</div>
+    <div class="modal-sub">แสดงของที่ใช้จากกิจกรรมและรายการเบิกขวด · ดูย้อนหลังได้โดยไม่ตัดสต็อกซ้ำ</div>
     <div class="stock-issue-modes" role="group" aria-label="ช่วงรายการ"><button class="${stockIssueMode === "all" ? "is-active" : ""}" aria-pressed="${stockIssueMode === "all"}" onclick="App.stockIssueAll()">ทั้งหมด</button><button class="${stockIssueMode === "date" ? "is-active" : ""}" aria-pressed="${stockIssueMode === "date"}" onclick="App.stockIssueFilterDate()">เฉพาะวัน</button></div>
     ${stockIssueMode === "all" ? `<label class="stock-issue-search">${ic("search")}<input id="stockIssueSearch" type="search" placeholder="ค้นหาชื่อยา รหัส กิจกรรม หรือแปลง" aria-label="ค้นหาประวัติใช้วัสดุ" value="${esc(stockIssueQuery)}" oninput="App.stockIssueSearch(this.value)"></label>` : `<div class="stock-issue-controls"><button class="btn btn-ghost icon-action" title="วันก่อนหน้า" aria-label="วันก่อนหน้า" onclick="App.stockIssueShift(-1)">‹</button>
       <label>วันที่ใช้จริง<input type="date" value="${esc(stockIssueDate)}" max="${todayISO()}" onchange="App.stockIssueFilterDate(this.value)"></label>
       <button class="btn btn-ghost icon-action" title="วันถัดไป" aria-label="วันถัดไป" ${stockIssueDate >= todayISO() ? "disabled" : ""} onclick="App.stockIssueShift(1)">›</button></div>`}
     <div id="stockIssueResults">${stockIssueResultsHtml()}</div>
-    <div class="modal-actions"><button class="btn btn-ghost" onclick="App.closeModal()">ปิด</button>${stockIssueMode === "date" ? `<button class="btn btn-primary stock-issue-print-btn" ${StockIssue.forDate(S, stockIssueDate).products.length ? "" : "disabled"} onclick="App.stockIssuePrint()">${ic("printer")} พิมพ์ / บันทึก PDF</button>` : ""}</div>`);
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="App.closeModal()">ปิด</button>${stockIssueMode === "date" ? `<button class="btn btn-primary stock-issue-print-btn" ${(StockIssue.forDate(S, stockIssueDate).products.length || StockIssue.forDate(S, stockIssueDate).withdrawals.length) ? "" : "disabled"} onclick="App.stockIssuePrint()">${ic("printer")} พิมพ์ / บันทึก PDF</button>` : ""}</div>`);
 }
 App.stockIssueOpen = function () {
   stockIssueDate = StockIssue.latestDate(S, todayISO());
@@ -170,13 +174,13 @@ App.stockIssueShift = function (days) {
 App.stockIssuePrint = function () {
   if (stockIssueMode !== "date") return;
   const report = StockIssue.forDate(S, stockIssueDate);
-  if (!report.products.length) return;
+  if (!report.products.length && !report.withdrawals.length) return;
   document.getElementById("stockIssuePrintArea")?.remove();
   const area = document.createElement("section");
   area.id = "stockIssuePrintArea";
   area.innerHTML = `<h1>สรุปการเบิกและใช้วัสดุ</h1><p>วันที่ทำจริง ${esc(dateLabel(stockIssueDate))}</p>
-    <table><thead><tr><th>ลำดับ</th><th>รหัส</th><th>รายการ</th><th>หยิบจากสต็อกหลัก</th><th>ใช้จริง</th><th>แปลง</th></tr></thead>
-    <tbody>${report.products.map((item, index) => `<tr><td>${index + 1}</td><td>${esc(item.code || "—")}</td><td>${esc(item.name)}</td><td>${stockIssueNum(item.withdrawn)} ${esc(item.unit)}</td><td>${esc(stockIssueUsed(item))}</td><td>${esc(item.plots.join(", "))}</td></tr>`).join("")}</tbody></table>
+    <table><thead><tr><th>ลำดับ</th><th>รหัส</th><th>รายการ</th><th>หยิบจากสต็อกหลัก</th><th>ใช้จริง / ผู้เบิก</th><th>แปลง</th></tr></thead>
+    <tbody>${report.withdrawals.map((item, index) => `<tr><td>${index + 1}</td><td>${esc(item.code || "—")}</td><td>${esc(item.name)}</td><td>${stockIssueNum(item.qty)} ${esc(item.unit)}</td><td>ผู้เบิก ${esc(item.recipient)}</td><td>${esc((S.plots || []).find(p => p.id === item.plotId)?.name || "—")}</td></tr>`).join("")}${report.products.map((item, index) => `<tr><td>${report.withdrawals.length + index + 1}</td><td>${esc(item.code || "—")}</td><td>${esc(item.name)}</td><td>${stockIssueNum(item.withdrawn)} ${esc(item.unit)}</td><td>${esc(stockIssueUsed(item))}</td><td>${esc(item.plots.join(", "))}</td></tr>`).join("")}</tbody></table>
     <p class="stock-issue-print-note">รายการที่หยิบ 0 หน่วย ใช้จากของที่เปิดไว้แล้ว · ไม่รวมการปรับลดสต็อกที่ไม่ได้ผูกกับกิจกรรม</p>
     <div class="stock-issue-signatures"><div>ผู้เบิก ............................................</div><div>ผู้ให้เบิก ............................................</div></div>`;
   document.body.appendChild(area);

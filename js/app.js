@@ -291,7 +291,7 @@ function taskMaterialsHtml(t, compact = false) {
     const unit = it.usageUnit || it.unit || stock?.unit || "";
     const quantity = taskMaterialQuantity(it);
     const amount = quantity.amount ? `${quantity.currentPackage ? "ประมาณ " : ""}${fmtNum(quantity.amount.qty)} ${unitLabel(quantity.amount.unit)}` : qty !== undefined && qty !== null && qty !== "" ? `${fmtNum(qty)} ${unitLabel(unit)}` : "ไม่ได้ระบุ";
-    const stockLabel = !it.stockId ? "นอกสต็อก" : ({package:"ตัดขวด/ถุง",open:"ใช้ของเปิด",record:"ไม่ตัดสต็อก",content:"ตัดตามปริมาณ"})[it.stockMode] || "จากสต็อก";
+    const stockLabel = !it.stockId ? "นอกสต็อก" : ({package:"ตัดขวด/ถุง",open:"ใช้ของเปิด",record:"ไม่ตัดสต็อก",content:"ตัดตามปริมาณ",issued:"ใช้จากใบเบิกแล้ว"})[it.stockMode] || "จากสต็อก";
     const calculated = taskMaterialCalculatedRate(t, it);
     if (compact) {
       const rate = calculated ? `${calculated.estimated ? "ประมาณ " : ""}${calculated.text}` : it.rate ? `ระบุ ${it.rate}` : "";
@@ -330,7 +330,8 @@ function taskRowHtml(t, opts) {
     const extra = (t.costItems || []).filter(i => i.stockId && i.stockId !== t.stockId).length;
     const qtyTxt = fmtNum(t.qty) + (unit ? " " + unit : "");
     const onlyRecorded = (t.costItems || []).some(i => i.stockId && i.stockMode === "record");
-    const useLabel = onlyRecorded ? "ยังไม่ตัด" : hasTaskStockUse(t) ? "ตัดแล้ว" : (t.status === "failed" ? "ยกเลิกจอง" : "จอง");
+    const fromIssue = (t.costItems || []).some(i => i.stockId && i.stockMode === "issued");
+    const useLabel = fromIssue ? "จากใบเบิก" : onlyRecorded ? "ยังไม่ตัด" : hasTaskStockUse(t) ? "ตัดแล้ว" : (t.status === "failed" ? "ยกเลิกจอง" : "จอง");
     meta.push(`<span class="task-use">${useLabel} ${st ? esc(st.name) + " " : ""}${qtyTxt}${extra ? ` <span class="task-use-more">+${extra} รายการ</span>` : ""}</span>`);
   } else if (t.qty && !taskMaterialItems(t).length) {
     /* งานเก็บเกี่ยว (ข้อมูลเก่า): ปริมาณเป็น กก. */
@@ -8237,7 +8238,7 @@ function taskOriginalStockQty(stockId) {
     .reduce((sum, x) => sum + (x.stockMode === "package" ? (Number(x.mainWithdrawn) || 0) : x.stockMode === "open" ? (Number(x.openUsed) || 0) : (Number(x.qty) || 0)), 0));
 }
 function costStockMode(it) {
-  return ["package", "open", "record", "tracked", "content"].includes(it?.stockMode) ? it.stockMode : "package";
+  return ["package", "open", "record", "tracked", "content", "issued"].includes(it?.stockMode) ? it.stockMode : "package";
 }
 function costChargeQty(it) {
   const qty = Math.max(0, Number(it?.qty) || 0);
@@ -8318,10 +8319,11 @@ function costEditableAvail(stockId, rowIndex) {
   if (!st) return 0;
   const mode = costStockMode(taskCostItems[rowIndex]);
   if (mode === "record") return Infinity;
-  const actual = stockAvailableForMode(S, stockId, mode, taskEditingId);
-  const original = taskOriginalStockQty(stockId);
+  const actual = mode === 'issued' ? stockIssuedAvailable(S, stockId, taskEditingId, document.getElementById('t_date')?.value) : stockAvailableForMode(S, stockId, mode, taskEditingId);
+  const original = mode === "issued" ? 0 : taskOriginalStockQty(stockId);
   const usedByOtherRows = taskCostItems.reduce((sum, row, idx) => {
     if (idx === rowIndex || !row || row.stockId !== stockId) return sum;
+    if ((costStockMode(row) === "issued") !== (mode === "issued")) return sum;
     return sum + (costStockMode(row) === "package" ? Math.ceil(Number(row.qty) || 0) : (Number(row.qty) || 0));
   }, 0);
   return rndQty(Math.max(0, actual + original - usedByOtherRows));
@@ -8333,7 +8335,7 @@ function stockPickItemsHtml(i) {
   const q = (taskStockQueries[i] || "").trim().toLowerCase();
   /* เอาเฉพาะรายการที่มีของ (ยาหมดไม่โชว์ในตัวเลือกตัดสต็อก) */
   const list = S.stock.filter(x => {
-    const avail = stockAvailable(S, x.id, taskEditingId) + taskOriginalStockQty(x.id);
+    const avail = stockAvailable(S, x.id, taskEditingId) + taskOriginalStockQty(x.id) + stockIssuedAvailable(S, x.id, taskEditingId);
     if (avail <= 0 && it.stockId !== x.id && costStockMode(it) !== "record") return false;
     return !q || x.name.toLowerCase().includes(q) || (x.code || "").toLowerCase().includes(q) || x.unit.toLowerCase().includes(q) || (x.category || "").toLowerCase().includes(q);
   });
@@ -8341,10 +8343,10 @@ function stockPickItemsHtml(i) {
   return list.map(x => {
     const open = rndQty(x.openQty);
     const avail = costEditableAvail(x.id, i);
-    const out = stockAvailable(S, x.id, taskEditingId) + taskOriginalStockQty(x.id) <= 0;
+    const out = stockAvailable(S, x.id, taskEditingId) + taskOriginalStockQty(x.id) + stockIssuedAvailable(S, x.id, taskEditingId) <= 0;
     const sel = it.stockId === x.id;
     const original = taskOriginalStockQty(x.id);
-    const sub = original > 0
+    const sub = costStockMode(it) === "issued" ? `เบิกไว้พร้อมใช้ ${fmtNum(stockIssuedAvailable(S, x.id, taskEditingId))} ${esc(x.unit)}` : original > 0
       ? `แก้ได้ ${fmtNum(avail)} ${esc(x.unit)} (รวมของเดิม ${fmtNum(original)})`
       : `ยังไม่เปิด ${fmtNum(x.qty)} ${esc(x.unit)}${open > 0 ? ` · เปิดแล้ว ${esc(costOpenedAmount(x, open))}` : ""}`;
     return `<button type="button" class="stock-pick-item ${sel ? "selected" : ""} ${out ? "out" : ""}" onclick="App.costSet(${i}, 'stockId', '${x.id}')" ${sel ? `title="กดอีกครั้งเพื่อเอารายการนี้ออก"` : ""}>
@@ -8357,7 +8359,7 @@ function costAvailInfo(it, rowIndex) {
   const st = stockById(S, it.stockId);
   if (!st) return null;
   const avail = costEditableAvail(it.stockId, rowIndex);
-  const original = taskOriginalStockQty(it.stockId);
+  const original = costStockMode(it) === "issued" ? 0 : taskOriginalStockQty(it.stockId);
   const need = Number(it.qty) || 0;
   const mode = costStockMode(it);
   const unit = st.unit || it.unit || "";
@@ -8366,10 +8368,10 @@ function costAvailInfo(it, rowIndex) {
   const planned = document.getElementById('t_status')?.value === 'planned';
   let msg = original > 0
     ? `แก้ได้ไม่เกิน ${fmtNum(avail)} ${unit} (รวมของเดิมในกิจกรรมนี้ ${fmtNum(original)} ${unit})`
-    : mode === "package" ? `${planned ? 'จอง' : 'จะตัด'} ${fmtNum(neededStock)} ${unit} จากสต็อกหลัก${planned ? ' · ยังไม่ตัดของ' : ''}` : mode === "open" ? `ใช้ยอดที่เปิดแล้วได้ไม่เกิน ${costOpenedAmount(st, avail)}` : `ใช้ได้ไม่เกิน ${costOpenedAmount(st, avail)}`;
+    : mode === "issued" ? `ใช้จากใบเบิกที่ตัดสต็อกแล้ว · พร้อมใช้ ${fmtNum(avail)} ${unit} · กิจกรรมนี้ไม่ตัดซ้ำ` : mode === "package" ? `${planned ? 'จอง' : 'จะตัด'} ${fmtNum(neededStock)} ${unit} จากสต็อกหลัก${planned ? ' · ยังไม่ตัดของ' : ''}` : mode === "open" ? `ใช้ยอดที่เปิดแล้วได้ไม่เกิน ${costOpenedAmount(st, avail)}` : `ใช้ได้ไม่เกิน ${costOpenedAmount(st, avail)}`;
   let over = false;
   if (avail <= 0) {
-    msg = `"${st.name}" หมดแล้ว — ไม่มี ${unit} เหลือในสต็อก`;
+    msg = mode === "issued" ? `"${st.name}" ยังไม่มียอดเบิกคงเหลือ` : `"${st.name}" หมดแล้ว — ไม่มี ${unit} เหลือในสต็อก`;
     over = true;
   } else if (neededStock - avail > 1e-9) {
     msg = `จำนวนเกิน — ใช้ได้ไม่เกิน ${fmtNum(avail)} ${unit}`;
@@ -9113,6 +9115,7 @@ function costOpenedAmount(st, qty) {
 }
 function costStockActionHtml(i, it, st) {
   const mode = costStockMode(it), openQty = rndQty(st.openQty);
+  const issuedQty = stockIssuedAvailable(S, st.id, taskEditingId, document.getElementById('t_date')?.value);
   const originalOpen = taskEditingId ? (S.tasks.find(t => t.id === taskEditingId)?.stockLog || [])
     .filter(log => log.stockId === st.id && log.stockMode === "open").reduce((n, log) => n + (Number(log.openUsed) || 0), 0) : 0;
   const availableOpen = stockAvailableForMode(S, st.id, "open", taskEditingId) + originalOpen;
@@ -9121,6 +9124,7 @@ function costStockActionHtml(i, it, st) {
     : mode === "package" ? `เบิกเต็ม ${fmtNum(Math.ceil(Number(it.qty) || 0))} ${esc(st.unit)} เมื่อบันทึกทำแล้ว ไม่เก็บยอดที่เหลือ และไม่ใช้ยอดเปิดเดิม`
     : mode === "content" ? "ใช้ยอดเปิดที่มีอยู่ก่อน ถ้าไม่พอจึงเปิดขวด/ถุงใหม่ ส่วนที่เหลือเก็บเป็นยอดเปิดใช้ สต็อกหลักลดเป็นจำนวนเต็ม"
     : mode === "open" ? `ใช้ได้ ${esc(costOpenedAmount(st, availableOpen))} จากยอดเปิดเท่านั้น ไม่เปิดขวด/ถุงใหม่`
+    : mode === "issued" ? `ใช้จากใบเบิกที่ตัดสต็อกไปแล้ว · พร้อมใช้ ${fmtNum(issuedQty)} ${esc(st.unit)} · กิจกรรมคิดต้นทุนตามปริมาณที่ใช้จริง`
     : "เก็บรายการและต้นทุนไว้ก่อน โดยยังไม่จองหรือตัดสต็อก";
   return `<div class="stock-action">
     <span class="stock-action-label">วิธีตัดสต็อก</span>
@@ -9129,6 +9133,7 @@ function costStockActionHtml(i, it, st) {
       <button type="button" aria-pressed="${mode === "package"}" class="${mode === "package" ? "active" : ""}" onclick="App.costSet(${i}, 'stockMode', 'package')">เบิกเต็มขวด/ถุง</button>
       <button type="button" aria-pressed="${mode === "content"}" class="${mode === "content" ? "active" : ""}" onclick="App.costSet(${i}, 'stockMode', 'content')">ใช้บางส่วน · เก็บที่เหลือ</button>
       <button type="button" aria-pressed="${mode === "open"}" class="${mode === "open" ? "active" : ""}" onclick="App.costSet(${i}, 'stockMode', 'open')" ${availableOpen <= 0 ? 'disabled title="ยังไม่มียอดเปิดที่พร้อมใช้"' : ""}>ใช้เฉพาะของเปิด</button>
+      <button type="button" aria-pressed="${mode === "issued"}" class="${mode === "issued" ? "active" : ""}" onclick="App.costSet(${i}, 'stockMode', 'issued')" ${issuedQty <= 0 && mode !== "issued" ? 'disabled title="ยังไม่มีใบเบิกคงเหลือ"' : ""}>ใช้จากที่เบิกแล้ว</button>
       <button type="button" aria-pressed="${mode === "record"}" class="${mode === "record" ? "active" : ""}" onclick="App.costSet(${i}, 'stockMode', 'record')">ไม่ตัดสต็อก</button>
     </div>
     ${availableOpen <= 0 ? `<div class="hint">${openQty > 0 ? "ยอดเปิดถูกจองไว้แล้ว" : "ยังไม่มียอดเปิด"} · ใช้บางส่วนจากขวดใหม่ได้ในตัวเลือก “ใช้บางส่วน · เก็บที่เหลือ”</div>` : ""}
@@ -9606,9 +9611,9 @@ App.submitTask = function (e, editId, validateOnly) {
     const st = stockById(S, stockId);
     if (!st) continue;
     /* ปัดเป็น 4 ตำแหน่งกันเลขทศนิยมลอย — กรอก 40.02 พอดีกับของเหลือ จะได้ไม่โดนบล็อก */
-    const avail = rndQty(stockAvailableForMode(S, stockId, mode, taskEditingId) + taskOriginalStockQty(stockId));
+    const avail = rndQty((mode === "issued" ? stockIssuedAvailable(S, stockId, taskEditingId, document.getElementById('t_date')?.value) : stockAvailableForMode(S, stockId, mode, taskEditingId)) + (mode === "issued" ? 0 : taskOriginalStockQty(stockId)));
     if (rndQty(stockNeeds[key]) - avail > 1e-9) {
-      toast(`"${st.name}" ${mode === "open" ? "ใช้ยอดเปิดได้" : "ตัดจากสต็อกหลักได้"}ไม่เกิน ${fmtNum(avail)} ${st.unit} — กรอกจำนวนใหม่`);
+      toast(`"${st.name}" ${mode === "issued" ? "ใช้จากที่เบิกแล้วได้" : mode === "open" ? "ใช้ยอดเปิดได้" : "ตัดจากสต็อกหลักได้"}ไม่เกิน ${fmtNum(avail)} ${st.unit} — กรอกจำนวนใหม่`);
       return false;
     }
   }
@@ -9816,8 +9821,17 @@ App.submitTask = function (e, editId, validateOnly) {
       commit();
     };
     if (oldUsed) {
-      const changed = JSON.stringify((existing.costItems || []).map(i => [i.stockId, i.qty]))
-        !== JSON.stringify(data.costItems.map(i => [i.stockId, i.qty]));
+      const changed = JSON.stringify((existing.costItems || []).map(i => [i.stockId, i.qty, i.stockMode]))
+        !== JSON.stringify(data.costItems.map(i => [i.stockId, i.qty, i.stockMode]));
+      const changedToIssued = (existing.costItems || []).some((item, i) => item.stockId && item.stockMode !== 'issued' &&
+        data.costItems[i]?.stockId === item.stockId && data.costItems[i]?.stockMode === 'issued');
+      if (changedToIssued) {
+        confirmChoice('เปลี่ยนมาใช้จากใบเบิก?',
+          'ระบบจะคืนยอดที่กิจกรรมนี้เคยตัดจากสต็อกหลัก แล้วใช้ยอดในใบเบิกแทน เพื่อไม่ให้ตัดขวดซ้ำ',
+          [{label:'ยืนยันและปรับยอด',cls:'btn-primary',value:'replace'},{label:'ยกเลิก',cls:'btn-ghost',value:'cancel'}],
+          value => { if (value === 'replace') saveEdit('replace'); });
+        return false;
+      }
       if (oldUsed && !newUsed) {
         // เคยใช้สต็อกแต่ตอนแก้ไขเอาออก → ถามว่าจะคืนไหม
         confirmChoice("ได้ใช้ของจากสต็อกแล้วหรือยัง?",

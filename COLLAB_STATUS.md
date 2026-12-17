@@ -1,5 +1,13 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — MEDICINE-WITHDRAWALS-20261217
+
+- Owner: Codex for the requested medicine bottle withdrawals; SUCHA retains shared integration review.
+- Branch: `codex/medicine-withdrawals-20261217`. Source: `324a6ac` (stock-count feature branch); `origin/develop` is an ancestor. Depends on stock-count integration.
+- Scope / lock: Explicit medicine issue ledger, whole-package stock cut at issue, issued-balance consumption in activities without a second stock cut, history, Lark import protection and UI. Files: `js/data.js`, `js/app.js`, `js/stock.js`, `js/stock-issue.js`, `js/stock-withdrawals.js`, `js/lark.js`, `js/workspace-flows.js`, `js/project-work-entry.js`, `css/stock-withdrawals.css`, `index.html`, `sw.js`, `scripts/serve-projects.mjs`, tests and scoped QA. Shared hotspots are locked to this task for the feature branch only.
+- Status: COMPLETE_LOCAL. `npm run check` passed 881 tests and relay validation 9/9; Pages artifact verified. Synthetic desktop/mobile preview and stock arithmetic readback passed; no production data changed. See `qa/medicine-withdrawals-20261217/README.md` for verification and limits.
+- Deployment: NOT_DEPLOYED. This request did not authorize a production release.
+
 ## Task lock — STOCK-COUNT-20261217
 
 - Owner: Codex for the requested medicine stocktaking; SUCHA retains shared integration review.

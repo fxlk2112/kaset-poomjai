@@ -569,6 +569,7 @@ function ensureDefaults(s) {
   s.notifDismissed = s.notifDismissed || {};
   /* ประวัติการขายสินค้า (ใบเสร็จรับเงิน) */
   s.sales = s.sales || [];
+  s.stockWithdrawals = Array.isArray(s.stockWithdrawals) ? s.stockWithdrawals : [];
   s.saleSequence = lastSaleNumber(s);
   s.projects = Array.isArray(s.projects) ? s.projects : [];
   /* แปลงทดลอง / งานวิจัยภาคสนาม */
@@ -1100,7 +1101,7 @@ function plotChemUse(s, year) {
 /* New activities choose their stock action explicitly.  Older records retain the
    former tracked behaviour so their reservation and history never change. */
 function taskStockMode(ci) {
-  return ["package", "open", "record", "content"].includes(ci?.stockMode) ? ci.stockMode : "tracked";
+  return ["package", "open", "record", "content", "issued"].includes(ci?.stockMode) ? ci.stockMode : "tracked";
 }
 function taskStockPhysicalQty(ci) {
   const qty = Math.max(0, Number(ci?.qty) || 0);
@@ -1140,7 +1141,46 @@ function taskMaterialCost(ci, stock) {
 }
 function taskStockItems(t) {
   return (t.costItems?.length ? t.costItems : (t.stockId ? [{ stockId: t.stockId, qty: t.qty }] : []))
-    .filter(ci => ci.stockId && Number(ci.qty) > 0 && taskStockMode(ci) !== "record");
+    .filter(ci => ci.stockId && Number(ci.qty) > 0 && !["record", "issued"].includes(taskStockMode(ci)));
+}
+/* Sealed packages leave the store when issued. Activities draw down this separate
+   balance; their farm cost is recorded when used, without another stock cut. */
+function stockIssuedAvailable(s, id, exceptTaskId, asOfDate) {
+  const issued = (s.stockWithdrawals || []).filter(row => row.stockId === id && (!asOfDate || row.date <= asOfDate))
+    .reduce((n, row) => n + (Number(row.qty) || 0), 0);
+  const assigned = (s.tasks || []).filter(t => t.id !== exceptTaskId && (t.status === "planned" || taskHasActuals(t)))
+    .flatMap(t => t.costItems || []).filter(ci => ci.stockId === id && taskStockMode(ci) === "issued")
+    .reduce((n, ci) => n + Math.max(0, Number(ci.qty) || 0), 0);
+  return rndQty(Math.max(0, issued - assigned));
+}
+function issueStockPackages(s, input) {
+  const item = stockById(s, input.stockId);
+  const qty = Number(input.qty);
+  if (!item) throw Error("ไม่พบสินค้าที่เลือก");
+  if (!/ยา|สาร|อาหารเสริม|ฮอร์โมน/.test(String(item.category || ""))) throw Error("รายการนี้ไม่ใช่ยา/สารในคลัง");
+  if (!Number.isSafeInteger(qty) || qty <= 0) throw Error("จำนวนที่เบิกต้องเป็นขวด/หน่วยเต็มมากกว่า 0");
+  const issueDate = new Date(String(input.date || '') + 'T12:00:00');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date || "") || Number.isNaN(issueDate.getTime()) || issueDate.toISOString().slice(0, 10) !== input.date || input.date > todayISO()) throw Error("ตรวจวันที่เบิกให้ถูกต้อง");
+  if (!String(input.recipient || "").trim()) throw Error("ระบุผู้เบิก");
+  if (input.plotId && !(s.plots || []).some(plot => plot.id === input.plotId)) throw Error("ไม่พบแปลงที่เลือก");
+  const available = stockSealedAvailable(s, item.id);
+  if (qty > available) throw Error(`${item.name} เบิกได้ไม่เกิน ${available} ${item.unit || "หน่วย"} หลังหักยอดจอง`);
+  const row = {id: uid(), stockId: item.id, name: item.name, code: item.code || "", unit: item.unit || "หน่วย",
+    size: item.size || "", qty, date: input.date, recipient: String(input.recipient).trim().slice(0, 120),
+    plotId: input.plotId || "", note: String(input.note || "").trim().slice(0, 500),
+    unitCost: Number(item.avgCost) || 0, createdAt: Date.now()};
+  item.qty = rndQty(Number(item.qty) - qty);
+  if (!Array.isArray(s.stockWithdrawals)) s.stockWithdrawals = [];
+  s.stockWithdrawals.push(row);
+  return row;
+}
+function protectIssuedStockImport(s, products, plan) {
+  const protectedIds = new Set((s.stockWithdrawals || []).map(row => String(row.stockId)));
+  const protectedOrders = new Set((plan.rows || []).filter(row => row.old && protectedIds.has(String(row.old.id))).map(row => row.order));
+  return products.map((product, order) => {
+    if (!protectedOrders.has(order)) return product;
+    const copy = {...product}; delete copy.qty; return copy;
+  });
 }
 function hasTaskStockUse(t) {
   if (!t) return false;
@@ -1181,11 +1221,21 @@ function stockReserved(s, id, exceptTaskId) {
 function stockAvailable(s, id, exceptTaskId) { return stockCapacity(s, id, exceptTaskId).total; }
 function stockSealedAvailable(s, id, exceptTaskId) { return stockCapacity(s, id, exceptTaskId).sealed; }
 function stockAvailableForMode(s, id, mode, exceptTaskId) {
+  if (mode === "issued") return stockIssuedAvailable(s, id, exceptTaskId);
   const cap = stockCapacity(s, id, exceptTaskId);
   return mode === "package" ? cap.sealed : mode === "open" ? cap.open : cap.total;
 }
 function validateTaskStock(s, t) {
   const needs = new Map();
+  const issuedNeeds = new Map();
+  (t.costItems || []).filter(ci => ci.stockId && Number(ci.qty) > 0 && taskStockMode(ci) === "issued")
+    .forEach(ci => issuedNeeds.set(ci.stockId, rndQty((issuedNeeds.get(ci.stockId) || 0) + Number(ci.qty))));
+  issuedNeeds.forEach((qty, id) => {
+    const item = stockById(s, id);
+    if (!item) throw Error("ไม่พบสินค้าที่เบิกไว้ กรุณาตรวจรายการยา");
+    const available = stockIssuedAvailable(s, id, t.id, taskRecordDate(t));
+    if (qty > available + 1e-9) throw Error(`${item.name} ยอดที่เบิกไว้พร้อมใช้ ${available} ${item.unit || "หน่วย"}`);
+  });
   taskStockItems(t).forEach(ci => {
     if (!needs.has(ci.stockId)) needs.set(ci.stockId, { package: 0, open: 0, tracked: 0, content: 0 });
     const byMode = needs.get(ci.stockId), mode = taskStockMode(ci);
@@ -1204,7 +1254,7 @@ function validateTaskStock(s, t) {
 function prepareTaskStock(s, t) {
   if (hasTaskStockUse(t)) return;
   if (t.status !== "failed" || taskHasActuals(t)) validateTaskStock(s, t);
-  t.stockState = taskStockItems(t).length ? "reserved" : (t.costItems?.some(ci => ci.stockId && Number(ci.qty) > 0 && taskStockMode(ci) === "record") ? "untracked" : "reserved");
+  t.stockState = taskStockItems(t).length ? "reserved" : (t.costItems?.some(ci => ci.stockId && Number(ci.qty) > 0 && ["record", "issued"].includes(taskStockMode(ci))) ? "untracked" : "reserved");
   t.stockLog = [];
   if (t.costItems?.length) {
     t.costItems.forEach(ci => {
@@ -1409,7 +1459,7 @@ function applyStockUse(s, t) {
     let total = 0;
     t.stockLog = [];
     t.costItems.forEach(ci => {
-      if (ci.stockId && ci.qty > 0 && taskStockMode(ci) !== "record") {
+      if (ci.stockId && ci.qty > 0 && !["record", "issued"].includes(taskStockMode(ci))) {
         const item = stockById(s, ci.stockId);
         if (item) {
           const mode = taskStockMode(ci);
@@ -1472,7 +1522,7 @@ function applyStockUse(s, t) {
   } else {
     t.stockLog = [];
   }
-  t.stockState = t.stockLog.length ? "consumed" : (t.costItems?.some(ci => taskStockMode(ci) === "record") ? "untracked" : "reserved");
+  t.stockState = t.stockLog.length ? "consumed" : (t.costItems?.some(ci => ["record", "issued"].includes(taskStockMode(ci))) ? "untracked" : "reserved");
 }
 function toggleTaskDone(s, taskId) {
   const t = s.tasks.find(x => x.id === taskId);
