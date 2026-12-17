@@ -220,6 +220,7 @@ function stockFilterStatusHtml() {
     </div>`;
 }
 function renderStock() {
+  if (typeof StockCount !== 'undefined' && StockCount.active) return StockCount.render();
   if (typeof Auth !== "undefined" && Auth.session && !App._stockSharesLoaded && !App._stockSharesLoading) {
     setTimeout(() => App.stockShareRefresh(true), 0);
   }
@@ -245,6 +246,7 @@ function renderStock() {
         ` : `
           <button class="btn btn-sm btn-primary" onclick="App.modalStock()">${ic("plus")} เพิ่มสินค้า</button>
           <button class="btn btn-sm btn-outline" onclick="App.modalSale()">${ic("dollar")} ขายสินค้า</button>
+          <button class="btn btn-sm btn-outline stock-count-trigger" onclick="StockCount.open()">${ic("check")} นับสต็อก</button>
           <button class="btn btn-sm btn-outline stock-issue-trigger" onclick="App.stockIssueOpen()">${ic("calendar")} ใบเบิกย้อนหลัง</button>
           <button class="btn btn-sm btn-ghost stock-toolbar-secondary stock-desktop-extra" onclick="App.stockDensityToggle()">${ic("menu")} ${stockDensity === "compact" ? "ละเอียด" : "ย่อ"}</button>
           <button class="btn btn-sm btn-ghost stock-filter-mobile-btn stock-desktop-extra" onclick="App.stockFilterOpen()">${ic("search")} กรอง${filterCount ? ` (${filterCount})` : ""}</button>
@@ -305,6 +307,10 @@ App.stockQuickOptionsOpen = function () {
     <h3>${ic("menu")} ตัวเลือกสต็อก</h3>
     <div class="modal-sub">คำสั่งรองสำหรับรายการสต็อก</div>
     <div class="action-list">
+      <button class="action-item" onclick="StockCount.open()">
+        <span class="action-ico">${ic("check")}</span>
+        <span><b>ตรวจนับสต็อกยา</b><small>เทียบยอดจริงกับยอดในระบบ</small></span>
+      </button>
       <button class="action-item" onclick="App.stockFilterOpen()">
         <span class="action-ico">${ic("search")}</span>
         <span><b>กรองรายการ${filterCount ? ` (${filterCount})` : ""}</b><small>สถานะ หมวด และรูปสินค้า</small></span>
@@ -364,6 +370,14 @@ App.stockToolsOpen = function () {
     <h3>${ic("box")} จัดการสต็อก</h3>
     <div class="modal-sub">คำสั่งเสริมสำหรับนำเข้า ซิงก์ แชร์ และดูประวัติ แยกไว้ตรงนี้เพื่อให้หน้าสต็อกหลักอ่านง่ายขึ้น</div>
     <div class="action-list">
+      <button class="action-item" onclick="StockCount.open()">
+        <span class="action-ico">${ic("check")}</span>
+        <span><b>ตรวจนับสต็อก</b><small>นับของจริงและตรวจผลต่างก่อนปรับยอด</small></span>
+      </button>
+      <button class="action-item" onclick="App.closeModal();StockCount.history()">
+        <span class="action-ico">${ic("calendar")}</span>
+        <span><b>ประวัติตรวจนับ</b><small>ดูยอดที่นับและรายการที่ปรับแล้ว</small></span>
+      </button>
       <button class="action-item" onclick="App.stockIssueOpen()">
         <span class="action-ico">${ic("calendar")}</span>
         <span><b>ใบเบิกย้อนหลัง</b><small>สรุปการเบิกและใช้จากกิจกรรมที่ตัดสต็อกแล้ว</small></span>
@@ -605,6 +619,7 @@ App.stockDetail = function (id) {
       <div class="sd-row"><span class="k">มูลค่ารวม</span><span class="bold">${fmtMoney((x.qty + open) * x.avgCost)} บาท</span></div>
     </div>
     ${x.adjustments?.length ? `<details><summary>ประวัติปรับยอด (${x.adjustments.length})</summary>${x.adjustments.slice().reverse().map(a=>`<p>${esc(dateLabel(a.date))} · ${fmtNum(a.qty)} ${esc(x.unit)} · ${esc(a.reason)}</p>`).join('')}</details>`:''}
+    ${!readonly && (S.stockCounts || []).some(record => record.items?.some(row => String(row.id) === String(x.id))) ? `<button class="btn btn-sm btn-ghost" onclick="App.closeModal();StockCount.history()">${ic("calendar")} ดูประวัติตรวจนับ</button>` : ''}
     ${readonly ? "" : `<div class="sd-danger-zone">
       <div>
         <b>โซนอันตราย</b>
@@ -616,6 +631,7 @@ App.stockDetail = function (id) {
       ${readonly ? `<button class="btn btn-ghost" onclick="App.closeModal()">ปิด</button>` : `
         <button class="btn btn-primary" onclick="App.modalReceive('${x.id}')">${ic("down")} รับของเข้า</button>
         <button class="btn btn-outline" onclick="App.modalDeduct('${x.id}')">${ic("minus")} ปรับลดสต็อก</button>
+        <button class="btn btn-outline" onclick="StockCount.open('${x.id}')">${ic("check")} นับรายการนี้</button>
         <button class="btn btn-ghost" onclick="App.modalStock('${x.id}')">${ic("pencil")} แก้ไข</button>
       `}
     </div>`);
