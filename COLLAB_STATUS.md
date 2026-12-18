@@ -4,7 +4,8 @@
 
 - Owner: Codex; branch: `codex/stock-count-category-filter`, based on released stock-count feature branch `df35c17`. SUCHA retains shared integration review.
 - Scope / lock: Filter the stock-count list by the category stored on each product, including a no-category choice and scoped category counts. Preserve all draft entries when changing filters and reveal hidden validation errors. Files: `js/stock-count.js`, `css/stock-count.css`, `tests/stock-count-ui.test.cjs`, scoped QA, and the stock-count asset versions in `index.html` plus cache version in `sw.js`.
-- Status: READY_FOR_RELEASE. `npm run check` passed 887/887 tests and relay validation 9/9; category filter tests and scoped QA are in `qa/stock-count-category-filter/README.md`. Production release requested by the user after validation.
+- Status: RELEASED. `npm run check` passed 887/887 tests and relay validation 9/9; category filter tests and scoped QA are in `qa/stock-count-category-filter/README.md`.
+- Deployment: DEPLOYED on 2026-12-18 under the user's explicit request. Cloudflare Pages production `https://farmultimate-solutions.pages.dev/`, immutable `https://9e3a9a0f.farmultimate-solutions.pages.dev/`, code commit `ea23ae9167daf352d2203a012df120b39bfb7a21`. `index.html`, `sw.js`, `js/stock-count.js` and `css/stock-count.css` matched the validated artifact byte-for-byte at both URLs with correct MIME. Same-origin API, document capability and SAFE_OFF passed. QA-account browser readback on production showed the category filter and three fertilizer rows; 390px viewport had no horizontal overflow. No count was submitted. Git `master` and `develop` were unchanged; integration review remains pending.
 
 ## Task lock — STOCK-COUNT-CLARITY-20261218
 
