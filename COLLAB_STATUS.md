@@ -1,5 +1,11 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — STOCK-COUNT-CATEGORY-FILTER
+
+- Owner: Codex; branch: `codex/stock-count-category-filter`, based on released stock-count feature branch `df35c17`. SUCHA retains shared integration review.
+- Scope / lock: Filter the stock-count list by the category stored on each product, including a no-category choice and scoped category counts. Preserve all draft entries when changing filters and reveal hidden validation errors. Files: `js/stock-count.js`, `css/stock-count.css`, `tests/stock-count-ui.test.cjs`, scoped QA, and the stock-count asset versions in `index.html` plus cache version in `sw.js`.
+- Status: READY_FOR_RELEASE. `npm run check` passed 887/887 tests and relay validation 9/9; category filter tests and scoped QA are in `qa/stock-count-category-filter/README.md`. Production release requested by the user after validation.
+
 ## Task lock — STOCK-COUNT-CLARITY-20261218
 
 - Owner: Codex for the requested stock count validation fix; SUCHA retains shared integration review.

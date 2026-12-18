@@ -108,3 +108,49 @@ test('a single-field item can be excluded from this round without treating blank
   assert.equal(count.review.rows.length, 1);
   assert.equal(count.review.rows[0].id, 'a');
 });
+
+test('stocktaking filters by existing product category without losing a different category count', () => {
+  const {context, count} = harness();
+  context.S.stock.push(
+    {id:'b',name:'ยากันโรค',category:'ยากำจัดโรคพืช',unit:'ขวด',size:'1 ลิตร',qty:4,openQty:0},
+    {id:'c',name:'สารปรับน้ำ',category:'สารปรับสภาพน้ำ',unit:'ขวด',size:'1 ลิตร',qty:2,openQty:0},
+    {id:'d',name:'ปุ๋ยสูตรหนึ่ง',category:'ปุ๋ยเคมี',unit:'ถุง',size:'1 กก',qty:8,openQty:0},
+    {id:'e',name:'ไม่มีหมวด',category:'',unit:'ขวด',size:'1 ลิตร',qty:1,openQty:0}
+  );
+  count.open();
+  assert.match(count.render(), /ประเภทสาร \/ หมวด/);
+  assert.match(count.categoryOptionsHtml(), /ยากำจัดโรคพืช \(1\)/);
+  assert.match(count.categoryOptionsHtml(), /ยากำจัดวัชพืช \(1\)/);
+  assert.doesNotMatch(count.categoryOptionsHtml(), /ปุ๋ยเคมี/);
+  count.setCategory('ยากำจัดโรคพืช');
+  assert.match(count.rowsHtml(), /ยากันโรค/);
+  assert.doesNotMatch(count.rowsHtml(), /ยาทดสอบ/);
+  count.set('b', 'sealed', '3');
+  count.setCategory('ยากำจัดวัชพืช');
+  count.set('a', 'sealed', '2');
+  assert.match(count.rowsHtml(), /value="2"/);
+  count.setScope('counted');
+  count.setCategory('ยากำจัดโรคพืช');
+  assert.match(count.rowsHtml(), /value="3"/);
+  count.check();
+  assert.equal(count.view, 'review');
+  assert.deepEqual(Array.from(count.review.rows, row => row.id).sort(), ['a', 'b']);
+  count.edit();
+  count.setScope('all');
+  count.setCategory('__none__');
+  assert.match(count.rowsHtml(), /ไม่มีหมวด/);
+  assert.doesNotMatch(count.rowsHtml(), /ยากันโรค/);
+});
+
+test('validation reveals a hidden category item that needs correction', () => {
+  const {context, count} = harness();
+  context.S.stock.push({id:'b',name:'ยากันโรค',category:'ยากำจัดโรคพืช',unit:'ขวด',size:'1 ลิตร',qty:4,openQty:0});
+  count.open();
+  count.set('b', 'sealed', '-1');
+  count.setCategory('ยากำจัดวัชพืช');
+  count.check();
+  assert.equal(count.view, 'form');
+  assert.equal(count.scope, 'all');
+  assert.equal(count.category, '');
+  assert.match(count.rowsHtml(), /ยากันโรค/);
+});

@@ -2,10 +2,11 @@
 .sc-top { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:0 0 14px; }
 .sc-top h2 { margin:0; flex:1; font-size:1.35rem; min-width:170px; }
 .sc-page>.muted { margin:0 0 18px; line-height:1.6; }
-.sc-controls { display:grid; grid-template-columns:minmax(180px,230px) minmax(0,1fr); gap:12px; margin:18px 0; }
-.sc-controls label { display:flex; align-items:center; gap:8px; color:var(--muted); }
+.sc-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:18px 0; }
+.sc-controls label { display:flex; flex-direction:column; align-items:stretch; gap:4px; min-width:0; color:var(--muted); }
+.sc-controls label select { flex:1; min-width:0; }
 .sc-controls select,.sc-controls input,.sc-note textarea { width:100%; min-height:46px; padding:9px 12px; border:1px solid var(--input-border,var(--line)); border-radius:10px; background:var(--input-bg,var(--card)); color:var(--text); font:inherit; }
-.sc-search { display:flex; align-items:center; gap:6px; }
+.sc-search { display:flex; align-items:center; grid-column:1 / -1; gap:6px; }
 .sc-search input { flex:1; min-width:0; }
 .sc-search button { min-height:44px; border:0; color:var(--green); background:transparent; cursor:pointer; }
 .sc-search button[hidden] { display:none; }
