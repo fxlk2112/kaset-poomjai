@@ -4,8 +4,8 @@
 
 - Owner: Codex for the requested stock count validation fix; SUCHA retains shared integration review.
 - Branch: `codex/stock-count-clarity-20261218`. Source: released medicine-withdrawals runtime `5714495`; `origin/develop` is an ancestor. Depends on PR #31.
-- Scope / lock: Explain partial counts at the product row, name the missing field, offer an explicit zero action, and reveal the invalid row on mobile. Files: `js/stock-count-core.js`, `js/stock-count.js`, `css/stock-count.css`, stock-count tests, `index.html`, `sw.js`, and scoped QA. Shared hotspots: only the stock-count asset versions in `index.html` and shell cache version in `sw.js`.
-- Status: COMPLETE_LOCAL. Validation and browser evidence in `qa/stock-count-clarity-20261218/README.md`.
+- Scope / lock: Explain partial counts at the product row, name the missing field, offer an explicit zero action, and reveal the invalid row on mobile. Follow-up: make counting a subset over multiple days explicit, show ready/incomplete totals, filter entered items, and clear an item from the current round with confirmation. Files: `js/stock-count-core.js`, `js/stock-count.js`, `css/stock-count.css`, stock-count tests, `index.html`, `sw.js`, and scoped QA. Shared hotspots: only the stock-count asset versions in `index.html` and shell cache version in `sw.js`.
+- Status: COMPLETE_LOCAL with follow-up batch-count UX. Validation and browser evidence in `qa/stock-count-clarity-20261218/README.md`.
 - Deployment: NOT_DEPLOYED. This request asked for diagnosis and a fix, without authorizing a production release.
 
 ## Task lock — MEDICINE-WITHDRAWALS-20261217

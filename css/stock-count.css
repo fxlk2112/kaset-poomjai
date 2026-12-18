@@ -23,6 +23,8 @@
 .sc-fields input[aria-invalid="true"] { border-color:var(--red,#bd5b58); }
 .sc-count-hint { grid-column:1 / -1; display:flex; align-items:center; justify-content:flex-end; gap:12px; color:var(--muted); font-size:.9rem; }
 .sc-count-hint[hidden] { display:none; }
+.sc-count-hint [hidden] { display:none; }
+.sc-count-hint span { margin-right:auto; }
 .sc-count-hint button { min-height:44px; flex:0 0 auto; }
 .sc-inline-error { grid-column:1 / -1; margin:0; }
 .sc-stale { border-color:var(--red,#bd5b58); }
@@ -57,7 +59,7 @@
   .sc-row { grid-template-columns:1fr; gap:12px; padding:14px; }
   .sc-fields { gap:8px; }
   .sc-fields input { font-size:16px; }
-  .sc-count-hint { justify-content:space-between; }
+  .sc-count-hint { justify-content:flex-start; flex-wrap:wrap; }
   .sc-footer { bottom:calc(75px + env(safe-area-inset-bottom)); }
   .sc-actions .btn { flex:1; min-width:0; }
   .sc-review-row>div { grid-template-columns:68px minmax(0,1fr) auto; font-size:.86rem; }

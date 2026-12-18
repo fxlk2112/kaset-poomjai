@@ -61,3 +61,50 @@ test('partial stock count explains the missing field and accepts explicit zero',
   assert.equal(count.view, 'review');
   assert.equal(count.review.rows.length, 1);
 });
+
+test('counting a subset now leaves untouched stock for a fresh round tomorrow', () => {
+  const {context, count, saves} = harness();
+  context.S.stock.push({id:'b',name:'ยารอบหน้า',category:'ยากำจัดวัชพืช',size:'1 ลิตร',unit:'ขวด',qty:8,openQty:0});
+  count.open();
+  count.set('a','sealed','2'); count.set('a','opened','250');
+  assert.equal(count.progressText(), 'พร้อมตรวจ 1 รายการ');
+  count.setScope('counted');
+  assert.match(count.rowsHtml(), /ยาทดสอบ/);
+  assert.doesNotMatch(count.rowsHtml(), /ยารอบหน้า/);
+  count.check();
+  assert.match(count.render(), /สินค้าอื่นไม่เปลี่ยนยอด/);
+  context.document.getElementById = id => id === 'stockCountConfirm' ? {checked:true} : null;
+  count.setNote('นับชั้นแรก'); count.save('apply');
+  assert.equal(saves.length, 1);
+  assert.equal(context.S.stock[0].qty, 2);
+  assert.equal(context.S.stock[1].qty, 8);
+  assert.equal(context.S.stockCounts[0].items.length, 1);
+  context.todayISO = () => '2026-12-18';
+  count.open();
+  assert.equal(count.progressText(), 'พร้อมตรวจ 0 รายการ');
+  count.set('b','sealed','7'); count.set('b','opened','0');
+  count.check(); count.setNote('นับวันถัดมา'); count.save('record');
+  assert.equal(context.S.stockCounts.length, 2);
+  assert.equal(context.S.stockCounts[1].items[0].id, 'b');
+  assert.equal(context.S.stockCounts[1].date, '2026-12-18');
+  assert.equal(context.S.stock[0].qty, 2);
+  assert.equal(context.S.stock[1].qty, 8);
+});
+
+test('a partial item can be excluded from this round without treating blank as zero', () => {
+  const {context, count} = harness();
+  context.S.stock.push({id:'b',name:'ยารอบหน้า',category:'ยากำจัดวัชพืช',size:'1 ลิตร',unit:'ขวด',qty:8,openQty:0});
+  count.open();
+  count.set('a','sealed','2'); count.set('a','opened','250');
+  count.set('b','sealed','0');
+  assert.equal(count.progressText(), 'พร้อมตรวจ 1 รายการ · กรอกค้าง 1 รายการ');
+  count.check();
+  assert.equal(count.view,'form');
+  count.removeFromRound({closest:()=>({querySelector:()=>({dataset:{id:'b'}})})});
+  assert.equal(count.progressText(), 'พร้อมตรวจ 1 รายการ');
+  assert.equal(count.draft.entries.b, undefined);
+  count.check();
+  assert.equal(count.view,'review');
+  assert.equal(count.review.rows.length, 1);
+  assert.equal(count.review.rows[0].id, 'a');
+});
