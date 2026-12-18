@@ -5,8 +5,8 @@
 - Owner: Codex for the requested stock count validation fix; SUCHA retains shared integration review.
 - Branch: `codex/stock-count-clarity-20261218`. Source: released medicine-withdrawals runtime `5714495`; `origin/develop` is an ancestor. Depends on PR #31.
 - Scope / lock: Count a subset of products across separate rounds; independently count sealed and opened stock, with blank fields retaining their existing balances and explicit zero meaning counted as none. Show which fields were counted in review/history, and keep filtering and removal from the current draft. Files: `js/stock-count-core.js`, `js/stock-count.js`, `css/stock-count.css`, stock-count tests, `index.html`, `sw.js`, and scoped QA. Shared hotspots: only the stock-count asset versions in `index.html` and shell cache version in `sw.js`.
-- Status: COMPLETE_LOCAL with optional opened quantity and batch-count UX. Validation and browser evidence in `qa/stock-count-clarity-20261218/README.md`.
-- Deployment: NOT_DEPLOYED. This request asked for diagnosis and a fix, without authorizing a production release.
+- Status: RELEASED with optional opened quantity and batch-count UX. Validation and browser evidence in `qa/stock-count-clarity-20261218/README.md`.
+- Deployment: DEPLOYED on 2026-12-18 under the user's explicit deploy request. Cloudflare Pages production URL `https://farmultimate-solutions.pages.dev/`, immutable URL `https://d154bd09.farmultimate-solutions.pages.dev/`, from code commit `0b9b255842e22538675c639b7a78b79106d3685a`. `index.html`, `sw.js`, both stock-count JS assets, and stock-count CSS matched the validated artifact byte-for-byte at both URLs with correct MIME types. Same-origin API, document capability, and SAFE_OFF passed after release. Git `master` and `develop` were unchanged; integration review remains pending.
 
 ## Task lock — MEDICINE-WITHDRAWALS-20261217
 
