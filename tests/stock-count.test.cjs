@@ -49,6 +49,24 @@ test('blank skips, zero counts, and incomplete or invalid quantities are rejecte
   }
   assert.equal(c.plan(state, {snapshot: snap, entries: {drug: {sealed: '2', opened: '0.001'}}}).errors.length, 1);
 });
+
+test('partial count names the missing field while untouched products stay out of review', () => {
+  const state = fixture(), c = core();
+  state.stock.push({id: 'other', name: 'ยาอีกชนิด', qty: 2, openQty: 0, size: '1 ลิตร', unit: 'ขวด'});
+  const snapshot = c.snapshot(state);
+  const entries = {drug: {sealed: '11', opened: ''}, other: {sealed: '', opened: ''}};
+  const partial = c.plan(state, {snapshot, entries});
+  assert.equal(partial.errors.length, 1);
+  assert.equal(partial.errors[0].id, 'drug');
+  assert.equal(partial.errors[0].field, 'opened');
+  assert.match(partial.errors[0].text, /ยาทดสอบ.*เปิดใช้แล้ว.*0/);
+  entries.drug.opened = '0';
+  const complete = c.plan(state, {snapshot, entries});
+  assert.equal(complete.errors.length, 0);
+  assert.equal(complete.rows.length, 1);
+  assert.equal(complete.rows[0].id, 'drug');
+  assert.equal(complete.rows[0].counted.opened, 0);
+});
 test('stale balances and reserved stock prevent applying a physical shortage', () => {
   const state = fixture(), c = core({drug: {package: 2, open: 0, tracked: 0, content: 0}});
   const draft = {snapshot: c.snapshot(state), entries: {drug: {sealed: '1', opened: '250'}}};

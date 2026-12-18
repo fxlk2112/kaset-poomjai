@@ -1,0 +1,9 @@
+# Stock count partial-entry fix · 2026-12-18
+
+- Owner: Codex. Branch: `codex/stock-count-clarity-20261218`. Source: `5714495` (released medicine withdrawals); integration review: SUCHA. Depends on PR #31 to `develop`.
+- Report: user screenshot showed 11 sealed units entered for one product with its opened-content field blank. The previous validation showed a generic error at the page top. Blank means not counted; explicit 0 means counted with none present, so the arithmetic rule remains intact.
+- Change: product and missing field appear in the error; partial rows show a one-click `ไม่มี ใส่ 0` button. Validation highlights the row and focuses it after the shared rerender restores scroll, so the error remains visible above the mobile sticky footer. Untouched rows remain excluded.
+- Automated validation: `npm run check` passed 883 tests and relay validation 9/9 after the final copy and scroll-order adjustment. Focused stock-count tests passed 9/9. `git diff --check` passed. `node scripts/build-pages.mjs --out C:\Users\USER\AppData\Local\Temp\farmult-stock-count-clarity-20261218` validated the Pages artifact.
+- Browser readback: isolated `127.0.0.1:4213` preview using synthetic demo stock, no production account. At desktop width 1270, entered 11 sealed and left opened blank, saw the inline hint and explicit zero button; clicking zero moved to a one-item review, without including the second untouched product. At mobile viewport 390×844 in dark mode, the first attempt exposed a shared rerender scroll reset. After the final adjustment, the invalid row appeared at y≈172 with the hint and button visible above the sticky footer. Returned the browser to its normal viewport.
+- Data impact: no count was saved or applied in the browser. The preview draft was session-local. Inventory balances, activity costs, and Lark data were not changed.
+- Deployment: NOT_DEPLOYED. Release requires the repository's production approval and integration checks.

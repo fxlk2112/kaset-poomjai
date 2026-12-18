@@ -27,12 +27,35 @@ const StockCount = {
       this.review = null; this.message = ''; this.persist(); rerender();
     });
   },
-  set(id, field, value) {
+  set(id, field, value, input) {
     if (!this.draft || !['sealed', 'opened'].includes(field)) return;
     const row = this.draft.entries[id] || (this.draft.entries[id] = {sealed: '', opened: ''});
     row[field] = value; this.review = null; this.message = ''; this.persist();
+    const card = input?.closest('.sc-row');
+    if (card) {
+      const missing = String(row.sealed).trim() && !String(row.opened).trim() ? 'opened'
+        : String(row.opened).trim() && !String(row.sealed).trim() ? 'sealed' : '';
+      const hint = card.querySelector('[data-sc-hint]');
+      if (hint) {
+        hint.hidden = !missing;
+        hint.querySelector('span').textContent = missing === 'opened'
+          ? 'ยังไม่กรอกของเปิดใช้แล้ว' : 'ยังไม่กรอกของยังไม่เปิด';
+        hint.querySelector('button').dataset.field = missing;
+      }
+      card.classList.remove('sc-row-error');
+      card.querySelector('.sc-inline-error')?.remove();
+      card.querySelectorAll('input[data-field]').forEach(el => el.removeAttribute('aria-invalid'));
+      document.getElementById('stockCountMessage')?.remove();
+    }
     const status = document.getElementById('stockCountProgress');
     if (status) status.textContent = `${Object.values(this.draft.entries).filter(x => String(x.sealed).trim() || String(x.opened).trim()).length} รายการที่เริ่มนับ`;
+  },
+  fillZero(button) {
+    const input = button.closest('.sc-row')?.querySelector('input[data-field="' + button.dataset.field + '"]');
+    if (!input || String(input.value).trim()) return;
+    input.value = '0';
+    this.set(input.dataset.id, input.dataset.field, '0', input);
+    input.focus();
   },
   setNote(value) { this.draft.note = value; this.persist(); },
   setScope(value) { this.scope = value === 'all' ? 'all' : 'medicine'; this.refreshRows(); },
@@ -57,23 +80,50 @@ const StockCount = {
       const id = String(item.id), snap = this.draft.snapshot[id], size = StockCountCore.sizeOf(item);
       const values = this.draft.entries[id] || {sealed: '', opened: ''};
       const stale = !snap || snap.sealed !== (Number(item.qty) || 0) || snap.opened !== (Number(item.openQty) || 0) || snap.size !== String(item.size || '');
-      return `<article class="sc-row ${stale ? 'sc-stale' : ''}">
+      const error = this.review?.errors.find(x => x.id === id);
+      const missing = String(values.sealed).trim() && !String(values.opened).trim() ? 'opened'
+        : String(values.opened).trim() && !String(values.sealed).trim() ? 'sealed' : '';
+      return `<article class="sc-row ${stale ? 'sc-stale' : ''} ${error ? 'sc-row-error' : ''}">
         <div class="sc-product"><strong>${esc(item.name || 'ไม่ระบุชื่อ')}</strong><small>${esc([item.code, item.category, item.size].filter(Boolean).join(' · '))}</small></div>
         <div class="sc-fields">
           <label><span>ยังไม่เปิด <small>ระบบ ${fmtNum(item.qty)} ${esc(item.unit || 'หน่วย')}</small></span>
-            <input type="number" min="0" step="1" inputmode="numeric" placeholder="ยังไม่นับ" value="${esc(values.sealed)}" data-id="${esc(id)}" oninput="StockCount.set(this.dataset.id,'sealed',this.value)" aria-label="นับของยังไม่เปิด ${esc(item.name)}"></label>
+            <input type="number" min="0" step="1" inputmode="numeric" placeholder="ยังไม่นับ" value="${esc(values.sealed)}" data-id="${esc(id)}" data-field="sealed" oninput="StockCount.set(this.dataset.id,'sealed',this.value,this)" aria-label="นับของยังไม่เปิด ${esc(item.name)}" ${error?.field === 'sealed' ? 'aria-invalid="true"' : ''}></label>
           <label><span>เปิดใช้แล้ว <small>ระบบ ${esc(size ? fmtNum((Number(item.openQty) || 0) * size.amount) + ' ' + size.unit : fmtNum(item.openQty) + ' ' + (item.unit || 'หน่วย'))}</small></span>
-            <input type="number" min="0" step="any" inputmode="decimal" placeholder="ยังไม่นับ" value="${esc(values.opened)}" data-id="${esc(id)}" oninput="StockCount.set(this.dataset.id,'opened',this.value)" aria-label="นับของเปิดใช้แล้ว ${esc(item.name)}"><small>กรอกเป็น ${esc(size?.unit || item.unit || 'หน่วย')}${size ? ' ไม่ใช่จำนวนขวด/ถุง' : ''}</small></label>
-        </div>${stale ? '<p class="sc-error">ยอดในระบบเปลี่ยนแล้ว กรุณาเริ่มนับใหม่</p>' : ''}
+            <input type="number" min="0" step="any" inputmode="decimal" placeholder="ยังไม่นับ" value="${esc(values.opened)}" data-id="${esc(id)}" data-field="opened" oninput="StockCount.set(this.dataset.id,'opened',this.value,this)" aria-label="นับของเปิดใช้แล้ว ${esc(item.name)}" ${error?.field === 'opened' ? 'aria-invalid="true"' : ''}><small>กรอกเป็น ${esc(size?.unit || item.unit || 'หน่วย')}${size ? ' ไม่ใช่จำนวนขวด/ถุง' : ''}</small></label>
+        </div>
+        <div class="sc-count-hint" data-sc-hint ${missing ? '' : 'hidden'}><span>${missing === 'opened' ? 'ยังไม่กรอกของเปิดใช้แล้ว' : 'ยังไม่กรอกของยังไม่เปิด'}</span><button type="button" class="btn btn-outline" data-field="${missing}" onclick="StockCount.fillZero(this)">ไม่มี ใส่ 0</button></div>
+        ${error ? `<p class="sc-error sc-inline-error" role="alert">${esc(error.text)}</p>` : stale ? '<p class="sc-error sc-inline-error">ยอดในระบบเปลี่ยนแล้ว กรุณาเริ่มนับใหม่</p>' : ''}
       </article>`;
     }).join('') : '<div class="empty">ไม่พบยา/สารในหมวดนี้ ลองเลือก “ทุกสินค้า” หรือค้นชื่อ</div>';
   },
   check() {
     if (this.draft?.owner !== this.owner() || stockIsSharedView()) { this.message = 'บัญชีหรือแหล่งสต็อกเปลี่ยน กรุณาเปิดหน้าตรวจนับใหม่'; rerender(); return; }
     this.review = StockCountCore.plan(S, this.draft);
-    if (this.review.errors.length) { this.message = this.review.errors.map(x => x.text).join(' · '); this.view = 'form'; }
+    if (this.review.errors.length) {
+      this.message = (this.review.errors.length > 1 ? 'ตรวจพบ ' + this.review.errors.length + ' รายการที่ต้องแก้ · ' : '')
+        + this.review.errors[0].text;
+      this.view = 'form';
+      const first = this.review.errors[0];
+      if (first.id && !this.filtered().some(item => String(item.id) === first.id)) {
+        this.query = ''; this.scope = 'all';
+      }
+    }
     else { this.view = 'review'; this.message = ''; }
-    rerender(); window.scrollTo(0, 0);
+    rerender();
+    const first = this.review.errors[0];
+    const inputs = typeof document.querySelectorAll === 'function'
+      ? [...document.querySelectorAll('#stockCountRows input[data-field]')] : [];
+    const input = first?.field && inputs.find(el => el.dataset.id === first.id && el.dataset.field === first.field);
+    if (input) {
+      const reveal = () => {
+        if (!input.isConnected) return;
+        input.closest('.sc-row')?.scrollIntoView({block: 'start', behavior: 'instant'});
+        input.focus({preventScroll: true});
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reveal);
+      else reveal();
+    }
+    else window.scrollTo(0, 0);
   },
   edit() { this.view = 'form'; this.review = null; this.message = ''; rerender(); },
   save(mode) {
@@ -129,7 +179,7 @@ const StockCount = {
   },
   render() {
     if (this.view !== 'history' && this.draft && this.draft.owner !== this.owner()) return '<div class="card"><h2>บัญชีเปลี่ยนแล้ว</h2><p>ปิดหน้าตรวจนับและเปิดใหม่ด้วยบัญชีปัจจุบัน</p><button class="btn btn-outline" onclick="StockCount.close()">กลับสต็อก</button></div>';
-    return `<div class="sc-page">${this.message ? `<p class="sc-error sc-message" role="alert">${esc(this.message)}</p>` : ''}
+    return `<div class="sc-page">${this.message ? `<p id="stockCountMessage" class="sc-error sc-message" role="alert">${esc(this.message)}</p>` : ''}
       ${this.view === 'history' ? this.historyHtml() : this.view === 'review' && this.review ? this.reviewHtml() : `
       <div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ตรวจนับสต็อกยา</h2><button class="btn btn-ghost" onclick="StockCount.history()">ประวัติ</button></div>
       <p class="muted">กรอกจำนวนที่นับได้จริงทั้งสองช่องของสินค้าที่ตรวจ · 0 คือไม่มีของ · เว้นว่างคือยังไม่ได้นับ</p>

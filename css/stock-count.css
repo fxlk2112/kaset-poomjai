@@ -10,7 +10,7 @@
 .sc-search button { min-height:44px; border:0; color:var(--green); background:transparent; cursor:pointer; }
 .sc-search button[hidden] { display:none; }
 .sc-row,.sc-review-row,.sc-history { border:1px solid var(--line); border-radius:14px; background:var(--card); margin:0 0 10px; padding:16px; box-shadow:var(--shadow); }
-.sc-row { display:grid; grid-template-columns:minmax(200px,1fr) minmax(0,1.5fr); gap:18px; align-items:center; }
+.sc-row { display:grid; grid-template-columns:minmax(200px,1fr) minmax(0,1.5fr); gap:18px; align-items:center; scroll-margin-top:84px; }
 .sc-product { min-width:0; }
 .sc-product strong { display:block; font-size:1rem; overflow-wrap:anywhere; }
 .sc-product small { display:block; color:var(--muted); line-height:1.5; margin-top:4px; overflow-wrap:anywhere; }
@@ -19,6 +19,12 @@
 .sc-fields label span small { display:block; font-weight:400; color:var(--muted); }
 .sc-fields input { width:100%; min-width:0; min-height:48px; padding:8px 12px; border:1px solid var(--input-border,var(--line)); border-radius:10px; background:var(--input-bg,var(--card)); color:var(--text); font:inherit; font-size:16px; }
 .sc-fields label>small { color:var(--muted); font-weight:400; line-height:1.35; }
+.sc-row-error { border-color:var(--red,#bd5b58); }
+.sc-fields input[aria-invalid="true"] { border-color:var(--red,#bd5b58); }
+.sc-count-hint { grid-column:1 / -1; display:flex; align-items:center; justify-content:flex-end; gap:12px; color:var(--muted); font-size:.9rem; }
+.sc-count-hint[hidden] { display:none; }
+.sc-count-hint button { min-height:44px; flex:0 0 auto; }
+.sc-inline-error { grid-column:1 / -1; margin:0; }
 .sc-stale { border-color:var(--red,#bd5b58); }
 .sc-error { color:var(--red,#bd5b58); margin:8px 0 0; overflow-wrap:anywhere; }
 .sc-message { padding:10px 12px; border:1px solid currentColor; border-radius:10px; margin:0 0 14px; }
@@ -51,6 +57,7 @@
   .sc-row { grid-template-columns:1fr; gap:12px; padding:14px; }
   .sc-fields { gap:8px; }
   .sc-fields input { font-size:16px; }
+  .sc-count-hint { justify-content:space-between; }
   .sc-footer { bottom:calc(75px + env(safe-area-inset-bottom)); }
   .sc-actions .btn { flex:1; min-width:0; }
   .sc-review-row>div { grid-template-columns:68px minmax(0,1fr) auto; font-size:.86rem; }

@@ -44,3 +44,20 @@ test('draft belongs to its original account', () => {
   assert.match(c.message,/บัญชี/);
   assert.equal(h.saves.length,0);
 });
+
+test('partial stock count explains the missing field and accepts explicit zero', () => {
+  const {count} = harness();
+  count.open();
+  count.set('a', 'sealed', '11');
+  assert.match(count.rowsHtml(), /ยังไม่กรอกของเปิดใช้แล้ว/);
+  assert.match(count.rowsHtml(), /ไม่มี ใส่ 0/);
+  count.check();
+  assert.equal(count.view, 'form');
+  assert.match(count.message, /ยาทดสอบ.*เปิดใช้แล้ว.*0/);
+  assert.match(count.rowsHtml(), /aria-invalid="true"/);
+  assert.match(count.rowsHtml(), /ยาทดสอบ.*เปิดใช้แล้ว.*0/);
+  count.set('a', 'opened', '0');
+  count.check();
+  assert.equal(count.view, 'review');
+  assert.equal(count.review.rows.length, 1);
+});

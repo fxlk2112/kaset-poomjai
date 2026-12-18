@@ -24,8 +24,21 @@ const StockCountCore = (() => {
       if (!sealedRaw && !openedRaw) continue;
       const item = byId.get(id), before = draft.snapshot?.[id];
       if (!item || !same(before, current(item))) { errors.push({id, text: 'ยอดในระบบเปลี่ยนแล้ว กรุณาเริ่มนับใหม่'}); continue; }
+      if (!sealedRaw || !openedRaw) {
+        const field = !sealedRaw ? 'sealed' : 'opened';
+        const label = field === 'sealed' ? 'ของยังไม่เปิด' : 'ของเปิดใช้แล้ว';
+        errors.push({id, field, text: (item.name || 'สินค้า') + ': ยังไม่กรอก' + label + ' หากไม่มีให้ใส่ 0'});
+        continue;
+      }
       const sealed = readAmount(sealedRaw, true), measured = readAmount(openedRaw, false);
-      if (sealed === null || measured === null) { errors.push({id, text: 'กรอกทั้งสองช่องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป (ของเต็มต้องเป็นจำนวนเต็ม)'}); continue; }
+      if (sealed === null) {
+        errors.push({id, field: 'sealed', text: (item.name || 'สินค้า') + ': จำนวนของยังไม่เปิดต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป'});
+        continue;
+      }
+      if (measured === null) {
+        errors.push({id, field: 'opened', text: (item.name || 'สินค้า') + ': จำนวนของเปิดใช้แล้วต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'});
+        continue;
+      }
       const size = sizeOf(item);
       const opened = round(size ? measured / size.amount : measured);
       if (Math.abs((size ? opened * size.amount : opened) - measured) > 1e-8) {
