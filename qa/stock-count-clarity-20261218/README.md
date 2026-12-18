@@ -1,5 +1,15 @@
 # Stock count partial-entry fix · 2026-12-18
 
+## Current behavior: one field is enough
+
+- Owner: Codex. Branch: `codex/stock-count-clarity-20261218`; integration review: SUCHA; depends on PR #31. Current stock-count assets use `20261218count4` and shell cache `farmult-v256-stock-count-optional-opened`.
+- A user can count only the unopened units for a product. Leaving “เปิดใช้แล้ว” blank preserves its existing opened balance, including a nonzero balance. The converse also works: an opened-only count preserves unopened units. Both blank excludes the product; explicit `0` means the field was physically checked and none remained. A changed or invalid entered amount is still rejected.
+- The count record stores `countedFields` for each line. Review and history identify an uncounted field as retaining the old balance. Applying a count writes only fields actually entered. Other products and farm costs remain untouched.
+- Validation: `npm run check` passed 885/885 and relay 9/9; focused stock-count tests passed 11/11; `git diff --check` passed; Pages artifact validated with `node scripts/build-pages.mjs`. Local browser readback with synthetic demo stock at desktop and 390×844 dark mobile: entered 27 sealed units for a product with 0.5 liters already opened, left opened blank, saw `พร้อมตรวจ 1 รายการ · คงยอดบางช่อง 1 รายการ`, and review showed unopened 28→27 while opened remained 0.5→0.5 `คงเดิม`. No browser save/apply action or production account write was performed; viewport reset and preview server stopped.
+- Production remains on its earlier release pending integration review and the repository's release gate.
+
+## Earlier iterations (superseded by the current behavior above)
+
 - Owner: Codex. Branch: `codex/stock-count-clarity-20261218`. Source: `5714495` (released medicine withdrawals); integration review: SUCHA. Depends on PR #31 to `develop`.
 - Report: user screenshot showed 11 sealed units entered for one product with its opened-content field blank. The previous validation showed a generic error at the page top. Blank means not counted; explicit 0 means counted with none present, so the arithmetic rule remains intact.
 - Change: product and missing field appear in the error; partial rows show a one-click `ไม่มี ใส่ 0` button. Validation highlights the row and focuses it after the shared rerender restores scroll, so the error remains visible above the mobile sticky footer. Untouched rows remain excluded.

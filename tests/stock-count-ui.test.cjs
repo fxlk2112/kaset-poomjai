@@ -45,21 +45,23 @@ test('draft belongs to its original account', () => {
   assert.equal(h.saves.length,0);
 });
 
-test('partial stock count explains the missing field and accepts explicit zero', () => {
-  const {count} = harness();
+test('sealed count alone keeps opened stock without asking for zero', () => {
+  const {context, count} = harness();
   count.open();
   count.set('a', 'sealed', '11');
-  assert.match(count.rowsHtml(), /ยังไม่กรอกของเปิดใช้แล้ว/);
-  assert.match(count.rowsHtml(), /ไม่มี ใส่ 0/);
-  count.check();
-  assert.equal(count.view, 'form');
-  assert.match(count.message, /ยาทดสอบ.*เปิดใช้แล้ว.*0/);
-  assert.match(count.rowsHtml(), /aria-invalid="true"/);
-  assert.match(count.rowsHtml(), /ยาทดสอบ.*เปิดใช้แล้ว.*0/);
-  count.set('a', 'opened', '0');
+  assert.match(count.rowsHtml(), /ของเปิดใช้แล้วไม่ได้ตรวจ · คงยอดเดิม/);
+  assert.doesNotMatch(count.rowsHtml(), /ไม่มี ใส่ 0/);
+  assert.equal(count.progressText(), 'พร้อมตรวจ 1 รายการ · คงยอดบางช่อง 1 รายการ');
   count.check();
   assert.equal(count.view, 'review');
   assert.equal(count.review.rows.length, 1);
+  assert.equal(count.review.rows[0].counted.opened, .5);
+  assert.match(count.render(), /คงเดิม/);
+  context.document.getElementById = id => id === 'stockCountConfirm' ? {checked:true} : null;
+  count.setNote('ตรวจเฉพาะขวดเต็ม'); count.save('apply');
+  assert.equal(context.S.stock[0].openQty, .5);
+  assert.equal(context.S.stockCounts[0].items[0].countedFields.opened, false);
+  assert.match(count.historyHtml(), /ของเปิด.*ไม่ได้ตรวจ · คงเดิม/);
 });
 
 test('counting a subset now leaves untouched stock for a fresh round tomorrow', () => {
@@ -82,7 +84,7 @@ test('counting a subset now leaves untouched stock for a fresh round tomorrow', 
   context.todayISO = () => '2026-12-18';
   count.open();
   assert.equal(count.progressText(), 'พร้อมตรวจ 0 รายการ');
-  count.set('b','sealed','7'); count.set('b','opened','0');
+  count.set('b','sealed','7');
   count.check(); count.setNote('นับวันถัดมา'); count.save('record');
   assert.equal(context.S.stockCounts.length, 2);
   assert.equal(context.S.stockCounts[1].items[0].id, 'b');
@@ -91,15 +93,13 @@ test('counting a subset now leaves untouched stock for a fresh round tomorrow', 
   assert.equal(context.S.stock[1].qty, 8);
 });
 
-test('a partial item can be excluded from this round without treating blank as zero', () => {
+test('a single-field item can be excluded from this round without treating blank as zero', () => {
   const {context, count} = harness();
   context.S.stock.push({id:'b',name:'ยารอบหน้า',category:'ยากำจัดวัชพืช',size:'1 ลิตร',unit:'ขวด',qty:8,openQty:0});
   count.open();
   count.set('a','sealed','2'); count.set('a','opened','250');
   count.set('b','sealed','0');
-  assert.equal(count.progressText(), 'พร้อมตรวจ 1 รายการ · กรอกค้าง 1 รายการ');
-  count.check();
-  assert.equal(count.view,'form');
+  assert.equal(count.progressText(), 'พร้อมตรวจ 2 รายการ · คงยอดบางช่อง 1 รายการ');
   count.removeFromRound({closest:()=>({querySelector:()=>({dataset:{id:'b'}})})});
   assert.equal(count.progressText(), 'พร้อมตรวจ 1 รายการ');
   assert.equal(count.draft.entries.b, undefined);

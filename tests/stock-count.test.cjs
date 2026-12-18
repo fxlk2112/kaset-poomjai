@@ -40,26 +40,37 @@ test('apply changes only stock and stores a durable count record', () => {
   assert.equal(state.stock[0].qty, 3);
   assert.equal(state.stockCounts, undefined);
 });
-test('blank skips, zero counts, and incomplete or invalid quantities are rejected', () => {
+test('blank skips, zero counts, single-field counts preserve the other balance, and invalid quantities fail', () => {
   const state = fixture(), c = core(), snap = c.snapshot(state);
   assert.equal(c.plan(state, {snapshot: snap, entries: {drug: {sealed: '', opened: ''}}}).errors.length, 1);
   assert.equal(c.plan(state, {snapshot: snap, entries: {drug: {sealed: '0', opened: '0'}}}).rows[0].counted.sealed, 0);
-  for (const entry of [{sealed: '2', opened: ''}, {sealed: '1.5', opened: '0'}, {sealed: '-1', opened: '0'}]) {
+  const sealedOnly = c.commit(state, {snapshot:snap, entries:{drug:{sealed:'2',opened:''}}}, meta('apply'));
+  assert.equal(sealedOnly.staged.stock[0].qty,2);
+  assert.equal(sealedOnly.staged.stock[0].openQty,.5);
+  assert.equal(sealedOnly.record.items[0].countedFields.sealed,true);
+  assert.equal(sealedOnly.record.items[0].countedFields.opened,false);
+  assert.equal(sealedOnly.record.items[0].measured,250);
+  const openedOnly = c.commit(state, {snapshot:snap, entries:{drug:{sealed:'',opened:'125'}}}, meta('apply'));
+  assert.equal(openedOnly.staged.stock[0].qty,3);
+  assert.equal(openedOnly.staged.stock[0].openQty,.25);
+  assert.equal(openedOnly.record.items[0].countedFields.sealed,false);
+  for (const entry of [{sealed: '1.5', opened: ''}, {sealed: '-1', opened: ''}, {sealed:'',opened:'-1'}]) {
     assert.equal(c.plan(state, {snapshot: snap, entries: {drug: entry}}).errors.length, 1);
   }
   assert.equal(c.plan(state, {snapshot: snap, entries: {drug: {sealed: '2', opened: '0.001'}}}).errors.length, 1);
 });
 
-test('partial count names the missing field while untouched products stay out of review', () => {
+test('one entered field is reviewable while untouched products stay out of review', () => {
   const state = fixture(), c = core();
   state.stock.push({id: 'other', name: 'ยาอีกชนิด', qty: 2, openQty: 0, size: '1 ลิตร', unit: 'ขวด'});
   const snapshot = c.snapshot(state);
   const entries = {drug: {sealed: '11', opened: ''}, other: {sealed: '', opened: ''}};
   const partial = c.plan(state, {snapshot, entries});
-  assert.equal(partial.errors.length, 1);
-  assert.equal(partial.errors[0].id, 'drug');
-  assert.equal(partial.errors[0].field, 'opened');
-  assert.match(partial.errors[0].text, /ยาทดสอบ.*เปิดใช้แล้ว.*0/);
+  assert.equal(partial.errors.length, 0);
+  assert.equal(partial.rows.length, 1);
+  assert.equal(partial.rows[0].id, 'drug');
+  assert.equal(partial.rows[0].counted.opened, .5);
+  assert.equal(partial.rows[0].countedFields.opened, false);
   entries.drug.opened = '0';
   const complete = c.plan(state, {snapshot, entries});
   assert.equal(complete.errors.length, 0);

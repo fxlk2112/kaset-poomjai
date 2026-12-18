@@ -39,6 +39,7 @@
 .sc-review-row>div b { overflow-wrap:anywhere; }
 .sc-review-row>div em { font-style:normal; font-weight:700; color:var(--green); }
 .sc-review-row>div em.sc-neg { color:var(--red,#bd5b58); }
+.sc-review-row>div em.sc-muted { color:var(--muted); font-weight:500; }
 .sc-note { display:block; margin:18px 0 12px; font-weight:600; }
 .sc-note textarea { display:block; margin-top:6px; resize:vertical; min-height:80px; font-size:16px; }
 .sc-warning { padding:12px 14px; border-radius:10px; background:var(--green-soft,var(--card)); line-height:1.55; }

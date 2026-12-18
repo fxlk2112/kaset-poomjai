@@ -41,10 +41,7 @@ const StockCount = {
         hint.hidden = !touched;
         hint.querySelector('span').hidden = !missing;
         hint.querySelector('span').textContent = missing === 'opened'
-          ? 'ยังไม่กรอกของเปิดใช้แล้ว' : 'ยังไม่กรอกของยังไม่เปิด';
-        const zero = hint.querySelector('[data-sc-zero]');
-        zero.hidden = !missing;
-        zero.dataset.field = missing;
+          ? 'ของเปิดใช้แล้วไม่ได้ตรวจ · คงยอดเดิม' : 'ของยังไม่เปิดไม่ได้ตรวจ · คงยอดเดิม';
       }
       card.classList.remove('sc-row-error');
       card.querySelector('.sc-inline-error')?.remove();
@@ -56,12 +53,12 @@ const StockCount = {
   progress() {
     const values = Object.values(this.draft?.entries || {});
     const filled = x => String(x ?? '').trim() !== '';
-    return {ready: values.filter(x => filled(x?.sealed) && filled(x?.opened)).length,
+    return {ready: values.filter(x => filled(x?.sealed) || filled(x?.opened)).length,
       partial: values.filter(x => filled(x?.sealed) !== filled(x?.opened)).length};
   },
   progressText() {
     const {ready, partial} = this.progress();
-    return `พร้อมตรวจ ${ready} รายการ${partial ? ` · กรอกค้าง ${partial} รายการ` : ''}`;
+    return `พร้อมตรวจ ${ready} รายการ${partial ? ` · คงยอดบางช่อง ${partial} รายการ` : ''}`;
   },
   updateProgress() {
     const status = document.getElementById('stockCountProgress');
@@ -77,13 +74,6 @@ const StockCount = {
       this.refreshRows(); this.updateProgress();
       document.getElementById('stockCountMessage')?.remove();
     });
-  },
-  fillZero(button) {
-    const input = button.closest('.sc-row')?.querySelector('input[data-field="' + button.dataset.field + '"]');
-    if (!input || String(input.value).trim()) return;
-    input.value = '0';
-    this.set(input.dataset.id, input.dataset.field, '0', input);
-    input.focus();
   },
   setNote(value) { this.draft.note = value; this.persist(); },
   setScope(value) { this.scope = ['all', 'counted'].includes(value) ? value : 'medicine'; this.refreshRows(); },
@@ -117,11 +107,11 @@ const StockCount = {
         <div class="sc-product"><strong>${esc(item.name || 'ไม่ระบุชื่อ')}</strong><small>${esc([item.code, item.category, item.size].filter(Boolean).join(' · '))}</small></div>
         <div class="sc-fields">
           <label><span>ยังไม่เปิด <small>ระบบ ${fmtNum(item.qty)} ${esc(item.unit || 'หน่วย')}</small></span>
-            <input type="number" min="0" step="1" inputmode="numeric" placeholder="ยังไม่นับ" value="${esc(values.sealed)}" data-id="${esc(id)}" data-field="sealed" oninput="StockCount.set(this.dataset.id,'sealed',this.value,this)" aria-label="นับของยังไม่เปิด ${esc(item.name)}" ${error?.field === 'sealed' ? 'aria-invalid="true"' : ''}></label>
+            <input type="number" min="0" step="1" inputmode="numeric" placeholder="คงยอดเดิม" value="${esc(values.sealed)}" data-id="${esc(id)}" data-field="sealed" oninput="StockCount.set(this.dataset.id,'sealed',this.value,this)" aria-label="นับของยังไม่เปิด ${esc(item.name)}" ${error?.field === 'sealed' ? 'aria-invalid="true"' : ''}></label>
           <label><span>เปิดใช้แล้ว <small>ระบบ ${esc(size ? fmtNum((Number(item.openQty) || 0) * size.amount) + ' ' + size.unit : fmtNum(item.openQty) + ' ' + (item.unit || 'หน่วย'))}</small></span>
-            <input type="number" min="0" step="any" inputmode="decimal" placeholder="ยังไม่นับ" value="${esc(values.opened)}" data-id="${esc(id)}" data-field="opened" oninput="StockCount.set(this.dataset.id,'opened',this.value,this)" aria-label="นับของเปิดใช้แล้ว ${esc(item.name)}" ${error?.field === 'opened' ? 'aria-invalid="true"' : ''}><small>กรอกเป็น ${esc(size?.unit || item.unit || 'หน่วย')}${size ? ' ไม่ใช่จำนวนขวด/ถุง' : ''}</small></label>
+            <input type="number" min="0" step="any" inputmode="decimal" placeholder="คงยอดเดิม" value="${esc(values.opened)}" data-id="${esc(id)}" data-field="opened" oninput="StockCount.set(this.dataset.id,'opened',this.value,this)" aria-label="นับของเปิดใช้แล้ว ${esc(item.name)}" ${error?.field === 'opened' ? 'aria-invalid="true"' : ''}><small>ไม่ตรวจให้เว้นว่าง · ถ้านับให้กรอกเป็น ${esc(size?.unit || item.unit || 'หน่วย')}${size ? ' ไม่ใช่จำนวนขวด/ถุง' : ''}</small></label>
         </div>
-        <div class="sc-count-hint" data-sc-hint ${touched ? '' : 'hidden'}><span ${missing ? '' : 'hidden'}>${missing === 'opened' ? 'ยังไม่กรอกของเปิดใช้แล้ว' : 'ยังไม่กรอกของยังไม่เปิด'}</span><button type="button" class="btn btn-outline" data-sc-zero data-field="${missing}" ${missing ? '' : 'hidden'} onclick="StockCount.fillZero(this)">ไม่มี ใส่ 0</button><button type="button" class="btn btn-ghost" onclick="StockCount.removeFromRound(this)">ไม่นับรายการนี้</button></div>
+        <div class="sc-count-hint" data-sc-hint ${touched ? '' : 'hidden'}><span ${missing ? '' : 'hidden'}>${missing === 'opened' ? 'ของเปิดใช้แล้วไม่ได้ตรวจ · คงยอดเดิม' : 'ของยังไม่เปิดไม่ได้ตรวจ · คงยอดเดิม'}</span><button type="button" class="btn btn-ghost" onclick="StockCount.removeFromRound(this)">ไม่นับรายการนี้</button></div>
         ${error ? `<p class="sc-error sc-inline-error" role="alert">${esc(error.text)}</p>` : stale ? '<p class="sc-error sc-inline-error">ยอดในระบบเปลี่ยนแล้ว กรุณาเริ่มนับใหม่</p>' : ''}
       </article>`;
     }).join('') : `<div class="empty">${this.scope === 'counted' ? 'ยังไม่มีรายการที่กรอกในรอบนี้ เลือก “ยาและสาร” หรือ “ทุกสินค้า” เพื่อเริ่มนับ' : 'ไม่พบสินค้าในตัวกรองนี้ ลองเลือก “ทุกสินค้า” หรือค้นชื่อ'}</div>`;
@@ -191,7 +181,7 @@ const StockCount = {
     return `<div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ประวัติการตรวจนับ</h2><button class="btn btn-primary" onclick="StockCount.open()">เริ่มรอบนับใหม่</button></div>
       <p class="muted">ผลนับที่บันทึกไว้แยกจากใบเบิกและต้นทุนกิจกรรม</p>
       ${records.length ? records.map(record => `<details class="sc-history"><summary><span><b>${esc(dateLabel(record.date))}</b> · ${record.items?.length || 0} รายการ · ${record.mode === 'apply' ? 'ปรับยอดแล้ว' : 'บันทึกผลนับเท่านั้น'}</span><small>${esc(record.note || '')}</small></summary>
-        <div class="sc-history-body">${(record.items || []).map(row => `<div><b>${esc(row.name)}</b><span>ของเต็ม ${fmtNum(row.before?.sealed)} → ${fmtNum(row.counted?.sealed)} ${esc(row.unit)} · ของเปิด ${fmtNum((row.before?.opened || 0) * (row.contentSize || 1))} → ${fmtNum((row.counted?.opened || 0) * (row.contentSize || 1))} ${esc(row.contentUnit || row.unit)}</span></div>`).join('')}</div>
+        <div class="sc-history-body">${(record.items || []).map(row => `<div><b>${esc(row.name)}</b><span>ของเต็ม ${fmtNum(row.before?.sealed)} → ${fmtNum(row.counted?.sealed)} ${esc(row.unit)}${row.countedFields?.sealed === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''} · ของเปิด ${fmtNum((row.before?.opened || 0) * (row.contentSize || 1))} → ${fmtNum((row.counted?.opened || 0) * (row.contentSize || 1))} ${esc(row.contentUnit || row.unit)}${row.countedFields?.opened === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''}</span></div>`).join('')}</div>
       </details>`).join('') : '<div class="empty">ยังไม่มีประวัติการตรวจนับ</div>'}`;
   },
   reviewHtml() {
@@ -199,8 +189,8 @@ const StockCount = {
     return `<div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.edit()">← กลับไปแก้จำนวน</button><h2>ตรวจผลนับก่อนบันทึก</h2></div>
       <p class="muted">ตรวจเฉพาะ ${p.rows.length} รายการที่เลือกในรอบนี้ · สินค้าอื่นไม่เปลี่ยนยอด · ต่างจากระบบ ${p.changed} รายการ${p.blocked ? ` · จองตามแผนเกินยอดจริง ${p.blocked} รายการ` : ''}</p>
       ${p.rows.map(row => `<article class="sc-review-row ${row.blocked ? 'sc-stale' : ''}"><strong>${esc(row.name)}</strong><small>${esc(row.code)}</small>
-        <div><span>ของเต็ม</span><b>${fmtNum(row.before.sealed)} → ${fmtNum(row.counted.sealed)} ${esc(row.unit)}</b><em class="${row.delta.sealed < 0 ? 'sc-neg' : ''}">${row.delta.sealed > 0 ? '+' : ''}${fmtNum(row.delta.sealed)}</em></div>
-        <div><span>ของเปิด</span><b>${fmtNum(row.before.opened * row.contentSize)} → ${fmtNum(row.measured)} ${esc(row.contentUnit)}</b><em class="${row.delta.opened < 0 ? 'sc-neg' : ''}">${row.delta.opened > 0 ? '+' : ''}${fmtNum(row.delta.opened * row.contentSize)}</em></div>
+        <div><span>ของเต็ม</span><b>${fmtNum(row.before.sealed)} → ${fmtNum(row.counted.sealed)} ${esc(row.unit)}</b><em class="${row.countedFields.sealed ? row.delta.sealed < 0 ? 'sc-neg' : '' : 'sc-muted'}">${row.countedFields.sealed ? `${row.delta.sealed > 0 ? '+' : ''}${fmtNum(row.delta.sealed)}` : 'คงเดิม'}</em></div>
+        <div><span>ของเปิด</span><b>${fmtNum(row.before.opened * row.contentSize)} → ${fmtNum(row.measured)} ${esc(row.contentUnit)}</b><em class="${row.countedFields.opened ? row.delta.opened < 0 ? 'sc-neg' : '' : 'sc-muted'}">${row.countedFields.opened ? `${row.delta.opened > 0 ? '+' : ''}${fmtNum(row.delta.opened * row.contentSize)}` : 'คงเดิม'}</em></div>
         ${row.blocked ? '<p class="sc-error">ยอดจริงน้อยกว่าจำนวนที่จองตามแผน บันทึกผลนับได้ แต่ยังปรับยอดไม่ได้</p>' : ''}</article>`).join('')}
       <label class="sc-note">หมายเหตุการตรวจนับ *<textarea rows="2" placeholder="เช่น ตรวจนับชั้นยา วันที่..." oninput="StockCount.setNote(this.value)">${esc(this.draft.note || '')}</textarea></label>
       <p class="sc-warning">ปรับยอดจะเปลี่ยนเฉพาะจำนวนสต็อก ไม่เพิ่มต้นทุนแปลงหรือใบเบิก หากซิงก์จำนวนจาก Lark ภายหลัง ยอด Lark อาจทับยอดที่ปรับในเว็บ</p>
@@ -212,7 +202,7 @@ const StockCount = {
     return `<div class="sc-page">${this.message ? `<p id="stockCountMessage" class="sc-error sc-message" role="alert">${esc(this.message)}</p>` : ''}
       ${this.view === 'history' ? this.historyHtml() : this.view === 'review' && this.review ? this.reviewHtml() : `
       <div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ตรวจนับสต็อกยา</h2><button class="btn btn-ghost" onclick="StockCount.history()">ประวัติ</button></div>
-      <p class="muted">นับทีละส่วนได้: วันนี้กรอกเฉพาะสินค้าที่ตรวจครบทั้งสองช่องแล้วบันทึก พรุ่งนี้เริ่มรอบใหม่จากยอดล่าสุด · 0 คือไม่มีของ · เว้นว่างทั้งคู่คือยังไม่นับและไม่เปลี่ยนสต็อก</p>
+      <p class="muted">นับทีละส่วนได้: กรอกเฉพาะสินค้าและช่องที่ตรวจจริง วันนี้นับ 10 รายการก็บันทึก 10 รายการได้ พรุ่งนี้เริ่มรอบใหม่จากยอดล่าสุด · ช่องว่างคงยอดเดิม · กรอก 0 เฉพาะเมื่อนับแล้วไม่มีของจริง</p>
       <div class="sc-controls"><label>แสดง <select onchange="StockCount.setScope(this.value)"><option value="medicine" ${this.scope === 'medicine' ? 'selected' : ''}>ยาและสาร</option><option value="all" ${this.scope === 'all' ? 'selected' : ''}>ทุกสินค้า</option><option value="counted" ${this.scope === 'counted' ? 'selected' : ''}>รายการที่กรอกในรอบนี้</option></select></label>
         <div class="sc-search"><input id="stockCountSearch" type="search" placeholder="ค้นชื่อหรือรหัสยา" value="${esc(this.query)}" oninput="StockCount.search(this.value)" aria-label="ค้นสินค้าที่จะนับ"><button id="stockCountClear" type="button" ${this.query ? '' : 'hidden'} onclick="StockCount.query='';document.getElementById('stockCountSearch').value='';StockCount.refreshRows();document.getElementById('stockCountSearch').focus()">ล้าง</button></div></div>
       <div id="stockCountRows">${this.rowsHtml()}</div>

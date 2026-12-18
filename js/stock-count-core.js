@@ -24,13 +24,10 @@ const StockCountCore = (() => {
       if (!sealedRaw && !openedRaw) continue;
       const item = byId.get(id), before = draft.snapshot?.[id];
       if (!item || !same(before, current(item))) { errors.push({id, text: 'ยอดในระบบเปลี่ยนแล้ว กรุณาเริ่มนับใหม่'}); continue; }
-      if (!sealedRaw || !openedRaw) {
-        const field = !sealedRaw ? 'sealed' : 'opened';
-        const label = field === 'sealed' ? 'ของยังไม่เปิด' : 'ของเปิดใช้แล้ว';
-        errors.push({id, field, text: (item.name || 'สินค้า') + ': ยังไม่กรอก' + label + ' หากไม่มีให้ใส่ 0'});
-        continue;
-      }
-      const sealed = readAmount(sealedRaw, true), measured = readAmount(openedRaw, false);
+      const countedFields = {sealed: Boolean(sealedRaw), opened: Boolean(openedRaw)};
+      const size = sizeOf(item);
+      const sealed = sealedRaw ? readAmount(sealedRaw, true) : before.sealed;
+      const measured = openedRaw ? readAmount(openedRaw, false) : before.opened * (size?.amount || 1);
       if (sealed === null) {
         errors.push({id, field: 'sealed', text: (item.name || 'สินค้า') + ': จำนวนของยังไม่เปิดต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป'});
         continue;
@@ -39,9 +36,8 @@ const StockCountCore = (() => {
         errors.push({id, field: 'opened', text: (item.name || 'สินค้า') + ': จำนวนของเปิดใช้แล้วต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'});
         continue;
       }
-      const size = sizeOf(item);
-      const opened = round(size ? measured / size.amount : measured);
-      if (Math.abs((size ? opened * size.amount : opened) - measured) > 1e-8) {
+      const opened = openedRaw ? round(size ? measured / size.amount : measured) : before.opened;
+      if (openedRaw && Math.abs((size ? opened * size.amount : opened) - measured) > 1e-8) {
         errors.push({id, text: 'จำนวนของเปิดละเอียดเกินกว่าระบบจะบันทึกได้ (4 ตำแหน่งของหน่วยบรรจุ)'}); continue;
       }
       const reserved = typeof stockReservationBreakdown === 'function'
@@ -52,7 +48,7 @@ const StockCountCore = (() => {
         sealed + opened + .00005 < packageNeed + openNeed + flexibleNeed;
       rows.push({id, name: item.name || 'ไม่ระบุชื่อ', code: item.code || '', unit: item.unit || 'หน่วย', size: item.size || '',
         contentUnit: size?.unit || item.unit || 'หน่วย', contentSize: size?.amount || 1,
-        before: {...before}, counted: {sealed, opened}, measured,
+        before: {...before}, counted: {sealed, opened}, countedFields, measured,
         delta: {sealed: round(sealed - before.sealed), opened: round(opened - before.opened)},
         valueDelta: round((sealed + opened - before.sealed - before.opened) * (Number(item.avgCost) || 0)),
         avgCost: Number(item.avgCost) || 0, blocked});
@@ -73,8 +69,8 @@ const StockCountCore = (() => {
       mode: meta.mode, items: review.rows.map(row => ({...row, before: {...row.before}, counted: {...row.counted}, delta: {...row.delta}}))};
     if (meta.mode === 'apply') for (const row of review.rows) {
       const item = staged.stock.find(x => String(x.id) === row.id);
-      item.qty = row.counted.sealed;
-      item.openQty = row.counted.opened;
+      if (row.countedFields.sealed) item.qty = row.counted.sealed;
+      if (row.countedFields.opened) item.openQty = row.counted.opened;
     }
     staged.stockCounts.push(record);
     return {staged, record, review};
