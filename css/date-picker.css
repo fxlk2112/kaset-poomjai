@@ -1,0 +1,122 @@
+@media screen {
+  html[data-appearance] :is(body, body.concept) input:is([type="date"], [type="time"], [type="month"], [type="datetime-local"]) {
+    --input-radius:12px;
+    min-height:44px;
+    min-width:0;
+    border:1px solid var(--control-border);
+    border-radius:12px;
+    background-color:var(--input-bg);
+    color:var(--text);
+    font-variant-numeric:tabular-nums;
+  }
+  html[data-appearance] .field-invalid input:is([type="date"], [type="time"], [type="month"], [type="datetime-local"]) {
+    border-color:var(--red);
+  }
+  html.farm-date-enhanced[data-appearance] :is(body,body.concept) input[type="date"] {
+    --input-fill:var(--input-bg) var(--date-field-icon) no-repeat left 11px center / 16px;
+    --date-field-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23566b61' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4m8-4v4M3 10h18'/%3E%3C/svg%3E");
+    cursor:pointer;
+    text-align:start;
+    padding-inline:36px 10px;
+  }
+  html.farm-date-enhanced[data-theme="dark"] :is(body,body.concept) input[type="date"] {
+    --date-field-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a6c9b6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4m8-4v4M3 10h18'/%3E%3C/svg%3E");
+  }
+  html.farm-date-enhanced input[type="date"]::-webkit-calendar-picker-indicator { display:none; }
+  html.farm-date-enhanced input[type="date"]::-webkit-date-and-time-value { text-align:start; }
+  html.farm-date-enhanced input[type="date"]:is(:disabled,[readonly]) { cursor:default; }
+  html[data-appearance] :is(body,body.concept) input[type="date"][data-date-open] {
+    border-color:var(--focus);
+    outline:1px solid var(--focus);
+    outline-offset:1px;
+  }
+
+  #farmDatePicker {
+    box-sizing:border-box;
+    position:fixed;
+    inset:auto;
+    width:322px;
+    margin:0;
+    padding:12px;
+    overflow:auto;
+    overscroll-behavior:contain;
+    border:1px solid var(--control-border);
+    border-radius:17px;
+    background:var(--surface);
+    color:var(--text);
+    box-shadow:var(--shadow-lg);
+    font:inherit;
+  }
+  #farmDatePicker .fdp-header {
+    display:grid;
+    grid-template-columns:44px minmax(0,1fr) 44px;
+    align-items:center;
+    gap:4px;
+    margin-bottom:4px;
+  }
+  #farmDatePicker .fdp-month {
+    margin:0;
+    color:var(--text);
+    font-size:15px;
+    font-weight:700;
+    text-align:center;
+  }
+  #farmDatePicker button {
+    display:grid;
+    place-items:center;
+    min-height:42px;
+    margin:0;
+    padding:0 4px;
+    border:1px solid transparent;
+    border-radius:10px;
+    background:transparent;
+    color:var(--text);
+    box-shadow:none;
+    font:inherit;
+    font-size:14px;
+    cursor:pointer;
+  }
+  #farmDatePicker button:not(:disabled,[aria-disabled="true"]):hover { background:var(--surface-heading); }
+  #farmDatePicker button:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
+  #farmDatePicker button.fdp-arrow {
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    background:var(--surface-subtle);
+    font-size:22px;
+    line-height:1;
+  }
+  #farmDatePicker .fdp-grid {
+    width:100%;
+    margin:0;
+    border:0;
+    border-collapse:separate;
+    border-spacing:0;
+    table-layout:fixed;
+    background:transparent;
+  }
+  #farmDatePicker :is(th,td) { padding:0; border:0; background:transparent; text-align:center; }
+  #farmDatePicker th { height:28px; color:var(--muted); font-size:12px; font-weight:600; }
+  #farmDatePicker td button { width:100%; font-variant-numeric:tabular-nums; }
+  #farmDatePicker button[aria-current="date"]:not([aria-pressed="true"]) { border-color:var(--primary-edge); }
+  #farmDatePicker button[aria-pressed="true"] {
+    border-color:var(--primary-edge);
+    border-radius:50%;
+    background:var(--primary);
+    color:var(--on-primary);
+    font-weight:700;
+  }
+  #farmDatePicker button[aria-pressed="true"]:not([aria-disabled="true"]):hover { background:var(--primary); }
+  #farmDatePicker button:is(:disabled, [aria-disabled="true"]) { color:var(--muted); opacity:.46; cursor:default; }
+  #farmDatePicker .fdp-footer {
+    display:flex;
+    align-items:center;
+    gap:4px;
+    margin-top:8px;
+    padding-top:5px;
+    border-top:1px solid var(--line);
+  }
+  #farmDatePicker .fdp-footer button { min-height:44px; padding-inline:10px; font-size:13px; }
+  #farmDatePicker .fdp-footer button[hidden] { display:none; }
+  #farmDatePicker [data-date-action="close"] { margin-left:auto; }
+}
