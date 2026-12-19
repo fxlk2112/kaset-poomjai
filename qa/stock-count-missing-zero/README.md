@@ -11,3 +11,10 @@
 - Local synthetic QA account browser: counted one fertilizer, selected one uncounted item in the review, saw the explicit confirmation, and verified the review changed that item from 20 to 0 while two other uncounted products remained. Did not click the final save/apply button. Temporary browser tab was closed.
 - Responsive readback at 390 × 844: document width 380px, with the uncounted product list, checkboxes, search and action visible without horizontal page overflow. The viewport override was reset afterward.
 - Production account stock, inventory, Lark, and API data were not changed or used for this test.
+
+## Production release
+
+- User approval: `APPROVE_PRODUCTION_DEPLOY` for source commit `725247c59251572fc5a75d8d4051e93000dd6a19`.
+- Cloudflare Pages production deployment: `63dec567-3769-4b1b-98f5-21c8bc1707f0`; immutable URL `https://63dec567.farmultimate-solutions.pages.dev/`; canonical URL `https://farmultimate-solutions.pages.dev/`.
+- `index.html`, `sw.js`, `js/stock-count-core.js`, `js/stock-count.js` and `css/stock-count.css` returned HTTP 200 with the expected MIME type and matched the validated Pages artifact after normalizing Cloudflare line endings. The canonical API health check confirmed document capability and `SAFE_OFF` after deployment.
+- No live stock count was submitted or applied. Git `master` and `develop` were not pushed or merged; draft integration PR #32 remains open. The unrelated `flytechfarm` Worker Build uses repository root with `npx wrangler versions upload`, which fails with `Missing entry-point to Worker script or to assets directory`; its settings and deployed Worker were not changed.
