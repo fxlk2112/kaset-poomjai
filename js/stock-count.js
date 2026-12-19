@@ -1,16 +1,16 @@
 /* Current physical stock count. Drafts stay with the signed-in account. */
 const StockCount = {
-  active: false, view: 'form', scope: 'medicine', category: '', query: '', draft: null, review: null, message: '', busy: false,
+  active: false, view: 'form', scope: 'medicine', category: '', query: '', missingScope: 'never', draft: null, review: null, message: '', busy: false,
   owner() { return String((typeof Auth !== 'undefined' && Auth.session?.email) || 'local-preview').toLowerCase(); },
   key() { return 'farmult-stock-count-draft:' + this.owner(); },
   persist() {
     try { sessionStorage.setItem(this.key(), JSON.stringify(this.draft)); return true; }
     catch (_) { this.message = 'เก็บร่างในแท็บนี้ไม่ได้ กรุณาอย่าปิดหน้าจนกว่าจะบันทึก'; return false; }
   },
-  open(itemId) {
+  open(itemId, view = 'form') {
     if (stockIsSharedView()) { toast('ตรวจนับได้เฉพาะสต็อกของบัญชีนี้'); return; }
     if (document.getElementById('modalRoot')?.firstElementChild) closeModal();
-    this.active = true; this.view = 'form'; this.review = null; this.message = '';
+    this.active = true; this.view = view === 'missing' ? 'missing' : 'form'; this.review = null; this.message = '';
     const owner = this.owner();
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(this.key()) || 'null'); } catch (_) {}
@@ -18,9 +18,11 @@ const StockCount = {
       : {owner, snapshot: StockCountCore.snapshot(S), entries: {}, note: ''};
     this.scope = itemId ? 'all' : 'medicine';
     this.category = '';
+    this.missingScope = 'never';
     this.query = itemId ? String(S.stock.find(x => String(x.id) === String(itemId))?.name || '') : '';
     rerender(); window.scrollTo(0, 0);
   },
+  openMissing() { this.open(null, 'missing'); },
   close() { this.active = false; this.review = null; this.message = ''; rerender(); },
   reset() {
     App.confirm('เริ่มตรวจนับใหม่?', 'จำนวนที่กรอกไว้ในร่างนี้จะถูกล้าง แต่ผลนับที่เคยบันทึกยังอยู่', () => {
@@ -122,6 +124,14 @@ const StockCount = {
       return !entered && ((Number(item.qty) || 0) > 0 || (Number(item.openQty) || 0) > 0);
     });
   },
+  neverCountedItems() {
+    const counted = new Set((S.stockCounts || []).flatMap(record => (record.items || []).map(row => String(row.id))));
+    return this.remainingItems().filter(item => !counted.has(String(item.id)));
+  },
+  setMissingScope(value) {
+    this.missingScope = value === 'all' ? 'all' : 'never';
+    rerender();
+  },
   searchMissing(value) {
     const q = String(value || '').trim().toLocaleLowerCase('th').replace(/\s+/g, ' ');
     document.querySelectorAll('.sc-missing-row').forEach(row => { row.hidden = !row.dataset.search.includes(q); });
@@ -151,10 +161,13 @@ const StockCount = {
         this.check();
       });
   },
-  missingHtml() {
-    const remaining = this.remainingItems();
-    if (!remaining.length) return '';
-    return `<details class="sc-missing"><summary><span><b>ยังไม่ได้ตรวจ ${remaining.length} รายการที่ระบบมียอด</b><small>เลือกเฉพาะสินค้าที่ตรวจแล้วว่าไม่มีของ</small></span></summary>
+  missingHtml(standalone = false) {
+    const remaining = standalone && this.missingScope === 'never' ? this.neverCountedItems() : this.remainingItems();
+    if (!remaining.length) return standalone ? '<div class="empty">ไม่พบสินค้าที่ยังไม่เคยนับและยังมียอด ลองดู “สินค้าที่ยังมียอดทั้งหมด” หากต้องการตรวจซ้ำ</div>' : '';
+    const heading = standalone
+      ? this.missingScope === 'never' ? `ยังไม่เคยนับ ${remaining.length} รายการที่ระบบมียอด` : `สินค้าที่ยังมียอด ${remaining.length} รายการ`
+      : `ยังไม่ได้ตรวจ ${remaining.length} รายการที่ระบบมียอด`;
+    return `<details class="sc-missing" ${standalone ? 'open' : ''}><summary><span><b>${heading}</b><small>เลือกเฉพาะสินค้าที่ตรวจแล้วว่าไม่มีของจริง</small></span></summary>
       <p>รายการจากทุกหมวด ไม่ขึ้นกับตัวกรองหน้าก่อน · สินค้าที่กรอกจำนวนบางช่องแล้วให้กลับไปแก้ในฟอร์ม · รายการที่ไม่เลือกจะคงยอดเดิม · รายการที่เลือกจะเป็น 0 เมื่อกดบันทึกและปรับยอดเท่านั้น</p>
       <input class="sc-missing-search" type="search" placeholder="ค้นชื่อ รหัส หรือหมวด" aria-label="ค้นรายการที่ยังไม่ได้ตรวจ" oninput="StockCount.searchMissing(this.value)">
       <div class="sc-missing-list">${remaining.map(item => {
@@ -165,6 +178,17 @@ const StockCount = {
       }).join('')}</div>
       <div class="sc-missing-actions"><span id="stockCountMissingSelection" role="status">ยังไม่ได้เลือกรายการ</span><button type="button" class="btn btn-outline" onclick="StockCount.markMissingZero()">ยืนยันว่ารายการที่เลือกไม่มีของ</button></div>
     </details>`;
+  },
+  missingPageHtml() {
+    const never = this.neverCountedItems().length, all = this.remainingItems().length;
+    return `<div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.history()">← กลับประวัติ</button><h2>ตรวจสินค้าที่ยังมีในระบบ</h2><button class="btn btn-ghost" onclick="StockCount.open()">กรอกจำนวนปกติ</button></div>
+      <p class="muted">ผลนับที่บันทึกไว้ยังอยู่ครบ สินค้าที่ไม่ได้ตรวจในรอบก่อนยังคงยอดเดิมไว้ เริ่มรอบใหม่ได้โดยเลือกเฉพาะรายการที่ตรวจแล้วว่าไม่มีของจริง ไม่ต้องนับสินค้าที่บันทึกไปแล้วซ้ำ</p>
+      <div class="sc-missing-switch" role="group" aria-label="แสดงสินค้าที่ยังมียอด">
+        <button type="button" class="btn ${this.missingScope === 'never' ? 'btn-primary' : 'btn-outline'}" aria-pressed="${this.missingScope === 'never'}" onclick="StockCount.setMissingScope('never')">ยังไม่เคยนับ (${never})</button>
+        <button type="button" class="btn ${this.missingScope === 'all' ? 'btn-primary' : 'btn-outline'}" aria-pressed="${this.missingScope === 'all'}" onclick="StockCount.setMissingScope('all')">สินค้าที่ยังมียอดทั้งหมด (${all})</button>
+      </div>
+      ${this.missingHtml(true)}
+      <p class="muted">การกดยืนยันจะเพิ่ม 0 เฉพาะรายการที่เลือกลงในร่าง จากนั้นตรวจผลต่างและกด “บันทึกและปรับยอด” อีกครั้ง สินค้ายังอยู่ในทะเบียนและประวัติ แต่จะไม่ขึ้นเมื่อกรองคลังเป็น “มีของ”</p>`;
   },
   filtered() {
     const q = this.query.trim().toLocaleLowerCase('th').replace(/\s+/g, ' ');
@@ -259,7 +283,7 @@ const StockCount = {
   history() { if (stockIsSharedView()) return; this.active = true; this.view = 'history'; this.message = ''; rerender(); window.scrollTo(0, 0); },
   historyHtml() {
     const records = (S.stockCounts || []).slice().reverse();
-    return `<div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ประวัติการตรวจนับ</h2><button class="btn btn-primary" onclick="StockCount.open()">เริ่มรอบนับใหม่</button></div>
+    return `<div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ประวัติการตรวจนับ</h2><button class="btn btn-outline" onclick="StockCount.openMissing()">ตรวจรายการที่ยังมีในระบบ</button><button class="btn btn-primary" onclick="StockCount.open()">เริ่มรอบนับใหม่</button></div>
       <p class="muted">ผลนับที่บันทึกไว้แยกจากใบเบิกและต้นทุนกิจกรรม</p>
       ${records.length ? records.map(record => `<details class="sc-history"><summary><span><b>${esc(dateLabel(record.date))}</b> · ${record.items?.length || 0} รายการ · ${record.mode === 'apply' ? 'ปรับยอดแล้ว' : 'บันทึกผลนับเท่านั้น'}</span><small>${esc(record.note || '')}</small></summary>
         <div class="sc-history-body">${(record.items || []).map(row => `<div><b>${esc(row.name)}${row.confirmedMissing ? ' · ยืนยันว่าไม่มีของ' : ''}</b><span>ของเต็ม ${fmtNum(row.before?.sealed)} → ${fmtNum(row.counted?.sealed)} ${esc(row.unit)}${row.countedFields?.sealed === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''} · ของเปิด ${fmtNum((row.before?.opened || 0) * (row.contentSize || 1))} → ${fmtNum((row.counted?.opened || 0) * (row.contentSize || 1))} ${esc(row.contentUnit || row.unit)}${row.countedFields?.opened === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''}</span></div>`).join('')}</div>
@@ -282,8 +306,8 @@ const StockCount = {
   render() {
     if (this.view !== 'history' && this.draft && this.draft.owner !== this.owner()) return '<div class="card"><h2>บัญชีเปลี่ยนแล้ว</h2><p>ปิดหน้าตรวจนับและเปิดใหม่ด้วยบัญชีปัจจุบัน</p><button class="btn btn-outline" onclick="StockCount.close()">กลับสต็อก</button></div>';
     return `<div class="sc-page">${this.message ? `<p id="stockCountMessage" class="sc-error sc-message" role="alert">${esc(this.message)}</p>` : ''}
-      ${this.view === 'history' ? this.historyHtml() : this.view === 'review' && this.review ? this.reviewHtml() : `
-      <div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ตรวจนับสต็อกยา</h2><button class="btn btn-ghost" onclick="StockCount.history()">ประวัติ</button></div>
+      ${this.view === 'history' ? this.historyHtml() : this.view === 'missing' ? this.missingPageHtml() : this.view === 'review' && this.review ? this.reviewHtml() : `
+      <div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ตรวจนับสต็อกยา</h2><button class="btn btn-ghost" onclick="StockCount.openMissing()">รายการที่ยังมีในระบบ</button><button class="btn btn-ghost" onclick="StockCount.history()">ประวัติ</button></div>
       <p class="muted">นับทีละส่วนได้: กรอกเฉพาะสินค้าและช่องที่ตรวจจริง วันนี้นับ 10 รายการก็บันทึก 10 รายการได้ พรุ่งนี้เริ่มรอบใหม่จากยอดล่าสุด · ช่องว่างคงยอดเดิม · กรอก 0 เฉพาะเมื่อนับแล้วไม่มีของจริง</p>
       <div class="sc-controls"><label><span>แสดง</span><select onchange="StockCount.setScope(this.value)"><option value="medicine" ${this.scope === 'medicine' ? 'selected' : ''}>ยาและสาร</option><option value="all" ${this.scope === 'all' ? 'selected' : ''}>ทุกสินค้า</option><option value="counted" ${this.scope === 'counted' ? 'selected' : ''}>รายการที่กรอกในรอบนี้</option></select></label>
         <label><span>ประเภทสาร / หมวด</span><select id="stockCountCategory" onchange="StockCount.setCategory(this.value)" aria-label="กรองประเภทสารหรือหมวดสินค้า">${this.categoryOptionsHtml()}</select></label>

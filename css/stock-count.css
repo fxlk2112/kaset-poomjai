@@ -63,6 +63,8 @@
 .sc-missing-row b,.sc-missing-row small { display:block; overflow-wrap:anywhere; }
 .sc-missing-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
 .sc-missing-actions button { min-height:44px; }
+.sc-missing-switch { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 12px; }
+.sc-missing-switch button { min-height:44px; }
 .sc-history summary { display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; list-style:none; }
 .sc-history summary small { color:var(--muted); }
 .sc-history summary::-webkit-details-marker { display:none; }

@@ -1,5 +1,12 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — STOCK-COUNT-AFTER-HISTORY
+
+- Owner: Codex; branch: `codex/stock-count-after-history`, based on released stock-count branch `9400af6`. SUCHA retains integration review for shared asset versions.
+- Scope / lock: Add a direct path from stock-count form/history to select positive-balance products that have no saved count history, with a separate all-positive view. Confirming a physically empty product starts a new zero-only count round and uses the existing review, reservation, stale-snapshot and apply checks. Preserve previous count records and untouched product balances. Files: `js/stock-count.js`, `css/stock-count.css`, stock-count UI tests, scoped QA, plus stock-count versions in `index.html` and cache version in `sw.js`.
+- Status: COMPLETE_LOCAL. `npm run check` passed 892/892 and relay validation 9/9; focused stock tests passed 18/18. Synthetic local browser QA showed the selected item alone in variance review and no horizontal overflow at 390px. No production stock data was submitted. See `qa/stock-count-after-history/README.md`.
+- Deployment: NOT_DEPLOYED. The earlier `APPROVE_PRODUCTION_DEPLOY` was tied to source commit `725247c`; this follow-up needs its own release approval.
+
 ## Task lock — STOCK-COUNT-MISSING-ZERO
 
 - Owner: Codex; branch: `codex/stock-count-missing-zero`, based on stock-count category branch `3621322`. SUCHA retains shared integration review.

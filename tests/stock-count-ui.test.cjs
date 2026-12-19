@@ -225,3 +225,42 @@ test('confirmed empty item cannot apply while its stock is reserved', () => {
   assert.match(count.message, /จองตามแผน/);
   assert.equal(context.S.stock.find(item => item.id === 'b').qty, 3);
 });
+
+test('a saved count can be followed by a zero-only round for products never counted', () => {
+  const {context, count, saves} = harness();
+  context.S.stock.push(
+    {id:'b',name:'ยาไม่มีของจริง',category:'ยากำจัดโรคพืช',unit:'ขวด',size:'1 ลิตร',qty:5,openQty:.25},
+    {id:'c',name:'ยายังรอตรวจ',category:'ยากำจัดวัชพืช',unit:'ขวด',size:'1 ลิตร',qty:7,openQty:0}
+  );
+  count.open(); count.set('a', 'sealed', '2'); count.check();
+  count.setNote('นับรายการแรกแล้ว');
+  context.document.getElementById = id => id === 'stockCountConfirm' ? {checked:true} : null;
+  count.save('apply');
+  assert.equal(context.S.stockCounts.length, 1);
+  assert.equal(context.S.stock.find(item => item.id === 'a').qty, 2);
+  assert.equal(context.S.stock.find(item => item.id === 'b').qty, 5);
+  assert.match(count.historyHtml(), /ตรวจรายการที่ยังมีในระบบ/);
+
+  count.openMissing();
+  assert.equal(count.view, 'missing');
+  assert.deepEqual(Array.from(count.neverCountedItems(), item => item.id).sort(), ['b', 'c']);
+  assert.match(count.missingPageHtml(), /ยาไม่มีของจริง/);
+  assert.doesNotMatch(count.missingHtml(true), /ยาทดสอบ/);
+  count.setMissingScope('all');
+  assert.match(count.missingHtml(true), /ยาทดสอบ/);
+  count.setMissingScope('never');
+  count.markMissingZero(['b']);
+  assert.equal(count.view, 'review');
+  assert.deepEqual(Array.from(count.review.rows, row => row.id), ['b']);
+  assert.equal(context.S.stock.find(item => item.id === 'b').qty, 5);
+  count.setNote('ตรวจชั้นยาอีกครั้ง พบว่ารายการนี้หมด');
+  count.save('apply');
+  assert.equal(saves.length, 2);
+  assert.equal(context.S.stockCounts.length, 2);
+  assert.deepEqual(Array.from(context.S.stockCounts[0].items, row => row.id), ['a']);
+  assert.deepEqual(Array.from(context.S.stockCounts[1].items, row => row.id), ['b']);
+  assert.equal(context.S.stock.find(item => item.id === 'a').qty, 2);
+  assert.equal(context.S.stock.find(item => item.id === 'b').qty, 0);
+  assert.equal(context.S.stock.find(item => item.id === 'b').openQty, 0);
+  assert.equal(context.S.stock.find(item => item.id === 'c').qty, 7);
+});
