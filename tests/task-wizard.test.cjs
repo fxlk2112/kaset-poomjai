@@ -122,7 +122,10 @@ function typeForm(){
   Object.assign(c,{S:{plots:[{id:'a',name:'A',sizeRai:1},{id:'b',name:'B',sizeRai:3}],cycles:[]},
     TYPE_LABELS:{work:'Work',spray:'Spray',fertilize:'Fertilize'},taskEditingId:'',taskCostItems:[],
     taskWaterSessions:[],defaultCostCat:()=>'',esc:String,fmtNum:String,plotById:(s,id)=>s.plots.find(p=>p.id===id),
+    ic:()=>'',cycleById:(s,id)=>s.cycles.find(r=>r.id===id),cycleAreaRai:(s,r)=>r.areaRai,
     ConceptWorkflows:{formSummary(){}}});
+  const data=read('js/data.js');
+  vm.runInContext(data.slice(data.indexOf('function taskPlotSelectionLabel('),data.indexOf('function taskPlotAllocations(')),c);
   c.Inspection.contextRefresh=()=>{};
   Object.assign(c.App,{_taskFormType:'work',_taskCostDrafts:{},taskToggleCost(){},taskToggleHarvest(){},taskProjectRefresh(){},costRateRefresh(){},taskPlotChange(){}});
   const app=read('js/app.js');
@@ -164,4 +167,24 @@ test('type changes preserve multiple plots and areas without showing stale singl
 test('type refresh does not activate a closed, editing or hydrating wizard',()=>{
   const {w,nodes,change}=typeForm();w.ready=false;nodes.taskMultiPlot.hidden=true;
   change('fertilize');assert.equal(nodes.taskMultiPlot.hidden,true);assert.equal(w.ready,false);
+});
+
+test('a second crop in the same plot keeps its own area and removes only its own row',()=>{
+  const {c,w,nodes,change}=typeForm();
+  c.S.plots[0].sizeRai=4;
+  c.S.cycles=[{id:'kale',plotId:'a',plant:'คะน้า',round:1,status:'active',areaRai:2},
+    {id:'corn',plotId:'a',plant:'ข้าวโพด',round:2,status:'active',areaRai:2}];
+  change('spray');w.togglePlots(true);w.selectPlot(0,true);
+  assert.match(nodes.taskMultiPlotRows.innerHTML,/เลือกรอบปลูก/);
+  w.plotField(0,'cycleId','kale');w.plotField(0,'areaRai','1.5');
+  assert.match(nodes.taskMultiPlotRows.innerHTML,/เพิ่มรอบปลูก · A/);
+  w.addPlotRound(0);
+  assert.deepEqual(Array.from(w.selections(),r=>r.cycleId),['kale','corn']);
+  assert.equal(nodes.t_material_area.value,3.5);
+  assert.match(nodes.taskMultiPlotTotal.textContent,/1 แปลง · 2 พื้นที่ · พื้นที่รวม 3.5 ไร่/);
+  assert.doesNotMatch(nodes.taskMultiPlotRows.innerHTML,/ต้นทุนรวมแปลง/);
+  w.selectPlot(0,false);assert.equal(w.selections().length,0);
+  w.selectPlot(0,true);assert.deepEqual(Array.from(w.selections(),r=>Number(r.areaRai)),[1.5,2]);
+  w.removePlotRound(1);assert.deepEqual(Array.from(w.selections(),r=>r.cycleId),['kale']);
+  assert.equal(nodes.t_material_area.value,1.5);
 });

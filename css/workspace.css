@@ -519,6 +519,9 @@ html[data-theme="dark"] .cost-price-warning { background:#392c20; color:#f2cfaa;
 .task-plot-check small,.task-plot-allocation small { display:block; color:var(--muted); }
 .task-plot-inputs { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; padding:8px 0 0 30px; }
 .task-plot-inputs .field { min-width:0; margin:0; }
+.task-plot-inputs+.task-plot-inputs { margin-top:8px; border-top:1px solid var(--line); }
+.task-plot-add { margin:8px 0 0 30px; min-height:44px; max-width:calc(100% - 30px); white-space:normal; overflow-wrap:anywhere; }
+.task-plot-remove { grid-column:1/-1; justify-self:end; min-height:44px; }
 .task-plot-inputs select,.task-plot-inputs input { width:100%; min-width:0; }
 #taskMultiPlotTotal { display:block; padding:12px 0; font-weight:600; }
 .task-plot-allocation > div { padding:12px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }

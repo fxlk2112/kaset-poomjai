@@ -96,3 +96,37 @@ test('mixed opened and content rows cannot overdraw the same stock',()=>{
   data.costItems=[{...data.costItems[0],qty:.4,stockMode:'open'},{...data.costItems[0],qty:.4}];
   const before=JSON.stringify(s);assert.throws(()=>c.addTasksForPlots(s,data,selections),/พร้อมใช้/);assert.equal(JSON.stringify(s),before);
 });
+
+test('two crop cycles in one plot share the original stock usage and keep separate costs and history',()=>{
+  const {c,s,data}=setup();
+  s.plots[0].sizeRai=4;
+  s.cycles[0].areaRai=2;
+  s.cycles.push({id:'cb',plotId:'a',status:'active',areaRai:2});
+  const selections=[{plotId:'a',cycleId:'ca',areaRai:2},{plotId:'a',cycleId:'cb',areaRai:2}];
+  const tasks=c.addTasksForPlots(s,data,selections);
+  assert.deepEqual(Array.from(tasks,t=>t.cycleId),['ca','cb']);
+  assert.deepEqual(Array.from(tasks,t=>t.plotId),['a','a']);
+  assert.deepEqual(Array.from(tasks,t=>t.costItems[0].usageQty),[25,25]);
+  assert.deepEqual(Array.from(tasks,t=>t.cost),[19,19]);
+  assert.equal(tasks[0].batchId,tasks[1].batchId);
+  assert.equal(c.plotFinance(s,'a').cost,38);
+  assert.equal(c.cycleFinance(s,'ca').cost,19);
+  assert.equal(c.cycleFinance(s,'cb').cost,19);
+  assert.equal(s.stock[0].openQty,.4);
+  assert.equal(s.stock[0].qty,4);
+});
+
+test('same-plot allocations reject duplicate rounds, mixed whole-plot scope, and combined area overflow without writes',()=>{
+  const {c,s,data}=setup();
+  s.plots[0].sizeRai=4;
+  s.cycles[0].areaRai=3;
+  s.cycles.push({id:'cb',plotId:'a',status:'active',areaRai:3});
+  const rows=[{plotId:'a',cycleId:'ca',areaRai:3},{plotId:'a',cycleId:'cb',areaRai:2}];
+  const before=JSON.stringify(s);
+  assert.throws(()=>c.addTasksForPlots(s,data,rows),/พื้นที่ทำจริงรวมต้องไม่เกินขนาดแปลง/);
+  assert.throws(()=>c.addTasksForPlots(s,data,[rows[0],rows[0]]),/รอบปลูกซ้ำ/);
+  for(const mixed of [[rows[0],{...rows[1],cycleId:'__none__'}],[{...rows[1],cycleId:'__none__'},rows[0]]]){
+    assert.throws(()=>c.addTasksForPlots(s,data,mixed),/อย่างใดอย่างหนึ่ง/);
+  }
+  assert.equal(JSON.stringify(s),before);
+});

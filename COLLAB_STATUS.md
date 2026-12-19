@@ -1,5 +1,11 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — SPRAY-MULTIPLE-CYCLES
+
+- Owner Codex on `codex/spray-multiple-cycles` from the deployed `3a08197f`, with SUCHA integration review.
+- Scope covers activity target selection, area and stock allocation validation, review and receipt wording, CSS, version references and focused QA.
+- READY_FOR_REVIEW. NOT_DEPLOYED. Mobile preview at 390 px used synthetic data to select two rounds on one plot, reject excess area, review two proportional shares, and save to both rounds with one combined stock deduction. `npm run check` passed 913 tests and 9 relay checks.
+
 ## Task lock — FARM-UX-FOLLOWUP
 
 - Owner Codex on `codex/farm-ux-followup` from the deployed `031f3d36`, with SUCHA integration review.

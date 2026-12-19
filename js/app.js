@@ -8269,7 +8269,7 @@ function costAutoRateHtml(it) {
 App.costRateRefresh = function () {
   const multi = typeof TaskWizard !== 'undefined' && TaskWizard.active() && TaskWizard.usesPlots();
   const label = document.getElementById('t_status')?.value === 'planned' ? 'ปริมาณตามแผน' : 'ปริมาณที่ใช้จริง';
-  document.querySelectorAll('.ci-quantity-label').forEach(el => { el.textContent = label + (multi ? ' (รวมทุกแปลง)' : ''); });
+  document.querySelectorAll('.ci-quantity-label').forEach(el => { el.textContent = label + (multi ? ' (ใช้รวมก่อนแบ่ง)' : ''); });
   taskCostItems.forEach((it, i) => {
     const out = document.getElementById("ciAutoRate_" + i);
     if (out) out.textContent = costAutoRateHtml(it);
@@ -9857,11 +9857,10 @@ App.submitTask = function (e, editId, validateOnly) {
   } else {
     let created;
     let createdTasks;
-    let createdCount = 1;
     try {
       if (typeof TaskWizard !== 'undefined' && TaskWizard.active() && TaskWizard.usesPlots()) {
         const batch = addTasksForPlots(S, data, TaskWizard.selections());
-        createdTasks = batch; created = batch[0]; createdCount = batch.length;
+        createdTasks = batch; created = batch[0];
       } else { created = addTask(S, data); createdTasks = [created]; }
       createdTasks.forEach(task => scheduleNextRepeatingTask(S, task, taskDoneDate(task)));
     } catch (e) { toast(e.message); return false; }
@@ -9871,7 +9870,7 @@ App.submitTask = function (e, editId, validateOnly) {
       : data.revenue > 0 ? `บันทึกกิจกรรมแล้ว · รายรับ ${fmtMoney(data.revenue)} บาท`
       : data.cost > 0 ? `บันทึกกิจกรรมแล้ว · ต้นทุน ${fmtMoney(data.cost)} บาท`
       : "บันทึกกิจกรรมแล้ว";
-    toast(createdCount > 1 ? msg + ` · แยก ${createdCount} แปลง` : msg);
+    toast(createdTasks.length > 1 ? msg + ' · ' + taskPlotSelectionLabel(createdTasks) : msg);
     commit();
   }
   return false;

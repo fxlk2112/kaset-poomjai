@@ -59,7 +59,7 @@ const TaskWizard = {
     form.classList.add('task-wizard');form.noValidate=true;
     const first=form.querySelector('[data-task-step="0"]');
     const plots=document.createElement('section');plots.id='taskMultiPlot';
-    plots.innerHTML='<label class="option-box"><input type="checkbox" id="taskMultiPlotEnabled" onchange="TaskWizard.togglePlots(this.checked)"><span>ใช้ยา / ปุ๋ยเดียวกันหลายแปลง</span></label><div id="taskMultiPlotRows" hidden></div>';
+    plots.innerHTML='<label class="option-box"><input type="checkbox" id="taskMultiPlotEnabled" onchange="TaskWizard.togglePlots(this.checked)"><span>ใช้ยา / ปุ๋ยชุดเดียวกันหลายแปลงหรือหลายรอบปลูก</span></label><div id="taskMultiPlotRows" hidden></div>';
     document.getElementById('taskPlotCycleFields').before(plots);
     const compact=first.querySelector('.inspection-task-options');
     if(compact){[...compact.querySelectorAll('.field')].forEach(el=>first.append(el));compact.remove();}
@@ -171,33 +171,94 @@ const TaskWizard = {
       plotSettings.open = true;
     }
     const area=document.getElementById('t_material_area');area.readOnly=enabled;
-    document.querySelector('label[for="t_material_area"]').textContent=enabled?'พื้นที่ทำจริงรวมทุกแปลง (ไร่)':'พื้นที่ใช้ยา/ปุ๋ย (ไร่)';
+    document.querySelector('label[for="t_material_area"]').textContent=enabled?'พื้นที่ทำจริงรวม (ไร่)':'พื้นที่ใช้ยา/ปุ๋ย (ไร่)';
     if(!enabled){if(this.lastMultiActive){this.form.querySelectorAll('.ci-area').forEach(input=>{input.readOnly=false;});App.costAreaSetPlot();App.taskScopeChange();}this.lastMultiActive=false;App.taskProjectRefresh();return;}
     this.lastMultiActive=true;
-    rows.innerHTML=S.plots.map((plot,i)=>{
-      const row=this.plotSelections.find(r=>r.plotId===plot.id);
-      const cycles=S.cycles.filter(c=>c.plotId===plot.id&&c.status==='active');
-      const farm=(S.farms||[]).find(f=>f.id===plot.farmId);
-      const selectedCycle=cycles.find(c=>c.id===row?.cycleId);
-      const maxArea=selectedCycle?cycleAreaRai(S,selectedCycle):Number(plot.sizeRai)||0;
-      return `<div class="task-plot-choice"><label class="task-plot-check"><input type="checkbox" ${row?.selected?'checked':''} onchange="TaskWizard.selectPlot(${i},this.checked)"><span><b>${esc(plot.name)}</b>${farm?'<small>'+esc(farm.name)+'</small>':''}</span></label>${row?.selected?`<div class="task-plot-inputs"><div class="field"><label for="multiCycle${i}">รอบปลูก · ${esc(plot.name)}</label><select id="multiCycle${i}" onchange="TaskWizard.plotField(${i},'cycleId',this.value)"><option value="">เลือกรอบปลูก</option>${cycles.map(c=>`<option value="${esc(c.id)}" ${row.cycleId===c.id?'selected':''}>${esc(c.plant)} · ${fmtNum(cycleAreaRai(S,c))} ไร่ · รอบ ${esc(c.round||'-')}</option>`).join('')}<option value="__none__" ${row.cycleId==='__none__'?'selected':''}>ต้นทุนรวมแปลง (ไม่ผูกรอบ)</option></select></div><div class="field"><label for="multiArea${i}">พื้นที่ทำจริง (ไร่)</label><input id="multiArea${i}" type="number" min="0.0001" ${maxArea>0?'max="'+maxArea+'"':''} step="any" required value="${esc(row.areaRai)}" oninput="TaskWizard.plotField(${i},'areaRai',this.value)"></div></div>`:''}</div>`;
-    }).join('')+'<output id="taskMultiPlotTotal" aria-live="polite"></output>';
+    rows.innerHTML=S.plots.map((plot,i)=>this.plotChoiceHtml(plot,i)).join('')+'<output id="taskMultiPlotTotal" aria-live="polite"></output>';
     this.syncPlots();
+  },
+  plotChoiceHtml(plot, index) {
+    const selected=this.plotSelections.filter(row=>row.plotId===plot.id&&row.selected);
+    const cycles=S.cycles.filter(c=>c.plotId===plot.id&&c.status==='active');
+    const farm=(S.farms||[]).find(f=>f.id===plot.farmId);
+    const addRound=selected.length>0 && selected.length<cycles.length
+      && selected.every(row=>cycles.some(c=>c.id===row.cycleId));
+    return `<div class="task-plot-choice">
+      <label class="task-plot-check"><input id="multiPlot${index}" type="checkbox" ${selected.length?'checked':''} onchange="TaskWizard.selectPlot(${index},this.checked)"><span><b>${esc(plot.name)}</b>${farm?'<small>'+esc(farm.name)+'</small>':''}</span></label>
+      ${selected.map(row=>this.plotCycleHtml(plot,cycles,selected,row)).join('')}
+      ${addRound?`<button type="button" id="multiAddRound${index}" class="btn btn-outline task-plot-add" onclick="TaskWizard.addPlotRound(${index})">${ic('plus')} เพิ่มรอบปลูก · ${esc(plot.name)}</button>`:''}
+    </div>`;
+  },
+  plotCycleHtml(plot, cycles, selected, row) {
+    const index=this.plotSelections.indexOf(row);
+    const selectedCycle=cycles.find(c=>c.id===row.cycleId);
+    const maxArea=selectedCycle?cycleAreaRai(S,selectedCycle):Number(plot.sizeRai)||0;
+    const available=cycles.filter(c=>!selected.some(other=>other!==row&&other.cycleId===c.id));
+    const roundLabel=selectedCycle?' · รอบ '+(selectedCycle.round||'-'):'';
+    return `<div class="task-plot-inputs">
+      <div class="field"><label for="multiCycle${index}">รอบปลูก · ${esc(plot.name)}</label>
+        <select id="multiCycle${index}" required onchange="TaskWizard.plotField(${index},'cycleId',this.value)">
+          <option value="">เลือกรอบปลูก</option>
+          ${available.map(c=>`<option value="${esc(c.id)}" ${row.cycleId===c.id?'selected':''}>${esc(c.plant)} · ${fmtNum(cycleAreaRai(S,c))} ไร่ · รอบ ${esc(c.round||'-')}</option>`).join('')}
+          ${selected.length===1?`<option value="__none__" ${row.cycleId==='__none__'?'selected':''}>ต้นทุนรวมแปลง (ไม่ผูกรอบ)</option>`:''}
+        </select>
+      </div>
+      <div class="field"><label for="multiArea${index}">พื้นที่ทำจริง (ไร่)${esc(roundLabel)}</label>
+        <input id="multiArea${index}" type="number" min="0.0001" ${maxArea>0?'max="'+maxArea+'"':''} step="any" required value="${esc(row.areaRai)}" oninput="TaskWizard.plotField(${index},'areaRai',this.value)">
+      </div>
+      ${selected.length>1?`<button type="button" class="btn btn-ghost task-plot-remove" aria-label="เอารอบนี้ออก · ${esc(plot.name+roundLabel)}" onclick="TaskWizard.removePlotRound(${index})">${ic('x')} เอารอบนี้ออก</button>`:''}
+    </div>`;
   },
   selectPlot(index,selected) {
     const plot=S.plots[index];if(!plot)return;
-    let row=this.plotSelections.find(r=>r.plotId===plot.id);
-    if(!row){const cycles=S.cycles.filter(c=>c.plotId===plot.id&&c.status==='active');row={plotId:plot.id,areaRai:cycles.length===1?cycleAreaRai(S,cycles[0]):cycles.length?'':plot.sizeRai||'',cycleId:cycles.length===1?cycles[0].id:!cycles.length?'__none__':''};this.plotSelections.push(row);}
-    row.selected=selected;this.renderPlots();this.schedule();
+    const existing=this.plotSelections.filter(row=>row.plotId===plot.id);
+    if(!existing.length&&selected){
+      const cycles=S.cycles.filter(c=>c.plotId===plot.id&&c.status==='active');
+      const cycle=cycles.length===1?cycles[0]:null;
+      const cycleId=cycle?.id||(cycles.length?'':'__none__');
+      this.plotSelections.push({plotId:plot.id,cycleId,areaRai:cycle?cycleAreaRai(S,cycle):cycles.length?'':plot.sizeRai||'',selected:true});
+    }
+    existing.forEach(row=>{row.selected=selected;});
+    this.renderPlots();
+    document.getElementById('multiPlot'+index)?.focus?.({preventScroll:true});
+    this.schedule();
+  },
+  addPlotRound(index) {
+    const plot=S.plots[index];if(!plot)return;
+    const selected=this.selections().filter(row=>row.plotId===plot.id);
+    const cycles=S.cycles.filter(c=>c.plotId===plot.id&&c.status==='active');
+    if(!selected.length||!selected.every(row=>cycles.some(c=>c.id===row.cycleId)))return;
+    const available=cycles.filter(c=>!selected.some(row=>row.cycleId===c.id));
+    if(!available.length)return;
+    const next=available.length===1?available[0]:null;
+    const rowIndex=this.plotSelections.length;
+    this.plotSelections.push({plotId:plot.id,cycleId:next?.id||'',areaRai:next?cycleAreaRai(S,next):'',selected:true});
+    this.renderPlots();
+    document.getElementById((next?'multiArea':'multiCycle')+rowIndex)?.focus?.();
+    this.schedule();
+  },
+  removePlotRound(index) {
+    const row=this.plotSelections[index];
+    if(!row?.selected||this.selections().filter(other=>other.plotId===row.plotId).length<2)return;
+    this.plotSelections.splice(index,1);
+    const plotIndex=S.plots.findIndex(plot=>plot.id===row.plotId);
+    this.renderPlots();
+    const next=document.getElementById('multiAddRound'+plotIndex)||document.getElementById('multiPlot'+plotIndex);
+    next?.focus?.({preventScroll:true});
+    this.schedule();
   },
   plotField(index,key,value) {
-    const row=this.plotSelections.find(r=>r.plotId===S.plots[index]?.id);if(!row)return;
-    row[key]=value;
-    if(key==='cycleId') {
+    const row=this.plotSelections[index];if(!row?.selected)return;
+    if(key==='cycleId'){
+      row.cycleId=value;
       const cycle=cycleById(S,value);
       row.areaRai=cycle?cycleAreaRai(S,cycle):value==='__none__'?plotById(S,row.plotId)?.sizeRai||'':'';
       this.renderPlots();
-    } else this.syncPlots();
+      document.getElementById('multiCycle'+index)?.focus?.({preventScroll:true});
+    } else if(key==='areaRai'){
+      row.areaRai=value;
+      this.syncPlots();
+    }
     this.schedule();
   },
   syncPlots() {
@@ -209,9 +270,10 @@ const TaskWizard = {
     const total=rows.reduce((n,r)=>n+(Number(r.areaRai)||0),0);
     document.getElementById('t_material_area').value=total || '';
     this.form.querySelectorAll('.ci-area').forEach(input=>{input.value=total || '';input.readOnly=true;});
-    document.getElementById('taskMultiPlotTotal').textContent=`เลือก ${rows.length} แปลง · พื้นที่รวม ${fmtNum(total)} ไร่`;
-    document.getElementById('taskScopeSummary').textContent=`${rows.length} แปลง`;
-    document.getElementById('taskScopeSummaryDetail').textContent='แบ่งยอดตามพื้นที่ทำจริง · ประวัติแยกแต่ละแปลง';
+    const label=taskPlotSelectionLabel(rows);
+    document.getElementById('taskMultiPlotTotal').textContent=`เลือก ${label} · พื้นที่รวม ${fmtNum(total)} ไร่`;
+    document.getElementById('taskScopeSummary').textContent=label;
+    document.getElementById('taskScopeSummaryDetail').textContent='แบ่งยอดตามพื้นที่ทำจริง · ประวัติแยกตามรอบปลูก';
     App.costRateRefresh();ConceptWorkflows.formSummary();
     App.taskProjectRefresh();
   },
@@ -393,7 +455,7 @@ const TaskWizard = {
     if(this.usesPlots()){
       const section=document.createElement('section');section.className='task-plot-allocation';
       const tasks=taskPlotAllocations(S,this.batchData(),this.selections());
-      section.innerHTML='<h4>ยอดที่แบ่งให้แต่ละแปลง</h4>'+tasks.map(t=>`<div><strong>${esc(plotById(S,t.plotId)?.name)} · ${fmtNum(t.materialAreaRai)} ไร่</strong><small>${t.cycleId?esc(cycleById(S,t.cycleId)?.plant)+' · รอบ '+esc(cycleById(S,t.cycleId)?.round||'-'):'ต้นทุนรวมแปลง'}</small><ul>${t.costItems.map(ci=>`<li>${esc(ci.name||stockById(S,ci.stockId)?.name||'ค่าใช้จ่าย')} <b>${fmtNum(ci.usageUnit?ci.usageQty:ci.qty)} ${esc(unitLabel(ci.usageUnit||ci.unit||''))}</b> · ${fmtMoney(ci.totalCost)} บาท</li>`).join('')}</ul><b>รวม ${fmtMoney(Math.round(t.cost*100)/100)} บาท</b></div>`).join('');
+      section.innerHTML='<h4>ยอดที่แบ่งให้แต่ละพื้นที่</h4>'+tasks.map(t=>`<div><strong>${esc(plotById(S,t.plotId)?.name)} · ${fmtNum(t.materialAreaRai)} ไร่</strong><small>${t.cycleId?esc(cycleById(S,t.cycleId)?.plant)+' · รอบ '+esc(cycleById(S,t.cycleId)?.round||'-'):'ต้นทุนรวมแปลง'}</small><ul>${t.costItems.map(ci=>`<li>${esc(ci.name||stockById(S,ci.stockId)?.name||'ค่าใช้จ่าย')} <b>${fmtNum(ci.usageUnit?ci.usageQty:ci.qty)} ${esc(unitLabel(ci.usageUnit||ci.unit||''))}</b> · ${fmtMoney(ci.totalCost)} บาท</li>`).join('')}</ul><b>รวม ${fmtMoney(Math.round(t.cost*100)/100)} บาท</b></div>`).join('');
       breakdowns.append(section);
     }
     const stock=taskWizardStockPreview(S,document.getElementById('t_usecost').checked?taskCostItems:[],document.getElementById('t_status').value);
