@@ -27,7 +27,7 @@
   }
   html[data-appearance] { background:var(--bg); color:var(--text); scroll-padding-top:88px; scrollbar-color:var(--scroll-thumb) var(--scroll-track); scrollbar-width:thin; }
   html[data-appearance] :is(body,body.concept) { background:var(--bg); background-image:var(--scene-background); background-attachment:fixed; color:var(--text); }
-  html[data-appearance] #view { --radius:24px; --radius-sm:12px; }
+  html[data-appearance] #view { --radius:18px; --radius-sm:12px; }
   html[data-appearance] * { scrollbar-width:thin; scrollbar-color:var(--scroll-thumb) var(--scroll-track); }
   html[data-appearance] ::-webkit-scrollbar { width:10px; height:10px; }
   html[data-appearance] ::-webkit-scrollbar-track { background:var(--scroll-track); }
@@ -225,7 +225,7 @@
   html[data-appearance] :is(.task-photo-strip,.trial-photos,.stock-photos,.photo-list)>* { scroll-snap-align:start; }
   .appearance-toggle { flex:0 0 44px; width:44px!important; height:44px!important; border-radius:50%!important; }
   html[data-appearance] :is(body,body.concept) .topbar :is(.icon-btn,.cn-icon) { border-radius:50%; background:var(--surface-subtle); border-color:transparent; }
-  html[data-appearance] :is(body,body.concept) .fo-stats>button { background:var(--glass); border-color:var(--card-border); border-radius:20px; box-shadow:var(--shadow); }
+  html[data-appearance] body.concept .fo-stats { background:var(--glass); border:1px solid var(--card-border); border-radius:var(--radius); box-shadow:var(--shadow); }
   html[data-appearance] :is(body,body.concept) :is(.fo-project,.fo-day) { border-radius:16px; }
   html[data-appearance] #view .fo-day.selected { border-radius:16px; box-shadow:inset 0 0 0 1px var(--primary-edge); }
   html[data-appearance] .fo-day-dots i { background:var(--green); }
@@ -238,10 +238,9 @@
   html[data-appearance] :is(body,body.concept) .fo-plots .fo-plot-icon { background:var(--green-soft); color:var(--green-dark); }
   @media(min-width:900px) {
     html[data-appearance] .concept .topbar { top:12px; margin:12px 24px 0; width:calc(100% - 48px); border-radius:24px; }
-    html[data-appearance] #conceptSidebar { inset:12px auto 12px 12px; width:228px; border-radius:26px; }
+    html[data-appearance] #conceptSidebar { inset:12px auto 12px 12px; width:var(--rail-width); border-radius:20px; }
     html[data-appearance] .cn-link { border-radius:14px; }
   }
-  @media(min-width:900px) and (max-width:1100px) { html[data-appearance] #conceptSidebar { width:198px; } }
   html[data-appearance] .fo-project { transition:transform 260ms cubic-bezier(.2,.7,.2,1),background-color 180ms; }
   @media(hover:hover) { html[data-appearance] .fo-project:hover { transform:translateY(-3px); } }
   html[data-theme-changing] *,html[data-theme-changing] *::before,html[data-theme-changing] *::after { transition:none!important; }
@@ -295,10 +294,6 @@
     html[data-appearance] :is(.list-page-buttons,.list-navigation label) { justify-content:center; }
     .list-navigation { justify-content:center; text-align:center; }
     .appearance-panel { padding:18px; }
-    html[data-text-size=large] .fo-days { grid-template-columns:repeat(7,minmax(64px,1fr)); overflow-x:auto; padding-bottom:6px; scroll-snap-type:x proximity; }
-    html[data-text-size=large] .fo-day { scroll-snap-align:start; }
-    html[data-text-size=large] .fo-stats small { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-    html[data-text-size=large] .fo-stats em { font-size:.75rem; }
     html[data-appearance] .appearance-companion .topbar .preview-tag { display:none; }
     html[data-appearance] .appearance-companion .appearance-settings-link { font-size:12px; padding:8px; }
   }
@@ -319,26 +314,32 @@
   html[data-appearance] .appearance-companion #login { padding:22px; border:1px solid var(--card-border); }
 }
 
-/* Light dashboard surfaces need both a visible edge and a softly lit inner rim. */
+/* Workspace colours stay local to the signed-in app. Keep the print and companion palettes. */
 @media screen and (forced-colors: none) {
   html[data-appearance]:not([data-theme="dark"]) body.concept {
-    --scene-background:
-      radial-gradient(ellipse at 76% 3%, #f0eee6, transparent 52%),
-      radial-gradient(ellipse at 1% 17%, #c8d5ce, transparent 60%),
-      radial-gradient(ellipse at 98% 88%, #c5d4cb, transparent 62%),
-      linear-gradient(140deg, #d8e0d9, #e8e9e0 84%);
-    --glass:linear-gradient(145deg, rgb(255 255 255 / .25), transparent 72%) rgb(242 246 240 / .66);
-    --glass-edge:#97a99e;
-    --glass-detail-edge:#aab9af;
-    --glass-rim:rgb(255 255 255 / .76);
-    --glass-depth:inset 0 0 0 1px var(--glass-rim), 0 8px 24px -14px rgb(39 61 50 / .46), 0 2px 5px rgb(39 61 50 / .08);
+    --bg:#f2f5f3; --card:#fff; --surface:#fff; --surface-subtle:#f4f7f5; --surface-heading:#ecf2ef;
+    --text:#162f29; --muted:#586c66; --line:#e0e8e4; --card-border:#dce6e0;
+    --input-bg:#fbfdfc; --control-border:#849890;
+    --green:#087452; --green-dark:#096347; --green-deep:#094d39;
+    --green-soft:#e5f5ec; --green-light:#d6f0e2;
+    --primary:#076749; --primary-edge:#076749; --focus:#087452;
+    --shadow:0 2px 4px rgb(12 46 34 / .025),0 6px 16px rgb(12 46 34 / .025);
+    --scene-background:radial-gradient(ellipse at 8% 0%, #e2eee8, transparent 55%);
+    --glass:rgb(255 255 255 / .97);
+  }
+  html[data-appearance][data-theme="dark"] body.concept {
+    --bg:#101917; --card:#192421; --surface:#1c2925; --surface-subtle:#21312c; --surface-heading:#263932;
+    --text:#eef6f1; --muted:#afc2b9; --card-border:#30433c; --line:#31433c; --control-border:#6c867c;
+    --input-bg:#141f1c; --green:#7bd6ac; --green-dark:#9ce5c1; --green-deep:#b9efcf;
+    --primary:#166447; --primary-edge:#428967; --green-soft:#203e32; --green-light:#2b503f;
+    --glass:var(--card);
   }
 
   html[data-appearance]:not([data-theme="dark"]) .concept :is(.topbar,#conceptSidebar,.bottomnav,.fo-mobile-nav),
   html[data-appearance]:not([data-theme="dark"]) .concept #view :is(.fo-card,.fo-week,.rp-controls,.rp-metric,.rp-card) {
     background:var(--glass);
-    border-color:var(--glass-edge);
-    box-shadow:var(--glass-depth);
+    border-color:var(--card-border);
+    box-shadow:var(--shadow);
   }
 
   html[data-appearance]:not([data-theme="dark"]) .concept #app :is(.bottomnav,.fo-mobile-nav) {
@@ -346,30 +347,6 @@
     backdrop-filter:blur(12px);
   }
 
-  html[data-appearance]:not([data-theme="dark"]) .concept #view :is(.fo-project,.fo-day:not(.selected)) {
-    border-color:var(--glass-detail-edge);
-    box-shadow:inset 0 0 0 1px var(--glass-rim);
-  }
-
-  html[data-appearance]:not([data-theme="dark"]) .concept #view .fo-project { background:rgb(109 136 121 / .09); }
-  html[data-appearance]:not([data-theme="dark"]) .concept #view .fo-day:not(.selected) { background:rgb(255 255 255 / .28); }
-  html[data-appearance]:not([data-theme="dark"]) .concept #view .fo-day:not(.selected):hover { background:var(--green-soft); }
-
-  @media (min-width:900px) {
-    html[data-appearance]:not([data-theme="dark"]) .concept #view .fo-stats>button {
-      border-color:var(--glass-edge);
-      box-shadow:var(--glass-depth);
-    }
-  }
-  @media (max-width:899px) {
-    html[data-appearance]:not([data-theme="dark"]) .concept #view .fo-stats {
-      border-color:var(--glass-edge);
-      box-shadow:var(--glass-depth);
-    }
-    html[data-appearance]:not([data-theme="dark"]) .concept #view .fo-day:not(.selected) {
-      box-shadow:inset 0 0 0 1px var(--glass-detail-edge), inset 0 2px 0 var(--glass-rim);
-    }
-  }
 }
 
 html[data-motion=calm] *,html[data-motion=calm] *::before,html[data-motion=calm] *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }

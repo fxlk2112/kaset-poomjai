@@ -66,6 +66,7 @@ test('cards enter only on native-scroll intersection, once per scene, and resume
   const h=motionHarness();h.api.mount(h.view,'overview');h.frame();
   assert.equal(h.animations.length,0);assert.equal(h.nodes[1].dataset.reveal,undefined);
   h.observers.at(-1).enter(h.nodes[0]);assert.equal(h.animations.length,1);
+  assert.ok(h.animations[0].frames.every(frame=>frame.opacity>0 && !frame.transform),'visible controls stay in place during entry');
   h.animations[0].finish();await flush();
   h.api.mount(h.view,'overview');h.frame();
   assert.equal(h.observers.at(-1).targets.length,1);assert.equal(h.observers.at(-1).targets[0],h.nodes[1]);

@@ -1,5 +1,12 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — FARM-UI-READING
+
+- Owner: Codex. Branch: `codex/farm-ui-reading` from `7ff06bf` (current Pages UI, includes develop). SUCHA integration review for shared files.
+- Scope: Thai working UI typography, navigation and layouts across desktop and mobile, overview, landing, card motion, stock toolbar, scoped CSS and version references, demo and QA. Preserve accounting, API and print contracts.
+- Status: READY_FOR_REVIEW. Local preview only, NOT_DEPLOYED. No remote changes.
+- Validation: 899 tests, 9 relay messages and browser readbacks in `qa/farm-ui-reading/README.md`.
+
 ## Task lock — STOCK-COUNT-EDIT-HISTORY
 
 - Owner: Codex; branch: `codex/stock-count-edit-history`, based on `7bc2429` (stock-count after saved history). SUCHA retains integration review for shared asset versions.

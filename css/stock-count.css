@@ -84,8 +84,10 @@
 .sc-correction-original { display:grid; gap:4px; padding:14px 16px; margin:14px 0; border:1px solid var(--line); border-radius:12px; background:var(--card); }
 .sc-correction-fields { margin:16px 0 10px; }
 @media(max-width:639px) {
-  .stock-toolbar .stock-count-trigger { grid-column:1 / -1; grid-row:2; }
-  .stock-toolbar .stock-issue-trigger { grid-column:1 / -1; grid-row:3; }
+  /* Count and withdraw share the second line. Let the history action flow below. */
+  .stock-toolbar .stock-count-trigger { grid-column:1; }
+  .stock-toolbar .stock-issue-trigger { grid-column:2 / -1; grid-row:auto; }
+  .stock-toolbar .stock-issue-trigger + .stock-issue-trigger { grid-column:1 / -1; }
   .sc-top h2 { order:3; flex-basis:100%; font-size:1.2rem; }
   .sc-controls { grid-template-columns:1fr; }
   .sc-row { grid-template-columns:1fr; gap:12px; padding:14px; }

@@ -26,6 +26,22 @@ test('week navigation handles months, leap days and Buddhist-year labels without
   assert.equal(h.run(`overviewValidDate('2026-02-30')`),false);assert.equal(h.run(`overviewValidDate('2026-13-01')`),false);
   assert.match(h.run(`overviewDate('2026-11-27',true)`),/2569/);
 });
+test('compact days keep their full accessible date and month context, including a year boundary',()=>{
+  const h=harness();
+  assert.match(h.run("overviewWeekTitle(overviewWeek('2026-11-18'))"),/พฤศจิกายน 2569/);
+  const html=h.run("overviewWeekHtml('2027-01-01','2026-12-31')");
+  assert.match(html,/28 ธ.ค. – 3 ม.ค./);
+  assert.match(html,/aria-pressed="true"[^>]*aria-label="[^"]*1 มกราคม 2570[^"]*"[^>]*><span>ศ.<\/span><b>1<\/b>/);
+  assert.equal((html.match(/class="fo-day[ "]/g)||[]).length,7);
+});
+test('day progress counts only completed work in the filtered day and omits empty days',()=>{
+  const h=harness();
+  h.run(`S.tasks=['done','failed','planned','done'].map((status,i)=>({
+    status,id:String(i),date:'2026-11-27',doneDate:'2026-11-27',plotId:i===3?'other':'picked'
+  })); const scoped=overviewFilteredState(S,'picked');`);
+  assert.match(h.run("overviewDayProgress(overviewModel(scoped,todayISO(),todayISO()))"),/33%/);
+  assert.equal(h.run("overviewDayProgress(overviewModel(scoped,'2026-11-29',todayISO()))"),'');
+});
 test('overview shows each crop age from its own planting date, independent of the selected work day',()=>{
   const h=harness();
   h.run(`S.plots=[{id:'mixed',name:'แปลง D',sizeRai:4,status:'active'}];

@@ -47,6 +47,31 @@ if (process.argv.includes('--trials')) {
   }));
 }
 if(process.argv.includes('--demo')) state=require('./demo-state.cjs').buildDemoState(today);
+const showcase = process.argv.includes('--showcase');
+if (showcase) {
+  state = require('./demo-state.cjs').buildDemoState(today);
+  const titles = ['ให้น้ำข้าวโพดหวานช่วงเช้า','ตรวจความชื้นในแปลงคะน้า','ตรวจระบบน้ำหยด'];
+  state.projects = ['ข้าวโพดหวานฤดูหนาว','ติดตามการเติบโตของคะน้า'].map((name,i) => ({
+    id:'sample-project-'+i, code:'PRJ-0'+(i+1), name, plotId:state.plots[i].id,
+    cycleId:'demo-cycle-active-'+i, startDate:day(-30+i*3), status:'active',
+    stages:[{id:'care-'+i, name:'ดูแลแปลง', order:1}], createdAt:Date.now()
+  }));
+  state.plots.forEach((plot,i) => {
+    plot.name = ['แปลง A','แปลง B','แปลง C'][i];
+    const project = state.projects[i];
+    for (const t of state.tasks.filter(t=>t.cycleId==='demo-cycle-active-'+i)) {
+      t.title = t.title.replace('[ตัวอย่าง] ','');
+      if (t.date===today) {
+        t.title = titles[i];
+        t.time = ['07:30','10:00','15:30'][i];
+        if (!i) Object.assign(t,{status:'done',doneDate:today,doneTime:'07:45'});
+      }
+      if (project && ['inspect','fertilize','water','work'].includes(t.type)) {
+        Object.assign(t,{projectId:project.id,projectStageId:project.stages[0].id,planTracked:true});
+      }
+    }
+  });
+}
 if(process.argv.includes('--empty')) state={...state,plots:[],cycles:[],tasks:[],stock:[],sales:[],equipment:[],trials:[],water:{sources:[],systems:[],logs:[]}};
 const teamDb=process.argv.includes('--team')?require('./local-d1.cjs').localD1():null;
 const teamPhotos=teamDb?require('./local-r2.cjs').localR2():null;
@@ -75,7 +100,9 @@ http.createServer(async(req,res)=>{
     if(url.pathname==='/__preview/bootstrap.js'){
       const session={email:'preview@example.invalid',name:'ฟาร์มตัวอย่าง',token:'preview-only'};
       const bootstrap=`if(!localStorage.getItem('farm-preview-interior-v1')){localStorage.setItem('farm-preview-interior-v1','1');localStorage.setItem('kaset-poomjai-v51::preview@example.invalid',${JSON.stringify(JSON.stringify(state))});localStorage.setItem('farmult-cloud-ts-v1::preview@example.invalid','1000');}localStorage.setItem('farmult-session-v1',${JSON.stringify(JSON.stringify(session))});localStorage.setItem('farmult-data-owner','preview@example.invalid');if(!localStorage.getItem('farmult-theme'))localStorage.setItem('farmult-theme','dark');`;
-      return send(res,200,types['.js'],bootstrap);
+      const localApi = "window.FARMULTIMATE_PUBLIC_API_URL = location.origin + '/__preview/api';";
+      const light = "if(!localStorage.getItem('farmult-theme'))localStorage.setItem('farmult-theme','light');";
+      return send(res,200,types['.js'],localApi + (showcase ? light : '') + bootstrap);
     }
     if(url.pathname==='/__preview/api'&&req.method==='POST'){
       await teamReady;

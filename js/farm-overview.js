@@ -65,16 +65,28 @@ function overviewTaskRow(t,{future=false}={}) {
     <button class="fo-task-detail" aria-label="${esc('ดูรายละเอียด: '+label)}" onclick="${overviewApp('viewTask',t.id)}">${/^\d{2}:\d{2}$/.test(time||'')?`<span>${ic('clock')}${esc(time)}</span>`:''}${ic('chevron')}</button>
   </article>`;
 }
-function overviewWeekHtml(selected,today,model=overviewModel(S,selected,today)) {
+function overviewWeekTitle(week) {
+  const start=week[0], end=week[6];
+  if(start.slice(0,7)===end.slice(0,7)) {
+    return new Date(start+'T12:00:00').toLocaleDateString('th-TH',{month:'long',year:'numeric'});
+  }
+  return overviewDate(start)+' – '+overviewDate(end);
+}
+function overviewDayProgress(model) {
+  const total=model.onDay.length;
+  if(!total)return '';
+  const percent=Math.round(100*model.done.length/total);
+  return `<span class="fo-day-progress" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="${percent} 100"/></svg>${percent}%</span>`;
+}
+function overviewWeekHtml(selected,today) {
   const week=overviewWeek(selected),days=['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
   const tasks=overviewFilteredState(S,FarmOverview.selectedPlot).tasks;
   return `<section class="fo-week" aria-label="เลือกวันและแปลง">
-    <div class="fo-week-top"><div class="fo-week-controls"><button aria-label="สัปดาห์ก่อนหน้า" onclick="${overviewAction('shift',-7)}">${ic('chevron')}</button><strong>${week.includes(today)?'สัปดาห์นี้':overviewDate(week[0])+' – '+overviewDate(week[6])}</strong><button aria-label="สัปดาห์ถัดไป" onclick="${overviewAction('shift',7)}">${ic('chevron')}</button>${selected!==today?'<button class="fo-today-button" onclick="FarmOverview.select(todayISO())">กลับวันนี้</button>':''}</div>
-    ${model.overdue.length?`<button class="fo-week-warning" onclick="FarmOverview.showOverdue()">${ic('alert')}เลยกำหนด ${model.overdue.length} งาน <u>ดูงาน</u></button>`:''}
+    <div class="fo-week-top"><div class="fo-week-controls"><button aria-label="สัปดาห์ก่อนหน้า" onclick="${overviewAction('shift',-7)}">${ic('chevron')}</button><strong>${overviewWeekTitle(week)}</strong><button aria-label="สัปดาห์ถัดไป" onclick="${overviewAction('shift',7)}">${ic('chevron')}</button>${selected!==today?'<button class="fo-today-button" onclick="FarmOverview.select(todayISO())">กลับวันนี้</button>':''}</div>
     <label class="fo-filter"><span class="fo-sr">เลือกแปลง</span><select aria-label="เลือกแปลง" onchange="FarmOverview.filter(this.value)"><option value="">ทุกแปลง</option><option value="__central__" ${FarmOverview.selectedPlot==='__central__'?'selected':''}>งานส่วนกลาง</option>${S.plots.map(p=>`<option value="${esc(p.id)}" ${FarmOverview.selectedPlot===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
     <div class="fo-days" role="group" aria-label="วันในสัปดาห์">${week.map((date,i)=>{
       const list=tasks.filter(t=>overviewTaskDate(t)===date),label=overviewDate(date,true)+' · '+list.length+' งาน';
-      return `<button class="fo-day${date===selected?' selected':''}" aria-pressed="${date===selected}" ${date===today?'aria-current="date"':''} aria-label="${esc(label)}" title="${esc(label)}" onclick="${overviewAction('select',date)}"><span>${days[i]}</span><b>${overviewDate(date)}</b><small>${date===today?'วันนี้':list.length?list.length+' งาน':'ไม่มีงาน'}</small><span class="fo-day-dots" aria-hidden="true">${list.slice(0,3).map(t=>`<i class="${t.status==='done'?'done':t.status==='failed'?'failed':'pending'}"></i>`).join('')}</span></button>`;
+      return `<button class="fo-day${date===selected?' selected':''}" aria-pressed="${date===selected}" ${date===today?'aria-current="date"':''} aria-label="${esc(label)}" title="${esc(label)}" onclick="${overviewAction('select',date)}"><span>${days[i]}</span><b>${Number(date.slice(-2))}</b><small>${date===today?'วันนี้':list.length?list.length+' งาน':'ไม่มีงาน'}</small><span class="fo-day-dots" aria-hidden="true">${list.slice(0,3).map(t=>`<i class="${t.status==='done'?'done':t.status==='failed'?'failed':'pending'}"></i>`).join('')}</span></button>`;
     }).join('')}</div></section>`;
 }
 function overviewProjectsHtml(projects) {
@@ -155,10 +167,10 @@ renderHome=function() {
   const heading=selected===today?'งานวันนี้':'งานวันที่ '+overviewDate(selected);
   const preview=typeof LOCAL_SENSOR_PREVIEW!=='undefined'&&LOCAL_SENSOR_PREVIEW;
   return `<div class="fo-page"><header class="fo-heading"><div><h1>ภาพรวมฟาร์ม</h1><p>${ic('calendar')}${overviewDate(selected,true)}${preview?'<span class="fo-preview">ข้อมูลตัวอย่างในเครื่อง</span>':''}</p></div><button class="btn btn-outline fo-calendar" onclick="Concept.go('calendar')">${ic('calendar')} ปฏิทินงาน</button><button class="btn btn-primary fo-record" onclick="FarmOverview.record()">${ic('plus')} บันทึกงาน</button><details class="fo-record-options"><summary aria-label="ตัวเลือกการบันทึก" title="ตัวเลือกการบันทึก">•••</summary><div><button type="button" class="btn btn-outline bw-entry-link" onclick="BatchWork.open(${esc(JSON.stringify({plotId:FarmOverview.selectedPlot==='__central__'?'':FarmOverview.selectedPlot}))})">บันทึกหลายรายการ</button></div></details></header>
-    <section class="fo-stats" aria-label="ภาพรวมวันที่เลือก"><button onclick="FarmOverview.scrollTo('overviewPlots')">${ic('leaf')}<span><small>แปลงที่กำลังปลูก</small><strong>${planted.length}<em> แปลง</em></strong></span></button><button onclick="FarmOverview.scrollTo('overviewToday')">${ic('calendar')}<span><small>${heading}</small><strong>${model.onDay.length}<em> งาน</em></strong></span></button><button onclick="FarmOverview.scrollTo('overviewProjects')">${ic('briefcase')}<span><small>โครงการที่กำลังทำ</small><strong>${model.projects.length}<em> โครงการ</em></strong></span></button><button class="fo-overdue-stat" onclick="FarmOverview.showOverdue()" ${model.overdue.length?'':'disabled'}>${ic('alert')}<span><small>งานเลยกำหนด</small><strong>${model.overdue.length}</strong></span></button></section>
-    ${overviewWeekHtml(selected,today,model)}
+    <section class="fo-stats" aria-label="ภาพรวมวันที่เลือก"><button onclick="FarmOverview.scrollTo('overviewPlots')">${ic('leaf')}<span><small>แปลง<span class="fo-extra-label">ที่กำลัง</span>ปลูก</small><strong>${planted.length}<em> แปลง</em></strong></span></button><button onclick="FarmOverview.scrollTo('overviewToday')">${ic('calendar')}<span><small>${selected===today?heading:'งาน '+overviewDate(selected)}</small><strong>${model.onDay.length}<em> งาน</em></strong></span></button><button onclick="FarmOverview.scrollTo('overviewProjects')">${ic('briefcase')}<span><small>โครงการ<span class="fo-extra-label">ที่กำลังทำ</span></small><strong>${model.projects.length}<em> โครงการ</em></strong></span></button><button class="fo-overdue-stat" onclick="FarmOverview.showOverdue()" ${model.overdue.length?'':'disabled'}>${ic('alert')}<span><small>งานเลยกำหนด</small><strong>${model.overdue.length}<em> งาน</em></strong></span></button></section>
+    ${overviewWeekHtml(selected,today)}
     ${model.overdue.length?`<details id="overviewOverdue" class="fo-overdue"><summary>${ic('alert')}<strong>เลยกำหนด ${model.overdue.length} งาน</strong><span>ดูงาน ${ic('chevron')}</span></summary><div class="fo-overdue-list">${model.overdue.map(t=>`<div class="fo-overdue-item"><small>กำหนด ${overviewDate(t.date)}</small>${overviewTaskRow(t)}</div>`).join('')}</div></details>`:''}
-    <div class="fo-grid"><div class="fo-column"><section class="fo-card fo-today" id="overviewToday"><header class="fo-today-head"><h2>${ic('calendar')}${heading}</h2><p>ทำแล้ว ${model.done.length} จาก ${model.onDay.length} งาน <span>· เหลือ ${model.pending.length} งาน${model.failed.length?' · ทำบางส่วน / ไม่สำเร็จ '+model.failed.length+' งาน':''}</span></p></header>
+    <div class="fo-grid"><div class="fo-column"><section class="fo-card fo-today" id="overviewToday"><header class="fo-today-head">${overviewDayProgress(model)}<h2>${ic('calendar')}${heading}</h2><p>ทำแล้ว ${model.done.length} จาก ${model.onDay.length} งาน <span>· เหลือ ${model.pending.length} งาน${model.failed.length?' · ทำบางส่วน / ไม่สำเร็จ '+model.failed.length+' งาน':''}</span></p></header>
     ${model.pending.map(t=>overviewTaskRow(t)).join('')||`<p class="fo-empty">${model.onDay.length?'ไม่มีงานรอทำในวันที่เลือก':'ยังไม่มีงานในวันที่เลือก'}</p>`}
     ${model.done.length?`<details class="fo-done"><summary>${ic('check')}<strong>${selected===today?'ทำแล้ววันนี้':'ทำแล้ว'} ${model.done.length} งาน</strong>${ic('chevron')}</summary>${model.done.map(t=>overviewTaskRow(t)).join('')}</details>`:''}
     ${model.failed.length?`<details class="fo-failed"><summary>ทำบางส่วน / ไม่สำเร็จ ${model.failed.length} งาน ${ic('chevron')}</summary>${model.failed.map(t=>overviewTaskRow(t)).join('')}</details>`:''}
