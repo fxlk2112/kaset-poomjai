@@ -167,3 +167,23 @@ html.auth-locked #app { display: none; }
   }
 }
 @media (prefers-reduced-motion: reduce) { #authGate { scroll-behavior: auto; } #authGate *, #authGate *::before, #authGate *::after { transition: none !important; animation: none !important; } }
+
+@media screen {
+  #authGate .landing-page { background:#f4f3ee; color:#1d2a25; }
+  #authGate :is(.landing-nav,.landing-product,.landing-faq) { background:#fffefa; }
+  #authGate :is(.landing-btn.primary,.ag-submit) { background:#116649; color:white; box-shadow:0 4px 12px #11664930; }
+  #authGate :is(.landing-btn.primary,.ag-submit):hover { background:#094d39; }
+  #authGate :is(.landing-trial-photo,.landing-product-image,.landing-offline,.auth-box) { border-radius:16px; }
+  #authGate .landing-offline { border:1px solid #dce5d9; background:#eff5ec; color:#1d2a25; }
+  #authGate :is(.ag-field input,.landing-btn,.ag-submit) { min-height:46px; }
+  #authGate .ag-field input { font-size:16px; }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html:not([data-motion=calm]) #authGate :is(.landing-btn,.ag-submit) { transition:background .2s,box-shadow .2s,scale .18s; }
+  html:not([data-motion=calm]) #authGate :is(.landing-btn,.ag-submit):active { scale:.98; }
+  html:not([data-motion=calm]) #authGate .landing-hero-content { animation:farm-entry .45s ease-out; }
+  /* The fixed sign-in dialog uses transform for centering. */
+  html:not([data-motion=calm]) #authGate .auth-box { animation:farm-sign-in .22s ease-out; }
+}
+@keyframes farm-entry { from { opacity:.55; translate:0 6px; } }
+@keyframes farm-sign-in { from { opacity:.75; } }

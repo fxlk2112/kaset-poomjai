@@ -7,7 +7,7 @@
   <script src="js/appearance.js?v=design2"></script>
   <title>คู่มือใช้งาน | FARMULTIMATE SOLUTIONS</title>
   <style>
-    :root { --green:#076749; --green-deep:#094d39; --green-soft:#e5f5ec; --ink:#162f29; --muted:#586c66; --line:#dce6e0; --page:#f2f5f3; --card:#fff; --amber:#9a6500; --amber-bg:#fff7df; --blue:#1d5ca6; --blue-bg:#eaf3ff; }
+    :root { --green:#116649; --green-deep:#094d39; --green-soft:#e5f5ec; --ink:#1d2a25; --muted:#58635c; --line:#e0e3da; --page:#f4f3ee; --card:#fff; --amber:#9a6500; --amber-bg:#fff7df; --blue:#1d5ca6; --blue-bg:#eaf3ff; }
     * { box-sizing:border-box; }
     html { scroll-behavior:smooth; }
     body { margin:0; color:var(--ink); background:var(--page); font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; line-height:1.55; }
@@ -89,7 +89,7 @@
       html[data-theme="dark"] {
         color-scheme:dark;
         --green:#7bd6ac; --green-deep:#b9efcf; --green-soft:#203e32; --ink:#eef6f1; --muted:#afc2b9;
-        --line:#31433c; --page:#101917; --card:#192421; --amber:#f6c479; --amber-bg:#422f1a;
+        --line:#31433c; --page:#141916; --card:#1d2521; --amber:#f6c479; --amber-bg:#422f1a;
         --blue:#a0cbff; --blue-bg:#20374c;
       }
       html[data-theme="dark"] :is(.bar,.finish) { background:#144532; }
@@ -107,6 +107,15 @@
       .back { display:inline-flex; align-items:center; min-height:44px; }
     }
     @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    @media screen {
+      .choice,.card,.mode div,.tip { border-radius:16px; box-shadow:0 3px 10px #1a35200a; }
+      .hero { padding-block:clamp(22px,4vw,42px) 20px; }
+      .toc a { border-radius:11px; }
+    }
+    @media screen and (prefers-reduced-motion:no-preference) {
+      html:not([data-motion=calm]) :is(.choice,.toc a) { transition:background-color .2s ease, box-shadow .2s ease; }
+      html:not([data-motion=calm]) .choice:hover { box-shadow:0 4px 15px #1a352018; }
+    }
   </style>
 </head>
 <body>

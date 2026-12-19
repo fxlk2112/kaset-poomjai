@@ -303,3 +303,26 @@ test('a correction cannot follow a different signed-in account', () => {
   assert.equal(saves.length,1);
   assert.equal(context.S.stockCounts.length,1);
 });
+
+test('live differences respect package units, blanks and explicit zero without applying a count',()=>{
+  const h=harness(), c=h.count;
+  c.open();
+  c.set('a','sealed','0');
+  assert.match(c.rowsHtml(),/ของเต็ม ขาด 3 ขวด/);
+  assert.doesNotMatch(c.rowsHtml(),/ของเปิด ขาด/);
+  c.set('a','opened','200');
+  assert.match(c.rowsHtml(),/ของเปิด ขาด 50 ซีซี/);
+  c.setScope('difference');
+  assert.equal(c.filtered().length,1);
+  c.set('a','sealed','3');
+  c.set('a','opened','250');
+  assert.equal(c.filtered().length,0);
+  c.setScope('uncounted');
+  assert.equal(c.filtered().length,0);
+  c.set('a','sealed','');
+  c.set('a','opened','');
+  assert.equal(c.filtered().length,1);
+  assert.equal(h.context.S.stock[0].qty,3);
+  assert.equal(h.context.S.stock[0].openQty,.5);
+  assert.equal(h.saves.length,0);
+});

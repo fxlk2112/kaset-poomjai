@@ -317,22 +317,22 @@
 /* Shared interactive surfaces. The public landing page and printed forms have fixed backgrounds. */
 @media screen and (forced-colors: none) {
   html[data-appearance]:not([data-theme="dark"]) :is(body.concept,body.appearance-companion) {
-    --bg:#f2f5f3; --card:#fff; --surface:#fff; --surface-subtle:#f4f7f5; --surface-heading:#ecf2ef;
-    --text:#162f29; --muted:#586c66; --line:#e0e8e4; --card-border:#dce6e0;
+    --bg:#f4f3ee; --card:#fff; --surface:#fffefa; --surface-subtle:#f7f7f2; --surface-heading:#eeefe9;
+    --text:#1d2a25; --muted:#58635c; --line:#e5e7df; --card-border:#e0e3da;
     --input-bg:#fbfdfc; --control-border:#849890;
     --green:#087452; --green-dark:#096347; --green-deep:#094d39;
     --green-soft:#e5f5ec; --green-light:#d6f0e2;
-    --primary:#076749; --primary-edge:#076749; --focus:#087452; --primary-hover:#07553e;
+    --primary:#116649; --primary-edge:#116649; --focus:#087452; --primary-hover:#07553e;
     --amber:#90510c; --amber-light:#fff3df; --red:#b53041; --red-light:#ffedf0;
     --blue:#285f9f; --blue-light:#e9f2ff; --violet:#694198; --violet-light:#f3edfb;
     --series-0:#0c8464; --series-1:#346db0; --series-2:#b96713; --series-3:#8651ab;
     --series-4:#ba455e; --series-5:#14819a; --series-6:#667c1d; --series-7:#a65b44;
     --shadow:0 2px 4px rgb(12 46 34 / .025),0 6px 16px rgb(12 46 34 / .025);
-    --scene-background:radial-gradient(ellipse at 8% 0%, #e2eee8, transparent 55%);
+    --scene-background:none;
     --glass:rgb(255 255 255 / .97);
   }
   html[data-appearance][data-theme="dark"] :is(body.concept,body.appearance-companion) {
-    --bg:#101917; --card:#192421; --surface:#1c2925; --surface-subtle:#21312c; --surface-heading:#263932;
+    --bg:#141916; --card:#1d2521; --surface:#202a24; --surface-subtle:#252f28; --surface-heading:#2b3730;
     --text:#eef6f1; --muted:#afc2b9; --card-border:#30433c; --line:#31433c; --control-border:#6c867c;
     --input-bg:#141f1c; --green:#7bd6ac; --green-dark:#9ce5c1; --green-deep:#b9efcf;
     --primary:#166447; --primary-edge:#428967; --green-soft:#203e32; --green-light:#2b503f;
@@ -365,3 +365,12 @@
 html[data-motion=calm] *,html[data-motion=calm] *::before,html[data-motion=calm] *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 @media(prefers-reduced-motion:reduce) { html[data-appearance] *,html[data-appearance] *::before,html[data-appearance] *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 @media print { #appearanceToggle,.appearance-panel,.appearance-settings-link,.list-navigation { display:none!important; } }
+@media screen {
+  html[data-appearance] .appearance-companion>header { background:var(--primary); color:var(--on-primary); }
+  html[data-appearance] .appearance-companion :is(.card,form,section) { border-radius:16px; }
+  html[data-appearance] .appearance-companion :is(button,input,textarea,select) { border-radius:11px; }
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  html[data-motion=system] .appearance-companion button { transition:background-color .2s,scale .16s; }
+  html[data-motion=system] .appearance-companion button:active { scale:.98; }
+}

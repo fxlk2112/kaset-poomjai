@@ -274,10 +274,11 @@ const TaskWizard = {
   compactTotal() {
     if(!this.compact)return;
     const el=document.getElementById('taskCompactTotal');if(!el)return;
-    el.closest('.task-compact-total').hidden = this.step === 2 || !document.getElementById('t_usecost')?.checked;
+    el.closest('.task-compact-total').hidden = !document.getElementById('t_usecost')?.checked;
     el.textContent = document.getElementById('costSum')?.textContent || '0 บาท';
-    document.getElementById('taskCompactTotalLabel').textContent = document.getElementById('t_status').value === 'planned'
-      ? 'งบประมาณตามแผน' : 'ค่าใช้จ่ายก่อนยืนยัน';
+    const label=document.getElementById('t_status').value === 'planned' ? 'งบประมาณตามแผน' : 'ค่าใช้จ่ายก่อนยืนยัน';
+    const targets=this.usesPlots()?this.selections().length:0;
+    document.getElementById('taskCompactTotalLabel').textContent=targets>1 ? targets+' พื้นที่ · '+label : label;
     document.getElementById('taskScopeChoices').hidden = document.getElementById('t_scope_farm').disabled;
     if(!this.usesPlots()){
       const p=plotById(S,document.getElementById('t_plot')?.value),c=cycleById(S,document.getElementById('t_cycle')?.value),farm=document.getElementById('t_scope_farm')?.checked;

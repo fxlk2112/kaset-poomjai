@@ -1,5 +1,11 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — FARM-WORKSPACE-REFRESH
+
+- Owner Codex on `codex/farm-ui-reading`, continuing the local workspace design from 44d0ca84. SUCHA integration review.
+- Scope includes screen appearance, shared navigation and motion, overview, activities, plots, projects, inventory count, sales, reports, entry screens, guide, index.html and sw.js asset references, tests and QA.
+- READY_FOR_REVIEW. NOT_DEPLOYED. Local demo only. See qa/field-workspace/README.md for the 15-page readback, limits, 908 tests and 9 relay checks. Accounting, sync, printed documents and hardware contracts unchanged.
+
 ## Task lock — FARM-UI-SYSTEM
 
 - Owner: Codex, branch `codex/farm-ui-reading` continuing local preview d4546bf7. SUCHA review for integration.

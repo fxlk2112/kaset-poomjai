@@ -98,6 +98,14 @@ function stockHasPhoto(x) {
   return stockPhotos(x).length > 0;
 }
 /* HTML รายการสต็อก (กรองตามแท็บ + คำค้น) — แยกเป็นฟังก์ชันเพื่ออัปเดตเฉพาะส่วนนี้ ไม่ rebuild ทั้งหน้า */
+function stockMatchesFilters(item,query) {
+  if(stockCat==='__none__' ? item.category : stockCat && item.category!==stockCat)return false;
+  if(stockPhotoFilter==='with'&&!stockHasPhoto(item))return false;
+  if(stockPhotoFilter==='missing'&&stockHasPhoto(item))return false;
+  return !query||[item.name,item.code,item.unit,item.category,item.generic,item.supplier].some(
+    value=>String(value||'').toLowerCase().includes(query)
+  );
+}
 function stockListHtml() {
   const q = stockQuery.trim().toLowerCase();
   const readonly = stockIsSharedView();
@@ -109,13 +117,7 @@ function stockListHtml() {
     if (stockFilter === "out" && avail > 0) return false;
     if (stockFilter === "sealed" && !(Number(x.qty) > 0)) return false;
     if (stockFilter === "opened" && open <= 0) return false;
-    if (stockCat === "__none__" && x.category) return false;
-    if (stockCat && stockCat !== "__none__" && x.category !== stockCat) return false;
-    const hasPhoto = stockHasPhoto(x);
-    if (stockPhotoFilter === "with" && !hasPhoto) return false;
-    if (stockPhotoFilter === "missing" && hasPhoto) return false;
-    if (q && !(x.name.toLowerCase().includes(q) || (x.code || "").toLowerCase().includes(q) || x.unit.toLowerCase().includes(q) || (x.category || "").toLowerCase().includes(q) || (x.generic || "").toLowerCase().includes(q) || (x.supplier || "").toLowerCase().includes(q))) return false;
-    return true;
+    return stockMatchesFilters(x,q);
   });
   const noFilters = !q && stockFilter === "all" && !stockCat && stockPhotoFilter === "all";
   const page = typeof FarmList === 'undefined' ? null : FarmList.window('stock:'+stockViewOwnerEmail(),list,{
@@ -160,8 +162,7 @@ function stockListHtml() {
     </div>`;
   return emptyHtml + grid + (page ? FarmList.html(page) : '');
 }
-function stockFilterOptionsHtml() {
-  const data = stockActiveList();
+function stockStatusCounts(data=stockActiveList()) {
   const openedCount = data.filter(x => (Number(x.openQty) || 0) > 0).length;
   const sealedCount = data.filter(x => Number(x.qty) > 0).length;
   const hasCount = data.filter(x => (Number(x.qty) || 0) + (Number(x.openQty) || 0) > 0).length;
@@ -173,7 +174,18 @@ function stockFilterOptionsHtml() {
     ["sealed", "ยังไม่เปิดใช้", sealedCount],
     ["opened", "เปิดใช้แล้ว", openedCount]
   ];
-  return rows.map(([key, label, count]) => `<option value="${key}" ${stockFilter === key ? "selected" : ""}>${label} (${fmtNum(count)})</option>`).join("");
+  return rows;
+}
+function stockStatusBarHtml() {
+  const query=stockQuery.trim().toLowerCase();
+  const matches=stockActiveList().filter(item=>stockMatchesFilters(item,query));
+  return '<div class="stock-status-bar" role="group" aria-label="สถานะสินค้าตามตัวกรอง">'+
+    stockStatusCounts(matches).map(([key,label,count])=>
+      `<button type="button" data-stock-status="${key}" aria-pressed="${stockFilter===key}" onclick="App.stockFilter('${key}')">${label} <b>${fmtNum(count)}</b></button>`
+    ).join('')+'</div>';
+}
+function stockFilterOptionsHtml() {
+  return stockStatusCounts().map(([key, label, count]) => `<option value="${key}" ${stockFilter === key ? "selected" : ""}>${label} (${fmtNum(count)})</option>`).join("");
 }
 function stockPhotoOptionsHtml() {
   const data = stockActiveList();
@@ -261,6 +273,7 @@ function renderStock() {
       <input type="search" enterkeyhint="search" id="stockSearchInput" aria-label="ค้นหาสินค้า" placeholder="ค้นหาชื่อหรือรหัสสินค้า..." value="${esc(stockQuery)}" oninput="App.stockSearch(this.value)">
       <button class="stock-search-clear" aria-label="ล้างคำค้นหา" title="ล้างคำค้นหา" onclick="App.stockSearch('')" style="${stockQuery ? "" : "display:none"}">✕</button>
     </div><button type="button" class="btn btn-outline" onclick="App.stockFilterOpen()">${ic('search')} ตัวกรอง${filterCount ? ` (${filterCount})` : ''}</button></div>
+    ${stockStatusBarHtml()}
     <div class="stock-filter-panel">
       <label class="stock-filter-field">
         <span>สถานะ</span>
@@ -288,6 +301,7 @@ function renderStock() {
 App.stockFilter = function (key) {
   stockFilter = key;
   rerender();
+  document.querySelector('.stock-status-bar [aria-pressed="true"]')?.focus({preventScroll:true});
 };
 App.stockCatFilter = function (v) {
   stockCat = v;
@@ -423,6 +437,8 @@ App.stockSearch = function (v) {
   if (wrap) wrap.innerHTML = stockListHtml();
   const status = document.getElementById("stockFilterStatus");
   if (status) status.outerHTML = stockFilterStatusHtml();
+  const bar=document.querySelector('.stock-status-bar');
+  if(bar)bar.outerHTML=stockStatusBarHtml();
   const clearBtn = document.querySelector(".stock-search-clear");
   if (clearBtn) clearBtn.style.display = v ? "" : "none";
 };

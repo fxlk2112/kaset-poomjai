@@ -1,17 +1,17 @@
 /* Presentation only. Observes native scroll; never intercepts wheel/touch or updates records. */
 (function(root){
   'use strict';
-  const selector='.fo-heading,.fo-stats>button,.fo-week,.fo-card,.pp-hero,.pp-metrics,.pp-card,.nb-card,.fc-card,.card,.pw-project-card,.cn-sales-summary,.bw-context';
+  const selector='.fo-heading,.fo-stats>button,.fo-week,.fo-card,.rp-card,.rp-metric,.project-card,.stock-card,.sc-controls,.cn-sale-list,.settings-group,.team-card,.pw-section,.plot-card,.cycle-card,.pp-hero,.pp-metrics,.pp-card,.nb-card,.fc-card,.card,.pw-project-card,.cn-sales-summary,.bw-context';
   const completed=new Set(), active=new Map();
   let scene='',observer=null,frame=0,lastView=null,lastKey='',wasReduced=false;
   const reduced=()=>root.AppAppearance?.reduced() || root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // Cards contain tap targets. Keep their positions fixed even during the first pointer press.
-  const frames=[{opacity:.72},{opacity:1}];
+  const frames=[{opacity:.62},{opacity:1}];
   function reveal(el,key,delay){
     if(completed.has(key)||!el.isConnected)return;
     if(reduced()||!el.animate){completed.add(key);return;}
     el.dataset.reveal='running';
-    const animation=el.animate(frames,{duration:260,delay,easing:'ease-out',fill:'backwards'});
+    const animation=el.animate(frames,{duration:380,delay,easing:'ease-out',fill:'backwards'});
     active.set(el,{animation,key});
     animation.finished.then(()=>completed.add(key)).catch(()=>{}).finally(()=>{
       if(active.get(el)?.animation===animation){active.delete(el);delete el.dataset.reveal;}

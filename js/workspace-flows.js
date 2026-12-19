@@ -73,8 +73,9 @@ const ConceptWorkflows = {
     if(overviewHeading&&overviewSync)overviewHeading.querySelector('h1').after(overviewSync);
     const year=Number(route.year||todayISO().slice(0,4));
     let text='';
-    if(route.view==='home')text=`ยอดเงิน: ทุกแปลงและงานส่วนกลาง · จากรายการที่ใช้จริง · ปี ${Number(todayISO().slice(0,4))+543} · ไม่รวมการขายสินค้า`;
-    else if(route.view==='farm')text=route.tab==='analytics'?(route.analyticsTab==='shop'?`การขายสินค้า · ปี ${year+543} · ไม่รวมกิจกรรมในแปลง`:`ทุกแปลงและงานส่วนกลาง · รายการที่ใช้จริง · ปี ${year+543} · ไม่รวมการขายสินค้า`):`เฉพาะงานที่ไม่ผูกแปลง · ปี ${year+543}`;
+    // These dashboards display their own scope and may span multiple years or a single plot.
+    if(route.view==='home'||view.querySelector('.rp-page'))return;
+    if(route.view==='farm')text=route.tab==='analytics'?(route.analyticsTab==='shop'?`การขายสินค้า · ปี ${year+543} · ไม่รวมกิจกรรมในแปลง`:`ทุกแปลงและงานส่วนกลาง · รายการที่ใช้จริง · ปี ${year+543} · ไม่รวมการขายสินค้า`):`เฉพาะงานที่ไม่ผูกแปลง · ปี ${year+543}`;
     else if(route.view==='plotDetail')text=`${plotById(S,route.plotId)?.name||'แปลงนี้'} · รวมทุกรอบและทุกช่วงเวลา · ยอดรายรับและค่าใช้จ่ายจริงที่บันทึก`;
     else if(route.view==='cycleDetail' && !view.querySelector('.nb-page')){const c=cycleById(S,route.cycleId);if(c)text=`${plotById(S,c.plotId)?.name||'แปลงนี้'} · ${c.plant} รอบ ${c.round||'-'} · ${dateLabel(c.startDate)} ถึง ${c.endDate?dateLabel(c.endDate):'ปัจจุบัน'} · ยอดรายรับและค่าใช้จ่ายจริงที่บันทึก`;}
     if(text){const band=document.createElement('details');band.className='cw-scope';const label=document.createElement('summary');label.textContent='ขอบเขตข้อมูล';const detail=document.createElement('p');detail.textContent=text;band.append(label,detail);const farmSummary=view.querySelector('.fo-farm-content'),metrics=view.querySelector('.ch-metrics');if(farmSummary)farmSummary.prepend(band);else if(metrics)metrics.before(band);else view.prepend(band);}

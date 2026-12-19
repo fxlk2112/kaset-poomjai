@@ -155,3 +155,33 @@ test('plan progress remains unknown without planned tasks and partial outcomes n
   assert.match(h.run('html'),/ยังไม่มีงานตามแผนสำหรับคำนวณ/);
   assert.doesNotMatch(h.run('html'),/null%|undefined%|NaN%|value="100"/);
 });
+
+test('trend follows actual dates across years and never joins across an empty month',()=>{
+  const h=harness();
+  h.run(`S.tasks=[
+    {id:'a',status:'done',date:'2026-10-31',doneDate:'2026-11-02',cost:20,revenue:70},
+    {id:'b',status:'failed',execution:'partial',date:'2027-01-02',cost:5},
+    {id:'c',status:'planned',date:'2027-01-03',cost:99},
+    {id:'d',status:'done',date:'2027-01-17',cost:99},
+    {id:'e',status:'done',date:'2026-11-31',cost:99}
+  ]; const m=overviewTrend(S,'2027-01-10',3);`);
+  assert.equal(h.run("m.rows.map(r=>r.key).join(',')"),'2026-11,2026-12,2027-01');
+  assert.equal(h.run('m.total.revenue'),70);
+  assert.equal(h.run('m.total.cost'),25);
+  assert.equal(h.run('m.total.net'),45);
+  const graph=h.run('overviewTrendGraph(m.rows)');
+  assert.match(graph,/ธ.ค. 2569 · ไม่มีรายการ/);
+  assert.doesNotMatch(graph,/fo-curve|NaN|Infinity/);
+});
+test('zero-amount work stays visible in its own plot and reading trends leaves data untouched',()=>{
+  const h=harness();
+  h.run(`S.tasks=[{id:'a',plotId:'p',status:'done',date:'2026-11-02',cost:0,revenue:0},
+    {id:'b',plotId:'q',status:'done',date:'2026-11-10',cost:240}];
+    const snapshot=JSON.stringify(S);
+    const chart=id=>overviewTrend(overviewFilteredState(S,id),'2026-11-27',12);`);
+  assert.equal(h.run("chart('p').total.cost"),0);
+  assert.equal(h.run("chart('p').rows[11].recorded"),true);
+  assert.doesNotMatch(h.run("overviewTrendGraph(chart('p').rows)"),/NaN|Infinity|fo-trend-empty/);
+  assert.match(h.run("overviewTrendGraph(chart('empty').rows)"),/fo-trend-empty/);
+  assert.equal(h.run('JSON.stringify(S)===snapshot'),true);
+});

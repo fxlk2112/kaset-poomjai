@@ -79,6 +79,25 @@ const Concept = {
     document.getElementById('bottomNav').inert=drawerOpen;
     document.querySelector('.topbar-actions').inert=drawerOpen;
   },
+  filterMenu(input) {
+    const sidebar=input.closest('#conceptSidebar');
+    const query=input.value.trim().toLocaleLowerCase('th');
+    const matches=el=>el.textContent.toLocaleLowerCase('th').includes(query);
+    const scroll=sidebar.querySelector('.cn-scroll');
+    scroll.querySelectorAll('.cn-link').forEach(button=>{
+      const group=button.closest('.cn-group');
+      button.hidden=!!query&&!matches(button)&&!(group&&matches(group.querySelector('.cn-heading')));
+    });
+    scroll.querySelectorAll('.cn-group').forEach(group=>{
+      const links=group.querySelector('.cn-links');
+      group.hidden=!links.querySelector('.cn-link:not([hidden])');
+      links.hidden=!query&&!this.groups[links.id.slice(3)];
+      group.querySelector('.cn-heading').setAttribute('aria-expanded',String(!links.hidden));
+    });
+    scroll.querySelectorAll('.cn-section-label').forEach(label=>label.hidden=!!query);
+    sidebar.querySelector('.cn-no-results').hidden=!!scroll.querySelector('.cn-link:not([hidden])');
+    scroll.scrollTop=0;
+  },
   shell() {
     const enabled=this.enabled();
     document.body.classList.toggle('concept',enabled);
@@ -93,7 +112,8 @@ const Concept = {
     const group=(key,label,icon,items)=>`<section class="cn-group"><button class="cn-heading" aria-expanded="${this.groups[key]}" aria-controls="cn-${key}" onclick="Concept.toggleGroup('${key}')">${ic(icon)}<span>${label}</span>${ic('chevron','cn-arrow')}</button><div id="cn-${key}" class="cn-links" ${this.groups[key]?'':'hidden'}>${items}</div></section>`;
     document.getElementById('conceptSidebar').innerHTML=`
       <button class="cn-brand" onclick="Concept.go('home')"><img src="images/brand/farmultimate-mark.png" alt=""><span>${esc(T('brandName'))}</span></button>
-      <div class="cn-scroll">${navItem('home','ภาพรวมฟาร์ม','home')}
+      <label class="cn-find">${ic("search")}<input type="search" aria-label="ค้นหาเมนู" placeholder="ค้นหาเมนู" oninput="Concept.filterMenu(this)"></label>
+      <div class="cn-scroll"><p class="cn-no-results" role="status" hidden>ไม่พบเมนูที่ค้นหา</p>${navItem('home','ภาพรวมฟาร์ม','home')}
       <div class="cn-section-label">งานในฟาร์ม</div>
       ${navItem('tasks','กิจกรรม','calendar',pending)}${navItem('plots','แปลงและรอบปลูก','map')}${navItem('projects','งานและการทดลอง','leaf')}${navItem('farm','งานส่วนกลาง','briefcase')}
       <div class="cn-section-label">คลังและธุรกิจ</div>

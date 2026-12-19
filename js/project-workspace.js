@@ -123,10 +123,19 @@ function projectSearchMatches(project,query) {
   const needle=String(query || '').trim().toLocaleLowerCase('th');
   return !needle || [project.name,projectCode(project),projectScopeText(project)].join(' ').toLocaleLowerCase('th').includes(needle);
 }
+let projectLayout='cards';
+App.projectLayout=function(layout) {
+  projectLayout=layout==='list'?'list':'cards';
+  App.projectRefreshSearch();
+  document.querySelector('[data-project-layout="'+projectLayout+'"]')?.focus({preventScroll:true});
+};
 function projectSearchResultsHtml(all) {
   const shown=all.filter(p=>(projectListFilter==='all' || (p.status==='done'?'done':'active')===projectListFilter) && projectSearchMatches(p,projectSearchQuery));
   const filtered=projectSearchQuery.trim() || projectListFilter!=='all';
-  return `<div class="search-filter-summary"><span role="status">พบ ${shown.length} จาก ${all.length} โครงการ</span>${filtered?'<button type="button" class="btn btn-ghost btn-sm" onclick="App.projectClearFilters()">ล้างตัวกรอง</button>':''}</div><div class="project-grid">${shown.map(p=>{const trials=projectLinkedTrials(p);return `<article class="card project-card"><button class="project-card-open" onclick="App.projectOpen('${p.id}')"><span class="project-eyebrow">${esc(projectCode(p))} · ${p.status==='done'?'ปิดแล้ว':'กำลังทำ'}</span><h2>${esc(p.name)}</h2><p>${esc(projectScopeText(p))}</p>${p.objective?`<p>${esc(p.objective)}</p>`:''}${projectProgressHtml(p)}${trials.length?`<span>${trials.length} การทดลอง</span>`:''}</button></article>`;}).join('') || (all.length?'<div class="card project-empty"><h2>ไม่พบโครงการตามตัวกรอง</h2><p>ลองเปลี่ยนคำค้นหรือสถานะ หรือกดล้างตัวกรอง</p></div>':'<div class="card project-empty"><h2>เริ่มจากเรื่องที่จะทำ</h2><p>ตั้งชื่อโครงการ เลือกแปลง แล้วเพิ่มงานได้ตามที่ทำจริง</p></div>')}</div>`;
+  return `<div class="search-filter-summary"><span role="status">พบ ${shown.length} จาก ${all.length} โครงการ</span>
+    <div class="project-layout" role="group" aria-label="รูปแบบการแสดงโครงการ">
+      ${[['cards','การ์ด'],['list','รายการ']].map(([key,label])=>`<button data-project-layout="${key}" aria-pressed="${projectLayout===key}" onclick="App.projectLayout('${key}')">${label}</button>`).join('')}
+    </div>${filtered?'<button type="button" class="btn btn-ghost btn-sm" onclick="App.projectClearFilters()">ล้างตัวกรอง</button>':''}</div><div class="project-grid${projectLayout==='list'?' project-as-list':''}">${shown.map(p=>{const trials=projectLinkedTrials(p);return `<article class="card project-card"><button class="project-card-open" onclick="App.projectOpen('${p.id}')"><span class="project-eyebrow">${esc(projectCode(p))} · ${p.status==='done'?'ปิดแล้ว':'กำลังทำ'}</span><h2>${esc(p.name)}</h2><p>${esc(projectScopeText(p))}</p>${p.objective?`<p>${esc(p.objective)}</p>`:''}${projectProgressHtml(p)}${trials.length?`<span>${trials.length} การทดลอง</span>`:''}</button></article>`;}).join('') || (all.length?'<div class="card project-empty"><h2>ไม่พบโครงการตามตัวกรอง</h2><p>ลองเปลี่ยนคำค้นหรือสถานะ หรือกดล้างตัวกรอง</p></div>':'<div class="card project-empty"><h2>เริ่มจากเรื่องที่จะทำ</h2><p>ตั้งชื่อโครงการ เลือกแปลง แล้วเพิ่มงานได้ตามที่ทำจริง</p></div>')}</div>`;
 }
 App.projectRefreshSearch=function() {
   const results=document.getElementById('projectSearchResults');

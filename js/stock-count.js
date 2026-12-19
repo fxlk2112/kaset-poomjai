@@ -47,12 +47,30 @@ const StockCount = {
         hint.querySelector('span').textContent = missing === 'opened'
           ? 'ของเปิดใช้แล้วไม่ได้ตรวจ · คงยอดเดิม' : 'ของยังไม่เปิดไม่ได้ตรวจ · คงยอดเดิม';
       }
+      const line=card.querySelector('[data-sc-delta]');
+      if(line) {
+        const changed=this.countFeedback(id,row);
+        line.textContent=changed;
+        line.hidden=!changed;
+      }
       card.classList.remove('sc-row-error');
       card.querySelector('.sc-inline-error')?.remove();
       card.querySelectorAll('input[data-field]').forEach(el => el.removeAttribute('aria-invalid'));
       document.getElementById('stockCountMessage')?.remove();
     }
     this.updateProgress();
+  },
+  // Validate against the same count snapshot as the confirmation screen.
+  countFeedback(id, values, existing) {
+    if(!['sealed','opened'].some(field=>String(values[field]??'').trim()))return '';
+    const entry=existing===undefined ? StockCountCore.plan(S,{snapshot:this.draft.snapshot,entries:{[id]:values}}).rows[0] : existing;
+    if(!entry)return 'ตรวจจำนวนและยอดตั้งต้นก่อนบันทึก';
+    const difference=(delta,unit)=>!delta?'ตรงกับระบบ':(delta>0?'เกิน ':'ขาด ')+Math.abs(delta).toLocaleString('th-TH',{maximumFractionDigits:8})+' '+unit;
+    const parts=[];
+    if(entry.countedFields.sealed)parts.push('ของเต็ม '+difference(entry.delta.sealed,entry.unit));
+    if(entry.countedFields.opened)parts.push('ของเปิด '+difference(Math.round(entry.delta.opened*entry.contentSize*1e8)/1e8,entry.contentUnit));
+    if(entry.blocked)parts.push('น้อยกว่ายอดจอง');
+    return parts.join(' · ');
   },
   progress() {
     const values = Object.values(this.draft?.entries || {});
@@ -81,7 +99,7 @@ const StockCount = {
   },
   setNote(value) { this.draft.note = value; this.persist(); },
   setScope(value) {
-    this.scope = ['all', 'counted'].includes(value) ? value : 'medicine';
+    this.scope = ['all', 'counted', 'uncounted', 'difference'].includes(value) ? value : 'medicine';
     if (this.category && !this.categoryCounts().has(this.category)) this.category = '';
     const select = document.getElementById('stockCountCategory');
     if (select) select.innerHTML = this.categoryOptionsHtml();
@@ -96,7 +114,14 @@ const StockCount = {
     if (clear) clear.hidden = !this.query;
   },
   scopeItems() {
+    const different=this.scope==='difference' ? new Set(StockCountCore.plan(S,this.draft).rows
+      .filter(row=>row.delta.sealed||row.delta.opened).map(row=>row.id)) : null;
     return (S.stock || []).filter(item => {
+      if(different)return different.has(String(item.id));
+      if(this.scope==='uncounted') {
+        const values=this.draft?.entries?.[String(item.id)];
+        return !['sealed','opened'].some(field=>String(values?.[field]??'').trim());
+      }
       if (this.scope === 'medicine' && !/ยา|สาร/.test(String(item.category || ''))) return false;
       if (this.scope === 'counted' && !Object.values(this.draft?.entries?.[String(item.id)] || {}).some(v => String(v ?? '').trim())) return false;
       return true;
@@ -200,6 +225,7 @@ const StockCount = {
   },
   rowsHtml() {
     const items = this.filtered();
+    const preview=new Map(StockCountCore.plan(S,this.draft).rows.map(row=>[row.id,row]));
     return items.length ? items.map(item => {
       const id = String(item.id), snap = this.draft.snapshot[id], size = StockCountCore.sizeOf(item);
       const values = this.draft.entries[id] || {sealed: '', opened: ''};
@@ -208,6 +234,7 @@ const StockCount = {
       const missing = String(values.sealed).trim() && !String(values.opened).trim() ? 'opened'
         : String(values.opened).trim() && !String(values.sealed).trim() ? 'sealed' : '';
       const touched = String(values.sealed).trim() || String(values.opened).trim();
+      const feedback=this.countFeedback(id,values,preview.get(id)||null);
       return `<article class="sc-row ${stale ? 'sc-stale' : ''} ${error ? 'sc-row-error' : ''}">
         <div class="sc-product"><strong>${esc(item.name || 'ไม่ระบุชื่อ')}</strong><small>${esc([item.code, item.category, item.size].filter(Boolean).join(' · '))}</small></div>
         <div class="sc-fields">
@@ -216,6 +243,7 @@ const StockCount = {
           <label><span>เปิดใช้แล้ว <small>ระบบ ${esc(size ? fmtNum((Number(item.openQty) || 0) * size.amount) + ' ' + size.unit : fmtNum(item.openQty) + ' ' + (item.unit || 'หน่วย'))}</small></span>
             <input type="number" min="0" step="any" inputmode="decimal" placeholder="คงยอดเดิม" value="${esc(values.opened)}" data-id="${esc(id)}" data-field="opened" oninput="StockCount.set(this.dataset.id,'opened',this.value,this)" aria-label="นับของเปิดใช้แล้ว ${esc(item.name)}" ${error?.field === 'opened' ? 'aria-invalid="true"' : ''}><small>ไม่ตรวจให้เว้นว่าง · ถ้านับให้กรอกเป็น ${esc(size?.unit || item.unit || 'หน่วย')}${size ? ' ไม่ใช่จำนวนขวด/ถุง' : ''}</small></label>
         </div>
+        <output class="sc-delta" data-sc-delta aria-live="polite" ${feedback?'':'hidden'}>${esc(feedback)}</output>
         <div class="sc-count-hint" data-sc-hint ${touched ? '' : 'hidden'}><span>${values.confirmedMissing ? 'ยืนยันว่าไม่มีของ · ทั้งสองช่องเป็น 0' : missing === 'opened' ? 'ของเปิดใช้แล้วไม่ได้ตรวจ · คงยอดเดิม' : missing === 'sealed' ? 'ของยังไม่เปิดไม่ได้ตรวจ · คงยอดเดิม' : ''}</span><button type="button" class="btn btn-ghost" onclick="StockCount.removeFromRound(this)">ไม่นับรายการนี้</button></div>
         ${error ? `<p class="sc-error sc-inline-error" role="alert">${esc(error.text)}</p>` : stale ? '<p class="sc-error sc-inline-error">ยอดในระบบเปลี่ยนแล้ว กรุณาเริ่มนับใหม่</p>' : ''}
       </article>`;
@@ -427,7 +455,7 @@ const StockCount = {
       ${this.view === 'history' ? this.historyHtml() : this.view === 'correction' ? this.correctionHtml() : this.view === 'correctionReview' ? this.correctionHtml(true) : this.view === 'missing' ? this.missingPageHtml() : this.view === 'review' && this.review ? this.reviewHtml() : `
       <div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ตรวจนับสต็อกยา</h2><button class="btn btn-ghost" onclick="StockCount.openMissing()">รายการที่ยังมีในระบบ</button><button class="btn btn-ghost" onclick="StockCount.history()">ประวัติ</button></div>
       <p class="muted">นับทีละส่วนได้ เว้นว่างเพื่อคงยอดเดิม ใส่ <b>0</b> เมื่อยืนยันว่าของหมด</p>
-      <div class="sc-controls"><label><span>แสดง</span><select onchange="StockCount.setScope(this.value)"><option value="medicine" ${this.scope === 'medicine' ? 'selected' : ''}>ยาและสาร</option><option value="all" ${this.scope === 'all' ? 'selected' : ''}>ทุกสินค้า</option><option value="counted" ${this.scope === 'counted' ? 'selected' : ''}>รายการที่กรอกในรอบนี้</option></select></label>
+      <div class="sc-controls"><label><span>แสดง</span><select onchange="StockCount.setScope(this.value)"><option value="medicine" ${this.scope === 'medicine' ? 'selected' : ''}>ยาและสาร</option><option value="all" ${this.scope === 'all' ? 'selected' : ''}>ทุกสินค้า</option><option value="counted" ${this.scope === 'counted' ? 'selected' : ''}>รายการที่กรอกในรอบนี้</option><option value="uncounted" ${this.scope === 'uncounted'?'selected':''}>ยังไม่นับในรอบนี้</option><option value="difference" ${this.scope === 'difference'?'selected':''}>มีผลต่างในรอบนี้</option></select></label>
         <label><span>ประเภทสาร / หมวด</span><select id="stockCountCategory" onchange="StockCount.setCategory(this.value)" aria-label="กรองประเภทสารหรือหมวดสินค้า">${this.categoryOptionsHtml()}</select></label>
         <div class="sc-search"><input id="stockCountSearch" type="search" placeholder="ค้นชื่อหรือรหัสสินค้า" value="${esc(this.query)}" oninput="StockCount.search(this.value)" aria-label="ค้นสินค้าที่จะนับ"><button id="stockCountClear" type="button" ${this.query ? '' : 'hidden'} onclick="StockCount.query='';document.getElementById('stockCountSearch').value='';StockCount.refreshRows();document.getElementById('stockCountSearch').focus()">ล้าง</button></div></div>
       <div id="stockCountRows">${this.rowsHtml()}</div>

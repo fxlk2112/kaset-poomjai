@@ -143,7 +143,7 @@ const ReportsDashboard = (() => {
   const action = (method,id,text) => `<button type="button" class="rp-text-button" data-rp-id="${esc(id)}" onclick="ReportsDashboard.open('${method}',this)">${esc(text)} ${ic('chevron')}</button>`;
   const card = (title, subtitle, html, cls = '') => `<section class="rp-card ${cls}"><header><h2>${title}</h2>${subtitle ? '<p>' + subtitle + '</p>' : ''}</header>${html}</section>`;
   const metric = (label,value,unit,sub,icon,cls = '') => `<div class="rp-metric ${cls}"><span>${ic(icon)} ${label}</span><strong>${value}${unit ? ' <small>' + unit + '</small>' : ''}</strong><p>${sub}</p></div>`;
-  const table = (label, headings, rows, opts = '') => rows.length ? `<div class="rp-table-scroll" role="region" aria-label="${esc(label)}" tabindex="0"><table class="${opts}"><thead><tr>${headings.map(h => '<th scope="col">' + h + '</th>').join('')}</tr></thead><tbody>${rows.map(row => '<tr><th scope="row">' + row[0] + '</th>' + row.slice(1).map(cell => '<td>' + cell + '</td>').join('') + '</tr>').join('')}</tbody></table></div>` : empty();
+  const table = (label, headings, rows, opts = '') => rows.length ? `<div class="rp-table-scroll" role="region" aria-label="${esc(label)}" tabindex="0"><table class="${opts}"><thead><tr>${headings.map(h => '<th scope="col">' + h + '</th>').join('')}</tr></thead><tbody>${rows.map(row => '<tr><th scope="row">' + row[0] + '</th>' + row.slice(1).map((cell,i) => '<td data-label="' + esc(headings[i+1]) + '">' + cell + '</td>').join('') + '</tr>').join('')}</tbody></table></div>` : empty();
   const details = (title, html) => `<details class="rp-details"><summary>${title}</summary>${html}</details>`;
   const signed = value => `<b class="${tone(value)}">${value > 0 ? '+' : ''}${money(value)}</b>`;
 
