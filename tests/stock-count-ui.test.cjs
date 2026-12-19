@@ -62,6 +62,11 @@ test('sealed count alone keeps opened stock without asking for zero', () => {
   assert.equal(context.S.stock[0].openQty, .5);
   assert.equal(context.S.stockCounts[0].items[0].countedFields.opened, false);
   assert.match(count.historyHtml(), /ของเปิด.*ไม่ได้ตรวจ · คงเดิม/);
+  assert.match(count.historyHtml(), /data-record-id="count-1" onclick="StockCountReport.open\(this.dataset.recordId\)">ดูยอดก่อนนับและผลต่างรอบนี้/);
+  assert.match(count.historyHtml(), /ของเต็ม ก่อนนับ 3 → นับจริง 11 ขวด/);
+  assert.match(count.historyHtml(), /ของเปิด ก่อนนับ 250 ซีซี \(ไม่ได้ตรวจ · คงเดิม\)/);
+  delete context.S.stockCounts[0].items[0].before;
+  assert.match(count.historyHtml(), /ของเต็ม ก่อนนับ — → นับจริง 11 ขวด/);
 });
 
 test('counting a subset now leaves untouched stock for a fresh round tomorrow', () => {

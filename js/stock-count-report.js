@@ -3,14 +3,17 @@
 const StockCountReport = (() => {
   const fields = ['sealed', 'opened'];
   const titles = {sealed: 'ยังไม่เปิด', opened: 'เปิดใช้แล้ว'};
-  const filters = {all: 'ทุกรายการ', different: 'มีผลต่าง', missing: 'ยังไม่ได้นับ', incompatible: 'เทียบไม่ได้'};
+  const filters = {all: 'ทุกรายการ', discrepancy: 'ต่างตอนนับ', different: 'ต่างจากยอดนับ',
+    missing: 'ยังไม่ได้นับ', incompatible: 'เทียบไม่ได้'};
   const number = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 8});
   const rounded = value => Math.round(value * 1e8) / 1e8;
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
   const dateText = date => validDate(date) ? dateLabel(date) : 'ไม่ทราบวัน';
   const latestLabel = 'ยอดนับล่าสุดของแต่ละสินค้า';
-  const differenceText = 'ผลต่าง = คงเหลือปัจจุบัน − ยอดนับ';
+  const differenceText = 'ต่างตอนนับ = นับจริง − ก่อนนับ · ต่างจากยอดนับ = ปัจจุบัน − นับจริง';
+  const hasAmount = value => (typeof value === 'number' || typeof value === 'string') &&
+    String(value).trim() !== '' && Number.isFinite(Number(value));
   let owner, roundId, category, status, query;
 
   function rounds(state) {
@@ -34,18 +37,23 @@ const StockCountReport = (() => {
     const currentUnit = (opened && size?.unit) || item?.unit || 'หน่วย';
     const raw = opened ? item?.openQty : item?.qty;
     const current = item ? rounded((Number(raw) || 0) * (opened && size ? size.amount : 1)) : null;
-    if (!observation) return {current, currentUnit, counted: null, delta: null};
+    if (!observation) return {current, currentUnit, before: null, counted: null, countDelta: null, delta: null};
 
-    const {row, date, corrected} = observation;
+    const {row, date, corrected, measured, original} = observation;
     const oldSize = StockCountCore.sizeOf(row);
     const contentSize = Number(row.contentSize) || oldSize?.amount || 1;
     const countUnit = (opened && (row.contentUnit || oldSize?.unit)) || row.unit || currentUnit;
-    const counted = rounded(Number(row.counted[field]) * (opened ? contentSize : 1));
+    // Corrections replace the measured value only. Always use the snapshot of that same round.
+    const baseline = original.before?.[field];
+    const factor = opened ? contentSize : 1;
+    const before = hasAmount(baseline) ? rounded(Number(baseline) * factor) : null;
+    const counted = measured ? rounded(Number(row.counted[field]) * factor) : null;
+    const countDelta = before !== null && counted !== null ? rounded(counted - before) : null;
     const samePack = oldSize && size ? oldSize.amount === size.amount && oldSize.unit === size.unit
       : String(row.size || '').trim() === String(item?.size || '').trim();
     const compatible = item && samePack && countUnit === currentUnit && (!row.unit || row.unit === (item.unit || 'หน่วย'));
-    const delta = compatible ? rounded(current - counted) : null;
-    return {date, corrected, counted, current, countUnit, currentUnit, delta};
+    const delta = compatible && counted !== null ? rounded(current - counted) : null;
+    return {date: measured ? date : null, corrected, before, counted, countDelta, current, countUnit, currentUnit, delta};
   }
 
   function compare(state, selectedId = '', records = rounds(state)) {
@@ -70,10 +78,10 @@ const StockCountReport = (() => {
         const found = byProduct.get(id);
         for (const field of fields) {
           // Untouched fields carry the system balance in stored records, not a measurement.
-          const value = row.counted?.[field];
-          if (found[field] || row.countedFields?.[field] === false || value == null ||
-              String(value).trim() === '' || !Number.isFinite(Number(value))) continue;
-          found[field] = {row, date: record.date, corrected: Boolean(revision)};
+          const measured = row.countedFields?.[field] !== false && hasAmount(row.counted?.[field]);
+          // A specific round can show an untouched balance, but it must not displace an actual earlier count.
+          if (found[field] || (!measured && !selectedId)) continue;
+          found[field] = {row, original, measured, date: record.date, corrected: Boolean(revision)};
         }
       }
     }
@@ -87,16 +95,18 @@ const StockCountReport = (() => {
       const sealed = comparison(item, found.sealed, 'sealed');
       const opened = comparison(item, found.opened, 'opened');
       const different = [sealed, opened].some(part => part.delta !== null && part.delta !== 0);
+      const discrepancy = [sealed, opened].some(part => part.countDelta !== null && part.countDelta !== 0);
       const missing = sealed.counted === null && opened.counted === null;
       const incompatible = !item || [sealed, opened].some(part => part.counted !== null && part.delta === null);
       const notes = [];
       if (!item) notes.push('ไม่มีในคลังปัจจุบัน');
       else if (incompatible) notes.push('ขนาดหรือหน่วยเปลี่ยน');
       if (missing) notes.push('ยังไม่ได้นับ');
+      if ([sealed, opened].some(part => part.counted !== null && part.before === null)) notes.push('ยอดก่อนนับไม่ครบ');
       if (sealed.corrected || opened.corrected) notes.push('ใช้ยอดแก้ไขแล้ว');
       rows.push({id, code: product.code || '', name: product.name || 'ไม่ระบุชื่อ',
         category: String(product.category || '').trim() || 'ไม่มีหมวด', size: product.size || '',
-        sealed, opened, different, missing, incompatible, note: notes.join(' · ')});
+        sealed, opened, discrepancy, different, missing, incompatible, note: notes.join(' · ')});
     }
     return rows.sort((a, b) => a.category.localeCompare(b.category, 'th') || a.name.localeCompare(b.name, 'th', {numeric: true}));
   }
@@ -112,8 +122,15 @@ const StockCountReport = (() => {
     const scope = [label, category, status !== 'all' && filters[status], term && 'ค้นหา “' + query.trim() + '”'].filter(Boolean).join(' · ');
     const stamp = dateText(todayISO()) + ' ' + new Date().toLocaleTimeString('th-TH', {hour: '2-digit', minute: '2-digit'});
     const changed = rows.filter(row => row.different).length;
-    const summary = `${rows.length} รายการ · มีผลต่าง ${changed} รายการ`;
+    const discrepancies = rows.filter(row => row.discrepancy).length;
+    const summary = `${rows.length} รายการ · ต่างตอนนับ ${discrepancies} · ปัจจุบันต่างจากยอดนับ ${changed}`;
     return {records, categories, rows, scope, stamp, summary};
+  }
+
+  function differenceCell(value, label) {
+    const diff = value === null ? '—' : (value > 0 ? '+' : '') + number.format(value);
+    const color = value < 0 ? 'sc-r-less' : value > 0 ? 'sc-r-more' : '';
+    return `<td data-label="${label}" class="sc-r-delta ${color}">${diff}</td>`;
   }
 
   function productRows(row) {
@@ -125,20 +142,21 @@ const StockCountReport = (() => {
       const unit = part.countUnit || part.currentUnit;
       const date = row.missing ? '' : part.counted === null ? 'ยังไม่ได้นับ' : dateText(part.date);
       const amount = (value, u) => value === null ? '—' : number.format(value) + ' <small>' + esc(u) + '</small>';
-      const diff = part.delta === null ? '—' : (part.delta > 0 ? '+' : '') + number.format(part.delta);
-      const color = part.delta < 0 ? 'sc-r-less' : part.delta > 0 ? 'sc-r-more' : '';
       return `<tr>${field === 'sealed' ? product : ''}
         <th scope="row" class="sc-r-field">${titles[field]}${date ? `<small>${esc(date)}</small>` : ''}</th>
-        <td data-label="ยอดนับ">${amount(part.counted, unit)}</td>
-        <td data-label="คงเหลือ">${amount(part.current, part.currentUnit)}</td>
-        <td data-label="ผลต่าง" class="sc-r-delta ${color}">${diff}</td></tr>`;
+        <td data-label="ก่อนนับ">${amount(part.before, unit)}</td>
+        <td data-label="นับจริง" class="sc-r-counted">${amount(part.counted, unit)}</td>
+        ${differenceCell(part.countDelta, 'ต่างตอนนับ')}
+        <td data-label="ปัจจุบัน" class="sc-r-current">${amount(part.current, part.currentUnit)}</td>
+        ${differenceCell(part.delta, 'ต่างจากยอดนับ')}</tr>`;
     }).join('') + '</tbody>';
   }
 
   function table(rows) {
-    return `<table class="sc-r-table" aria-label="เปรียบเทียบยอดตรวจนับกับสต็อกปัจจุบัน"><thead><tr>
-      <th scope="col">สินค้า</th><th scope="col">สภาพ / วันที่นับ</th><th scope="col">ยอดนับ</th>
-      <th scope="col">คงเหลือปัจจุบัน</th><th scope="col">ผลต่าง</th>
+    return `<table class="sc-r-table" aria-label="เปรียบเทียบยอดในระบบก่อนนับ ยอดนับจริง และสต็อกปัจจุบัน"><thead><tr>
+      <th scope="col">สินค้า</th><th scope="col">สภาพ / วันที่นับ</th>
+      <th scope="col">ก่อนนับ</th><th scope="col">นับจริง</th><th scope="col">ต่างตอนนับ</th>
+      <th scope="col" class="sc-r-current">ปัจจุบัน</th><th scope="col">ต่างจากยอดนับ</th>
     </tr></thead>${rows.map(productRows).join('')}</table>`;
   }
 
@@ -152,10 +170,11 @@ const StockCountReport = (() => {
     return StockCount.active && StockCount.view === 'report' && owner === StockCount.owner() && !stockIsSharedView();
   }
 
-  function open() {
+  function open(selectedId = '') {
     if (stockIsSharedView()) return;
     owner = StockCount.owner();
-    roundId = category = query = '';
+    roundId = String(selectedId);
+    category = query = '';
     status = 'all';
     StockCount.view = 'report';
     rerender();
@@ -175,7 +194,7 @@ const StockCountReport = (() => {
         <button type="button" class="btn btn-primary" data-sc-output ${disabled} onclick="StockCountReport.excel()">${ic('download')} Excel</button>
       </div>
       <div class="sc-controls">
-        <label class="sc-r-round">เปรียบเทียบกับ<select onchange="StockCountReport.filter('round',this.value)">
+        <label class="sc-r-round">รอบตรวจนับ<select onchange="StockCountReport.filter('round',this.value)">
           ${option('', latestLabel, roundId)}${data.records.map(r => option(String(r.id), roundName(r), roundId)).join('')}
         </select></label>
         <label>หมวดสินค้า<select onchange="StockCountReport.filter('category',this.value)">
@@ -186,7 +205,7 @@ const StockCountReport = (() => {
         </select></label>
         <div class="sc-search"><input type="search" aria-label="ค้นสินค้าในรายงาน" placeholder="ค้นชื่อหรือรหัสสินค้า" value="${esc(query)}" oninput="StockCountReport.filter('query',this.value)"></div>
       </div>
-      <p class="sc-r-hint">${roundId ? 'แสดงเฉพาะสินค้าในรอบที่เลือก' : 'ของเต็มและของเปิดใช้วันที่นับล่าสุดแยกกัน'} · ขีด (—) คือไม่มีข้อมูลให้เทียบ</p>
+      <p class="sc-r-hint">ก่อนนับคือยอดในระบบตอนเริ่มนับรอบนั้น · ${roundId ? 'แสดงเฉพาะสินค้าในรอบที่เลือก' : 'ของเต็มและของเปิดใช้วันที่นับล่าสุดแยกกัน'} · ขีด (—) คือไม่มีข้อมูลให้เทียบ</p>
       <div id="stockComparisonResults">${results(data)}</div>
     </div>`;
   }
@@ -257,9 +276,10 @@ const StockCountReport = (() => {
   }
 
   function sheetXml(data) {
-    const widths = [17, 32, 19, 14, 14, 11, 13, 13, 13, 14, 11, 13, 13, 13, 23];
-    const headings = ['รหัสสินค้า', 'ชื่อสินค้า', 'หมวด', 'ขนาด', 'วันที่นับ', 'หน่วย', 'ยอดนับ', 'คงเหลือ', 'ผลต่าง',
-      'วันที่นับ', 'หน่วย', 'ยอดนับ', 'คงเหลือ', 'ผลต่าง', 'หมายเหตุ'];
+    const fieldWidths = [14, 10, 11, 11, 13, 11, 16];
+    const fieldHeadings = ['วันที่นับ', 'หน่วย', 'ก่อนนับ', 'นับจริง', 'ต่างตอนนับ', 'ปัจจุบัน', 'ต่างจากยอดนับ'];
+    const widths = [16, 30, 17, 14, ...fieldWidths, ...fieldWidths, 22];
+    const headings = ['รหัสสินค้า', 'ชื่อสินค้า', 'หมวด', 'ขนาด', ...fieldHeadings, ...fieldHeadings, 'หมายเหตุ'];
     function cell(ref, value, format) {
       const tag = `<c r="${ref}" s="${format}"`;
       if (value == null || value === '') return tag + '/>';
@@ -271,8 +291,9 @@ const StockCountReport = (() => {
       const unit = part.countUnit && part.current !== null && part.countUnit !== part.currentUnit
         ? part.countUnit + ' → ' + part.currentUnit : part.countUnit || part.currentUnit;
       return cell(cols[0] + n, date, style.date) + cell(cols[1] + n, unit, style.text)
-        + cell(cols[2] + n, part.counted, style.amount) + cell(cols[3] + n, part.current, style.current)
-        + cell(cols[4] + n, part.delta, style.delta);
+        + cell(cols[2] + n, part.before, style.amount) + cell(cols[3] + n, part.counted, style.amount)
+        + cell(cols[4] + n, part.countDelta, style.delta) + cell(cols[5] + n, part.current, style.current)
+        + cell(cols[6] + n, part.delta, style.delta);
     }
     const rows = data.rows.map((row, index) => {
       const n = index + 5;
@@ -280,8 +301,8 @@ const StockCountReport = (() => {
       return `<row r="${n}" ht="${Math.min(height, 409)}" customHeight="1">
         ${cell('A'+n, row.code, style.text)}${cell('B'+n, row.name, style.text)}
         ${cell('C'+n, row.category, style.text)}${cell('D'+n, row.size, style.text)}
-        ${amounts(row.sealed, 'EFGHI', n)}${amounts(row.opened, 'JKLMN', n)}
-        ${cell('O'+n, row.note, style.text)}</row>`;
+        ${amounts(row.sealed, 'EFGHIJK', n)}${amounts(row.opened, 'LMNOPQR', n)}
+        ${cell('S'+n, row.note, style.text)}</row>`;
     }).join('');
     const title = 'รายงานเปรียบเทียบสต็อก · ' + data.scope;
     const info = `คงเหลือ ณ ${data.stamp} · ${data.summary} · ${differenceText} · ช่องว่างคือไม่มีข้อมูลให้เทียบ`;
@@ -292,12 +313,12 @@ const StockCountReport = (() => {
       <sheetData>
         <row r="1" ht="32" customHeight="1">${cell('A1', title, style.title)}</row>
         <row r="2" ht="24" customHeight="1">${cell('A2', info, style.info)}</row>
-        <row r="3" ht="23" customHeight="1">${cell('A3', 'สินค้า', style.header)}${cell('E3', titles.sealed, style.header)}${cell('J3', titles.opened, style.header)}${cell('O3', 'ตรวจสอบ', style.header)}</row>
+        <row r="3" ht="23" customHeight="1">${cell('A3', 'สินค้า', style.header)}${cell('E3', titles.sealed, style.header)}${cell('L3', titles.opened, style.header)}${cell('S3', 'ตรวจสอบ', style.header)}</row>
         <row r="4" ht="24" customHeight="1">${headings.map((h, i) => cell(String.fromCharCode(65+i)+'4', h, style.header)).join('')}</row>
         ${rows}
       </sheetData>
-      <autoFilter ref="A4:O${data.rows.length + 4}"/>
-      <mergeCells count="5"><mergeCell ref="A1:O1"/><mergeCell ref="A2:O2"/><mergeCell ref="A3:D3"/><mergeCell ref="E3:I3"/><mergeCell ref="J3:N3"/></mergeCells>
+      <autoFilter ref="A4:S${data.rows.length + 4}"/>
+      <mergeCells count="5"><mergeCell ref="A1:S1"/><mergeCell ref="A2:S2"/><mergeCell ref="A3:D3"/><mergeCell ref="E3:K3"/><mergeCell ref="L3:R3"/></mergeCells>
       <printOptions horizontalCentered="1"/>
       <pageMargins left="0.28" right="0.28" top="0.4" bottom="0.45" header="0.18" footer="0.2"/>
       <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>

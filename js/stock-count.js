@@ -388,21 +388,39 @@ const StockCount = {
   },
   historyHtml() {
     const records = (S.stockCounts || []).filter(record => !record.correctionOf).slice().reverse();
+    const historyNumber = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 8});
+    const amount = (value, factor) => {
+      if (value == null || String(value).trim() === '' || !Number.isFinite(Number(value))) return '—';
+      return historyNumber.format(Number(value) * factor);
+    };
+    const historyLine = (original, shown, field) => {
+      const opened = field === 'opened';
+      const size = opened && StockCountCore.sizeOf(original);
+      const factor = opened ? Number(original.contentSize) || size?.amount || 1 : 1;
+      const unit = esc((opened && (original.contentUnit || size?.unit)) || original.unit || 'หน่วย');
+      const before = amount(original.before?.[field], factor);
+      const result = shown.countedFields?.[field] === false ? unit + ' (ไม่ได้ตรวจ · คงเดิม)'
+        : `→ นับจริง ${amount(shown.counted?.[field], factor)} ${unit}`;
+      return `${opened ? 'ของเปิด' : 'ของเต็ม'} ก่อนนับ ${before} ${result}`;
+    };
     return `<div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ประวัติการตรวจนับ</h2><button class="btn btn-outline" onclick="StockCount.openMissing()">ตรวจรายการที่ยังมีในระบบ</button><button class="btn btn-primary" onclick="StockCount.open()">เริ่มรอบนับใหม่</button></div>
       <button type="button" class="sc-report-entry" onclick="StockCountReport.open()">
-        <span><b>รายงานเปรียบเทียบสต็อก</b><small>ยอดนับล่าสุดเทียบกับคงเหลือปัจจุบัน</small></span>
+        <span><b>รายงานเปรียบเทียบสต็อก</b><small>ยอดก่อนนับ · นับจริง · คงเหลือปัจจุบัน</small></span>
         <span>Excel / พิมพ์ ›</span>
       </button>
       <p class="muted">เปิดรอบเพื่อดูหรือแก้ผลนับ ระบบเก็บประวัติการแก้ไขทุกครั้ง</p>
       ${records.length ? records.map(record => {
         const changed = (record.items || []).filter(row => this.latestCorrection(record.id, row.id)).length;
         return `<details class="sc-history" ${this.focusRecordId === String(record.id) ? 'open' : ''}><summary><span><b>${esc(dateLabel(record.date))}</b> · ${record.items?.length || 0} รายการ · ${record.mode === 'apply' ? 'ปรับยอดแล้ว' : 'บันทึกผลนับเท่านั้น'}${changed ? ` · แก้ไขแล้ว ${changed} รายการ` : ''}</span><small>${esc(record.note || '')}</small></summary>
-        <div class="sc-history-body"><input class="sc-history-search" type="search" placeholder="ค้นชื่อหรือรหัสในรอบนี้" aria-label="ค้นสินค้าในผลนับ ${esc(dateLabel(record.date))}" oninput="StockCount.searchHistory(this)">
+        <div class="sc-history-body">
+          <button type="button" class="btn btn-outline sc-history-report" data-record-id="${esc(String(record.id))}" onclick="StockCountReport.open(this.dataset.recordId)">ดูยอดก่อนนับและผลต่างรอบนี้</button>
+          <input class="sc-history-search" type="search" placeholder="ค้นชื่อหรือรหัสในรอบนี้" aria-label="ค้นสินค้าในผลนับ ${esc(dateLabel(record.date))}" oninput="StockCount.searchHistory(this)">
           <div class="sc-history-list">${(record.items || []).map(row => {
             const revisions = this.correctionsFor(record.id, row.id), revision = revisions.at(-1), shown = revision?.items?.[0] || row;
             const search = [row.name, row.code].join(' ').toLocaleLowerCase('th').replace(/\s+/g, ' ');
             return `<div class="sc-history-item" data-sc-history-row data-search="${esc(search)}"><div><b>${esc(row.name)}${shown.confirmedMissing ? ' · ยืนยันว่าไม่มีของ' : ''}</b>
-              <span>ของเต็ม ${fmtNum(shown.before?.sealed)} → ${fmtNum(shown.counted?.sealed)} ${esc(shown.unit)}${shown.countedFields?.sealed === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''} · ของเปิด ${fmtNum((shown.before?.opened || 0) * (shown.contentSize || 1))} → ${fmtNum((shown.counted?.opened || 0) * (shown.contentSize || 1))} ${esc(shown.contentUnit || shown.unit)}${shown.countedFields?.opened === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''}</span>
+              <span>${historyLine(row, shown, 'sealed')}</span>
+              <span>${historyLine(row, shown, 'opened')}</span>
               ${revision ? `<small>แก้ไข ${esc(this.correctionWhen(revision))} · ${esc(revision.note)} · ผลเดิม: ${fmtNum(row.counted?.sealed)} ${esc(row.unit)} / ${fmtNum((row.counted?.opened || 0) * (row.contentSize || 1))} ${esc(row.contentUnit || row.unit)} · ${revision.mode === 'apply' ? 'ปรับยอดปัจจุบันแล้ว' : 'ยอดปัจจุบันไม่เปลี่ยน'}</small>` : ''}
               ${revisions.length ? `<details class="sc-revisions"><summary>ดูร่องรอยการแก้ ${revisions.length} ครั้ง</summary><ol>${revisions.map((entry, index) => {
                 const before = index ? revisions[index - 1].items?.[0] : row, after = entry.items?.[0] || row;
