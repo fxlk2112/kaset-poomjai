@@ -5,7 +5,7 @@
 - Owner: Codex; branch: `codex/stock-count-edit-history`, based on `7bc2429` (stock-count after saved history). SUCHA retains integration review for shared asset versions.
 - Scope / lock: Add a safe correction path from saved stock-count history, preserving the original audit record and guarding stock balance changes from intervening movements. Files: `js/stock-count-core.js`, `js/stock-count.js`, `css/stock-count.css`, stock-count tests, scoped QA, plus stock-count versions in `index.html` and cache version in `sw.js`.
 - Status: COMPLETE_LOCAL. Final `npm run check` passed 897/897 and relay validation 9/9. Synthetic browser QA confirmed an applied correction and audit trail on desktop and 390px mobile with no horizontal overflow. No production stock count or correction was submitted. See `qa/stock-count-edit-history/README.md`.
-- Deployment: NOT_DEPLOYED. Production release requires the repository's review and owner approval for this new commit.
+- Deployment: DEPLOYED to Cloudflare Pages production at `https://farmultimate-solutions.pages.dev/` after the user's explicit request to put this feature on the main website. Source commit `d153fdda9e0c124a05a641616daf6f3085257521`; deployment `9cd1d9ea-0f8c-47c1-ad70-acda3e446576`; immutable URL `https://9cd1d9ea.farmultimate-solutions.pages.dev/`. Canonical and immutable asset readback matched the validated artifact; same-origin API, document capability and `SAFE_OFF` passed after release. Git `master`/`develop` were not pushed or merged; draft PRs #32–34 remain in review. No production stock count or correction was submitted.
 
 ## Task lock — STOCK-COUNT-AFTER-HISTORY
 
