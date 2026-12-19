@@ -1,0 +1,62 @@
+{
+  "desktop": {
+    "actions": [
+      {
+        "height": 48,
+        "label": "เก็บร่างและปิด"
+      },
+      {
+        "height": 48,
+        "label": "ตรวจรายการ"
+      }
+    ],
+    "bodyScrollWidth": 702,
+    "bodyWidth": 702,
+    "page": 1440,
+    "viewport": 1440
+  },
+  "mobile": {
+    "actions": [
+      {
+        "height": 48,
+        "label": "เก็บร่างและปิด"
+      },
+      {
+        "height": 48,
+        "label": "ตรวจรายการ"
+      }
+    ],
+    "bodyScrollWidth": 348,
+    "bodyWidth": 348,
+    "page": 390,
+    "viewport": 390
+  },
+  "mobileReview320": {
+    "actions": [
+      {
+        "height": 48,
+        "label": "กลับไปแก้ข้อมูล"
+      },
+      {
+        "height": 48,
+        "label": "บันทึกงานที่ทำแล้ว"
+      }
+    ],
+    "bodyScrollWidth": 278,
+    "bodyWidth": 278,
+    "page": 320,
+    "viewport": 320
+  },
+  "consoleErrors": 0,
+  "reviewExample": {
+    "usedKg": 1.8,
+    "costBaht": 90,
+    "allocatedBaht": [
+      50,
+      40
+    ],
+    "previewStockKg": 8,
+    "previewOpenedKg": 0.2,
+    "submitted": false
+  }
+}
