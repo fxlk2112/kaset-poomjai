@@ -1,5 +1,11 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — FARM-OVERVIEW-COMPACT
+
+- Owner Codex on `codex/farm-overview-compact` from the deployed `6d6b9aea`. SUCHA integration review.
+- Scope covers overview display only, including `js/farm-overview.js`, `css/workspace-design.css`, versions in `index.html` and `sw.js`, and focused overview regression tests.
+- READY_FOR_REVIEW. NOT_DEPLOYED. `npm run check` passed 909 tests and 9 relay checks. Local browser readback at 1440, 944, 390 and 320 pixels confirmed the desktop columns, mobile chart expansion and range, and the empty-day plan date. Crop age checked in both themes and multiple rounds covered by the overview tests.
+
 ## Task lock — FARM-WORKSPACE-REFRESH
 
 - Owner Codex on `codex/farm-ui-reading`, continuing the local workspace design from 44d0ca84. SUCHA integration review.

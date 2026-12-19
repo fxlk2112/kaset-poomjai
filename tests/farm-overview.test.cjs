@@ -52,10 +52,12 @@ test('overview shows each crop age from its own planting date, independent of th
       {id:'future',plotId:'mixed',plant:'พืชทดลอง',round:4,areaRai:0,startDate:'2026-12-01',status:'active'}
     ];const before=JSON.stringify(S);const html=overviewPlotsHtml(overviewModel(S,'2026-11-10','2026-11-27'));`);
   const html=h.run('html');
-  assert.match(html,/ข้าวโพด[^<]*2 ไร่[^<]*รอบ 1[\s\S]*?อายุวันนี้ 0 วัน/);
-  assert.match(html,/คะน้า[^<]*2 ไร่[^<]*รอบ 2[\s\S]*?อายุวันนี้ 10 วัน/);
-  assert.match(html,/พืชใหม่[\s\S]*?ยังไม่ระบุวันปลูก/);
-  assert.match(html,/พืชทดลอง[\s\S]*?เริ่มปลูก 1 ธ\.ค\./);
+  const rows=[...html.matchAll(/<span class="fo-plot-crop">([\s\S]*?)(?=<span class="fo-plot-crop">|<\/button>)/g)].map(row=>row[1]);
+  assert.equal(rows.length,4);
+  assert.match(rows[0],/<b>ข้าวโพด<\/b><small>รอบ 1 · 2 ไร่<\/small>[\s\S]*?อายุวันนี้<\/span> <b>0 วัน<\/b>/);
+  assert.match(rows[1],/<b>คะน้า<\/b><small>รอบ 2 · 2 ไร่<\/small>[\s\S]*?อายุวันนี้<\/span> <b>10 วัน<\/b>/);
+  assert.match(rows[2],/พืชใหม่[\s\S]*?ยังไม่ระบุวันปลูก/);
+  assert.match(rows[3],/พืชทดลอง[\s\S]*?เริ่มปลูก 1 ธ\.ค\./);
   assert.doesNotMatch(html,/NaN|Invalid Date/);
   assert.equal(h.run('JSON.stringify(S)===before'),true);
 });
@@ -93,7 +95,12 @@ test('save feedback only claims cloud success after acknowledgement, not pending
 });
 test('empty data, missing dates and special characters render safely without manufactured projects or overdue work',()=>{
   const h=harness();h.run(`S.plots=[];S.cycles=[];S.tasks=[];S.projects=[];const empty=renderHome();`);
-  assert.match(h.run('empty'),/ยังไม่มีงานในวันที่เลือก/);assert.match(h.run('empty'),/ยังไม่มีโครงการ/);assert.doesNotMatch(h.run('empty'),/class="fo-overdue"/);
+  const emptyDay=h.run('empty').match(/id="overviewToday">([\s\S]*?)<\/section>/)[1];
+  assert.match(emptyDay,/ยังไม่มีงานในวันที่เลือก/);
+  assert.match(emptyDay,/onclick="FarmOverview\.plan\(\)"> วางแผนงาน/);
+  assert.doesNotMatch(emptyDay,/ทำแล้ว 0 จาก 0|เหลือ 0 งาน|fo-day-progress/);
+  assert.match(h.run('empty'),/ยังไม่มีโครงการ/);
+  assert.doesNotMatch(h.run('empty'),/class="fo-overdue"/);
   h.run(`const unsafe=overviewTaskRow({id:'x"',title:'<img src=x>',status:'planned'});`);assert.match(h.run('unsafe'),/&lt;img src=x&gt;/);assert.doesNotMatch(h.run('unsafe'),/<img src=x>/);
 });
 test('optional planned time survives edits and serialization, clears fully, and never falls back to actual completion time',()=>{
@@ -184,4 +191,20 @@ test('zero-amount work stays visible in its own plot and reading trends leaves d
   assert.doesNotMatch(h.run("overviewTrendGraph(chart('p').rows)"),/NaN|Infinity|fo-trend-empty/);
   assert.match(h.run("overviewTrendGraph(chart('empty').rows)"),/fo-trend-empty/);
   assert.equal(h.run('JSON.stringify(S)===snapshot'),true);
+});
+
+test('chart disclosure keeps its open state when the range rerenders and reuses one set of totals',()=>{
+  const h=harness(),panel={dataset:{},outerHTML:''},label={textContent:''},attrs={};
+  h.ctx.trigger={closest:()=>panel,setAttribute:(name,value)=>{attrs[name]=value;},querySelector:()=>label};
+  h.ctx.document.getElementById=id=>id==='overviewFinance'?panel:null;
+  assert.match(h.run('renderHome()'),/data-chart-open="false"[\s\S]*?aria-controls="overviewTrendDetail" aria-expanded="false"[\s\S]*?ดูกราฟเต็ม/);
+  h.run('FarmOverview.toggleChart(trigger);FarmOverview.range(3);');
+  assert.equal(attrs['aria-expanded'],'true');
+  assert.equal(label.textContent,'ย่อกราฟ');
+  assert.match(panel.outerHTML,/data-chart-open="true"[\s\S]*?data-span="3" aria-pressed="true"/);
+  assert.equal((panel.outerHTML.match(/class="fo-summary"/g)||[]).length,1);
+  h.run('FarmOverview.toggleChart(trigger);');
+  assert.equal(attrs['aria-expanded'],'false');
+  assert.equal(label.textContent,'ดูกราฟเต็ม');
+  assert.match(h.run('renderHome()'),/data-chart-open="false"[\s\S]*?data-span="3" aria-pressed="true"/);
 });

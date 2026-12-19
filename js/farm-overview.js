@@ -16,10 +16,10 @@ function overviewDate(date, full=false) {
   return new Date(date+'T12:00:00').toLocaleDateString('th-TH',full ? {weekday:'long',day:'numeric',month:'long',year:'numeric'} : {day:'numeric',month:'short'});
 }
 function overviewCropAge(startDate,today) {
-  if(!overviewValidDate(startDate)||!overviewValidDate(today))return {label:'ยังไม่ระบุวันปลูก',known:false};
+  if(!overviewValidDate(startDate)||!overviewValidDate(today))return {label:'ยังไม่ระบุวันปลูก'};
   const days=Math.round((new Date(today+'T12:00:00')-new Date(startDate+'T12:00:00'))/86400000);
-  if(days<0)return {label:'เริ่มปลูก '+overviewDate(startDate),known:false};
-  return {label:'อายุวันนี้ '+days+' วัน',known:true};
+  if(days<0)return {label:'เริ่มปลูก '+overviewDate(startDate)};
+  return {label:'อายุวันนี้',days};
 }
 function overviewTaskDate(t) { return ['done','failed'].includes(t.status) ? taskRecordDate(t) : t.date; }
 function overviewTaskSort(a,b) {
@@ -103,9 +103,12 @@ function overviewPlotsHtml(model) {
   const planted=model.plots.filter(p=>model.cycles.some(c=>c.plotId===p.id));
   const cropRow=c=>{
     const age=overviewCropAge(c.startDate,model.today);
-    return `<span class="fo-plot-crop"><small>${esc(c.plant||'ไม่ระบุพืช')} · ${fmtNum(cycleAreaRai(S,c))} ไร่ · รอบ ${esc(c.round||'—')}</small><span class="fo-plot-age${age.known?'':' fo-plot-age-unknown'}">${esc(age.label)}</span></span>`;
+    const ageTag=age.days===undefined
+      ? `<span class="fo-plot-age fo-plot-age-unknown">${esc(age.label)}</span>`
+      : `<span class="fo-plot-age"><span>${age.label}</span> <b>${fmtNum(age.days)} วัน</b></span>`;
+    return `<span class="fo-plot-crop"><span class="fo-plot-crop-info"><b>${esc(c.plant||'ไม่ระบุพืช')}</b><small>รอบ ${esc(c.round||'—')} · ${fmtNum(cycleAreaRai(S,c))} ไร่</small></span>${ageTag}</span>`;
   };
-  const plotRow=p=>`<button class="fo-plot" onclick="${overviewApp('openPlot',p.id)}"><span class="fo-plot-icon">${ic('leaf')}</span><span><strong>${esc(p.name)}</strong>${model.cycles.filter(c=>c.plotId===p.id).map(cropRow).join('')}</span><small class="fo-plot-area">${fmtNum(p.sizeRai)} ไร่</small>${ic('chevron')}</button>`;
+  const plotRow=p=>`<button class="fo-plot" onclick="${overviewApp('openPlot',p.id)}"><span class="fo-plot-icon">${ic('leaf')}</span><strong>${esc(p.name)}</strong><small class="fo-plot-area">${fmtNum(p.sizeRai)} ไร่</small>${ic('chevron')}<span class="fo-plot-crops">${model.cycles.filter(c=>c.plotId===p.id).map(cropRow).join('')}</span></button>`;
   return `<section class="fo-card fo-plots" id="overviewPlots"><header class="fo-section-head"><h2>${ic('leaf')}แปลงที่กำลังปลูก</h2><button class="fo-link" onclick="Concept.go('plots')">ดูทั้งหมด ${ic('chevron')}</button></header>
     <div class="fo-plot-cards">${planted.map(plotRow).join('')||'<p class="fo-empty">ยังไม่มีแปลงที่กำลังปลูกในกลุ่มนี้</p>'}</div></section>`;
 }
@@ -182,13 +185,18 @@ function overviewFarmHtml(model) {
   const scope=FarmOverview.selectedPlot==='__central__'?'งานส่วนกลาง':plotById(S,FarmOverview.selectedPlot)?.name||'ทั้งฟาร์ม';
   const hasData=rows.some(r=>r.recorded);
   const metric=(label,n)=>`<div><span>${label}</span><strong>${hasData?fmtMoney(Math.round(n*100)/100):'—'}</strong></div>`;
-  return `<section id="overviewFinance" class="fo-card fo-trend">
-    <div class="fo-trend-title"><h2>รายรับและต้นทุน</h2>
-      <div role="group" aria-label="ช่วงกราฟย้อนหลัง">${[3,6,12].map(n=>`<button type="button" data-span="${n}" aria-pressed="${n===FarmOverview.months}" onclick="FarmOverview.range(${n})">${n} เดือน</button>`).join('')}</div></div>
-    <p class="fo-sub">${esc(scope)} · ${first.label} ${first.year===last.year?'':first.year} – ${overviewDate(model.today)} ${last.year} · บาท</p>
+  const chartOpen=FarmOverview.chartOpen;
+  return `<section id="overviewFinance" class="fo-card fo-trend" data-chart-open="${chartOpen}">
+    <h2 class="fo-trend-title">รายรับและต้นทุน</h2>
+    <p class="fo-sub">${esc(scope)} · ${first.label}${first.year!==last.year?' '+first.year:''} – ${overviewDate(model.today)} ${last.year} · บาท</p>
     <div class="fo-summary">${metric('รายรับกิจกรรม',total.revenue)}${metric('ต้นทุนกิจกรรม',total.cost)}${metric('ส่วนต่าง',total.net)}</div>
-    ${overviewTrendGraph(rows)}
-    <div class="fo-trend-foot"><small>${pending?'มีข้อมูลรอตรวจ · ไม่รวมยอดขายร้านค้า':'ถึงวันนี้ · ไม่รวมยอดขายร้านค้า'}</small><button class="fo-link" onclick="Concept.go('reports')">ดูรายงาน ${ic('chevron')}</button></div></section>`;
+    <button type="button" class="fo-trend-toggle" aria-controls="overviewTrendDetail" aria-expanded="${chartOpen}" onclick="FarmOverview.toggleChart(this)"><span>${chartOpen?'ย่อกราฟ':'ดูกราฟเต็ม'}</span>${ic('chevron')}</button>
+    <div id="overviewTrendDetail" class="fo-trend-detail">
+      <div class="fo-trend-range" role="group" aria-label="ช่วงกราฟย้อนหลัง">${[3,6,12].map(n=>`<button type="button" data-span="${n}" aria-pressed="${n===FarmOverview.months}" onclick="FarmOverview.range(${n})">${n} เดือน</button>`).join('')}</div>
+      <div class="fo-trend-body">${overviewTrendGraph(rows)}</div>
+    </div>
+    <div class="fo-trend-foot"><small>${pending?'มีข้อมูลรอตรวจ · ไม่รวมยอดขายร้านค้า':'ไม่รวมยอดขายร้านค้า'}</small><button class="fo-link" onclick="Concept.go('reports')">ดูรายงาน ${ic('chevron')}</button></div></section>`;
+
 }
 function overviewSyncHtml() {
   const status=overviewSaveStatus({failed:!!storageSaveFailed,preview:typeof LOCAL_SENSOR_PREVIEW!=='undefined'&&LOCAL_SENSOR_PREVIEW,hasSession:!!Auth.session,state:Auth.syncState,dirty:typeof localDirty==='function'?localDirty():true});
@@ -203,7 +211,13 @@ function overviewSaveStatus({failed,preview,hasSession,state,dirty}) {
   return {tone:'pending',text:'บันทึกในเครื่องแล้ว · รอซิงก์'};
 }
 const FarmOverview = {
-  selected:'', selectedPlot:'', allUpcoming:false, allProjects:false, months:6, receipt:null,
+  selected:'', selectedPlot:'', allUpcoming:false, allProjects:false, months:6, chartOpen:false, receipt:null,
+  toggleChart(button) {
+    this.chartOpen=!this.chartOpen;
+    button.closest('.fo-trend').dataset.chartOpen=String(this.chartOpen);
+    button.setAttribute('aria-expanded',String(this.chartOpen));
+    button.querySelector('span').textContent=this.chartOpen?'ย่อกราฟ':'ดูกราฟเต็ม';
+  },
   range(n) {
     if(![3,6,12].includes(n)||this.months===n)return;
     this.months=n;
@@ -263,16 +277,18 @@ renderHome=function() {
   const today=todayISO(),selected=overviewValidDate(FarmOverview.selected)?FarmOverview.selected:today;
   const model=overviewModel(overviewFilteredState(S,FarmOverview.selectedPlot),selected,today),planted=model.plots.filter(p=>model.cycles.some(c=>c.plotId===p.id));
   const heading=selected===today?'งานวันนี้':'งานวันที่ '+overviewDate(selected);
+  const hasWork=model.onDay.length>0;
   const preview=typeof LOCAL_SENSOR_PREVIEW!=='undefined'&&LOCAL_SENSOR_PREVIEW;
   return `<div class="fo-page"><header class="fo-heading"><div><h1>ภาพรวมฟาร์ม</h1><p>${ic('calendar')}${overviewDate(selected,true)}${preview?'<span class="fo-preview">ข้อมูลตัวอย่างในเครื่อง</span>':''}</p></div><button class="btn btn-outline fo-calendar" onclick="Concept.go('calendar')">${ic('calendar')} ปฏิทินงาน</button><button class="btn btn-primary fo-record" onclick="FarmOverview.record()">${ic('plus')} บันทึกงาน</button><details class="fo-record-options"><summary aria-label="ตัวเลือกการบันทึก" title="ตัวเลือกการบันทึก">•••</summary><div><button type="button" class="btn btn-outline bw-entry-link" onclick="BatchWork.open(${esc(JSON.stringify({plotId:FarmOverview.selectedPlot==='__central__'?'':FarmOverview.selectedPlot}))})">บันทึกหลายรายการ</button></div></details></header>
     <section class="fo-stats" aria-label="ภาพรวมวันที่เลือก"><button onclick="FarmOverview.scrollTo('overviewPlots')">${ic('leaf')}<span><small>แปลง<span class="fo-extra-label">ที่กำลัง</span>ปลูก</small><strong>${planted.length}<em> แปลง</em></strong></span></button><button onclick="FarmOverview.scrollTo('overviewToday')">${ic('calendar')}<span><small>${selected===today?heading:'งาน '+overviewDate(selected)}</small><strong>${model.onDay.length}<em> งาน</em></strong></span></button><button onclick="FarmOverview.scrollTo('overviewProjects')">${ic('briefcase')}<span><small>โครงการ<span class="fo-extra-label">ที่กำลังทำ</span></small><strong>${model.projects.length}<em> โครงการ</em></strong></span></button><button class="fo-overdue-stat" onclick="FarmOverview.showOverdue()" ${model.overdue.length?'':'disabled'}>${ic('alert')}<span><small>งานเลยกำหนด</small><strong>${model.overdue.length}<em> งาน</em></strong></span></button></section>
     <div class="fo-board">${overviewFarmHtml(model)}<div class="fo-schedule">${overviewWeekHtml(selected,today)}
     ${model.overdue.length?`<details id="overviewOverdue" class="fo-overdue"><summary>${ic('alert')}<strong>เลยกำหนด ${model.overdue.length} งาน</strong><span>ดูงาน ${ic('chevron')}</span></summary><div class="fo-overdue-list">${model.overdue.map(t=>`<div class="fo-overdue-item"><small>กำหนด ${overviewDate(t.date)}</small>${overviewTaskRow(t)}</div>`).join('')}</div></details>`:''}
-    <section class="fo-card fo-today" id="overviewToday"><header class="fo-today-head">${overviewDayProgress(model)}<h2>${ic('calendar')}${heading}</h2><p>ทำแล้ว ${model.done.length} จาก ${model.onDay.length} งาน <span>· เหลือ ${model.pending.length} งาน${model.failed.length?' · ทำบางส่วน / ไม่สำเร็จ '+model.failed.length+' งาน':''}</span></p></header>
-    ${model.pending.map(t=>overviewTaskRow(t)).join('')||`<p class="fo-empty">${model.onDay.length?'ไม่มีงานรอทำในวันที่เลือก':'ยังไม่มีงานในวันที่เลือก'}</p>`}
+    <section class="fo-card fo-today${hasWork?'':' fo-today-empty'}" id="overviewToday"><header class="fo-today-head">${overviewDayProgress(model)}<h2>${ic('calendar')}${heading}</h2>
+      ${hasWork?`<p>ทำแล้ว ${model.done.length} จาก ${model.onDay.length} งาน <span>· เหลือ ${model.pending.length} งาน${model.failed.length?' · ทำบางส่วน / ไม่สำเร็จ '+model.failed.length+' งาน':''}</span></p>`:''}</header>
+    ${hasWork?model.pending.map(t=>overviewTaskRow(t)).join('')||'<p class="fo-empty">ไม่มีงานรอทำในวันที่เลือก</p>':`<div class="fo-empty-plan"><p>ยังไม่มีงานในวันที่เลือก</p><button type="button" class="fo-add" onclick="FarmOverview.plan()">${ic('plus')} วางแผนงาน</button></div>`}
     ${model.done.length?`<details class="fo-done"><summary>${ic('check')}<strong>${selected===today?'ทำแล้ววันนี้':'ทำแล้ว'} ${model.done.length} งาน</strong>${ic('chevron')}</summary>${model.done.map(t=>overviewTaskRow(t)).join('')}</details>`:''}
     ${model.failed.length?`<details class="fo-failed"><summary>ทำบางส่วน / ไม่สำเร็จ ${model.failed.length} งาน ${ic('chevron')}</summary>${model.failed.map(t=>overviewTaskRow(t)).join('')}</details>`:''}
-    ${model.onDay.length?'' : '<button class="fo-add" onclick="FarmOverview.plan()">'+ic('plus')+' วางแผนงานวันที่เลือก</button>'}</section>
+    </section>
     </div></div>${overviewPlotsHtml(model)}
     <div class="fo-grid"><section class="fo-card fo-upcoming"><header class="fo-section-head"><h2>${ic('calendar')}งานถัดไป</h2><button class="fo-link" onclick="Concept.go('calendar')">ดูปฏิทิน ${ic('chevron')}</button></header>${model.upcoming.slice(0,FarmOverview.allUpcoming?model.upcoming.length:2).map(t=>overviewTaskRow(t,{future:true})).join('')||'<p class="fo-empty">ยังไม่มีงานถัดไป</p>'}${model.upcoming.length>2?`<button class="fo-more" onclick="FarmOverview.allUpcoming=!FarmOverview.allUpcoming;render()">${FarmOverview.allUpcoming?'ย่อรายการ':'ดูอีก '+(model.upcoming.length-2)+' งาน'}</button>`:''}${model.undated.length?`<details class="fo-undated"><summary>ยังไม่กำหนดวัน ${model.undated.length} งาน ${ic('chevron')}</summary>${model.undated.map(t=>overviewTaskRow(t)).join('')}</details>`:''}</section>
     ${overviewProjectsHtml(model.projects)}</div>

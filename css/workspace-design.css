@@ -304,13 +304,19 @@
   }
   /* Money chart uses native buttons for keyboard, mouse and touch. */
   .concept #app #view .fo-board .fo-trend {
-    display:flex; flex-direction:column; align-self:start; container:trend / inline-size; padding:var(--fo-inset);
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-self:start; container:trend / inline-size;
+    padding:var(--fo-inset); column-gap:12px;
     font-variant-numeric:tabular-nums;
   }
-  .fo-trend-title,.fo-legend,.fo-trend-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
-  .fo-trend-title [role=group] { display:flex; align-items:center; background:var(--surface-heading); border-radius:12px; padding:3px; gap:2px; }
-  .concept #app #view .fo-trend-title button { min-height:40px; padding:5px 10px; font-size:var(--screen-meta); color:var(--muted); border-radius:10px; }
-  .concept #app #view .fo-trend-title button[aria-pressed=true] { background:var(--card); box-shadow:var(--action-shadow); color:var(--green-deep); font-weight:650; }
+  .fo-trend-title { grid-area:1/1; align-self:center; }
+  .fo-trend-range { grid-area:1/2; }
+  .fo-trend :is(.fo-sub,.fo-summary,.fo-trend-body,.fo-trend-foot,.fo-trend-toggle) { grid-column:1/-1; }
+  .fo-trend-detail { display:contents; }
+  .concept #app #view .fo-trend-toggle { display:none; }
+  .fo-legend,.fo-trend-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
+  .fo-trend-range { display:flex; align-items:center; background:var(--surface-heading); border-radius:12px; padding:3px; gap:2px; }
+  .concept #app #view .fo-trend-range button { min-height:44px; padding:5px 10px; font-size:var(--screen-meta); color:var(--muted); border-radius:10px; }
+  .concept #app #view .fo-trend-range button[aria-pressed=true] { background:var(--card); box-shadow:var(--action-shadow); color:var(--green-deep); font-weight:650; }
   .fo-trend :is(.fo-sub,.fo-summary span,.fo-trend-foot small,.fo-readout,.fo-legend) { color:var(--muted); font-size:var(--screen-meta); line-height:1.5; }
   .fo-trend .fo-sub { margin:5px 0 0; overflow-wrap:anywhere; }
   .fo-summary { display:flex; gap:12px 20px; flex-wrap:wrap; margin:20px 0; align-items:baseline; }
@@ -350,8 +356,7 @@
     .fo-plotter[data-months="12"] button:nth-child(even) small { display:none; }
     .fo-summary { gap:8px 14px; margin-block:14px; }
     .fo-summary strong { font-size:1.15rem; }
-    .fo-trend-title [role=group] { width:100%; }
-    .fo-trend-title button { flex:1; }
+    .fo-trend-range button { flex:1; }
   }
   @container trend (max-width:330px) {
     .fo-plotter[data-months="6"] button:nth-child(even) small { display:none; }
@@ -371,13 +376,29 @@
   .fo-plot-cards .fo-plot:nth-child(4n+2) { --accent:var(--series-1)!important; }
   .fo-plot-cards .fo-plot:nth-child(4n+3) { --accent:var(--series-2)!important; }
   .fo-plot-cards .fo-plot:nth-child(4n) { --accent:var(--series-3)!important; }
-  .fo-plot-cards .fo-plot>span:nth-child(2) { display:contents; }
   .fo-plot-cards .fo-plot strong { grid-column:2; align-self:center; overflow-wrap:anywhere; }
   .concept #app #view .fo-plot-cards .fo-plot-icon { grid-row:1; width:36px; height:36px; background:color-mix(in srgb,var(--accent) 12%,var(--card)); color:var(--accent); border-radius:10px; }
   .fo-plot-cards .fo-plot-area { grid-area:1/3; align-self:center; }
   .fo-plot-cards .fo-plot>.ic { grid-area:1/4; align-self:center; }
-  .fo-plot-cards .fo-plot .fo-plot-crop { grid-column:1/-1; margin-top:12px; gap:8px; }
-  .concept #app #view .fo-plot-cards .fo-plot-age { margin:0; padding:3px 8px; }
+  .fo-plot-crops { grid-column:1/-1; margin-top:9px; }
+  .concept #app #view .fo-plot-crops .fo-plot-crop {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; align-items:center;
+    margin:0; padding:8px 0; border-top:1px solid var(--line);
+  }
+  .fo-plot-crop-info { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; }
+  .fo-plot-crop-info>b { font-size:var(--screen-body); font-weight:650; line-height:1.4; }
+  .concept #app #view .fo-plot-crops .fo-plot-age {
+    display:grid; gap:1px; background:var(--green-soft); color:var(--green-deep); border-radius:10px;
+    margin:0; padding:5px 9px; max-width:8em; text-align:center; font-variant-numeric:tabular-nums;
+  }
+  .fo-plot-age>b { font-size:1rem; line-height:1.25; }
+  .concept #app #view .fo-plot-crops .fo-plot-age-unknown { color:var(--muted); background:var(--surface-subtle); }
+  .concept #app #view .fo-today-empty .fo-today-head { border:0; padding:0; }
+  .fo-empty-plan { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; margin-top:6px; }
+  .fo-empty-plan>p { font-size:var(--screen-meta); color:var(--muted); margin:0; }
+  .concept #app #view .fo-empty-plan .fo-add {
+    width:auto; margin:0; padding:4px 10px; color:var(--green-deep); background:var(--green-soft); border-radius:10px;
+  }
   .concept #app #view .fo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .concept #app #view .fo-grid>.fo-card { margin:0; }
   @media(min-width:900px) {
@@ -392,7 +413,23 @@
     .fo-board { display:flex; flex-direction:column; align-items:stretch; }
     .fo-schedule { order:-1; }
     .concept #app #view .fo-grid { grid-template-columns:minmax(0,1fr); }
-    .concept #app #view .fo-trend-title button { min-height:44px; }
+    .concept #app #view .fo-board .fo-trend { grid-template-columns:minmax(0,1fr); }
+    .fo-trend-title,.fo-trend-range { grid-area:auto; }
+    .concept #app #view .fo-trend-toggle {
+      min-height:44px; padding:4px 10px; display:flex; justify-content:center; align-items:center; gap:7px;
+      border:1px solid var(--line); border-radius:10px; color:var(--green-deep); background:var(--surface-subtle);
+      font-size:var(--screen-meta); font-weight:650;
+    }
+    .fo-trend-toggle>.ic { transform:rotate(90deg); width:16px; height:16px; }
+    .fo-trend-toggle[aria-expanded=true]>.ic { transform:rotate(-90deg); }
+    .fo-trend[data-chart-open=false] :is(.fo-trend-detail,.fo-trend-foot .fo-link) { display:none; }
+    .fo-trend-range { margin-top:10px; }
+    .fo-trend-range button { flex:1; }
+    .fo-trend .fo-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .fo-trend .fo-summary>div { display:block; min-width:0; }
+    .fo-trend .fo-summary span { display:block; font-size:var(--screen-caption); }
+    .fo-trend .fo-summary strong { font-size:clamp(15px,4.6cqi,22px); }
+    .concept #app #view .fo-trend[data-chart-open=false] .fo-trend-foot { margin-top:5px; }
     .concept #app #view .fo-heading:has(.fo-record-options) { padding-right:52px; }
     .concept #app #view .fo-heading .fo-record-options { top:50%; transform:translateY(-50%); right:0; }
     .concept #app #view .fo-board .fo-week { padding:7px 8px 10px; }
@@ -406,7 +443,7 @@
   @media (max-width:520px) {
     .concept #app #view .fo-stats { padding-block:9px; }
     .concept #app #view .fo-stats>button { padding-inline:4px; }
-    .concept #app #view .fo-trend-title button { padding:4px; }
+    .concept #app #view .fo-trend-range button { padding:4px; }
     .fo-readout { min-height:58px; }
   }
 }
@@ -414,7 +451,7 @@
   html[data-motion=system] .fo-plotter>svg { animation:field-chart-in .62s cubic-bezier(.2,.72,.26,1) both; }
   html[data-motion=system] .fo-points i { animation:field-point-in .28s .2s ease-out backwards; }
   html[data-motion=system] .fo-day-progress circle+circle { animation:field-ring-in .62s ease-out backwards; }
-  html[data-motion=system] :is(.fo-points button,.fo-day,.cn-link,.fo-plot-cards .fo-plot,.project-card,.stock-card,.fo-trend-title button) {
+  html[data-motion=system] :is(.fo-points button,.fo-day,.cn-link,.fo-plot-cards .fo-plot,.project-card,.stock-card,.fo-trend-range button) {
     transition:background-color .18s ease, border-color .2s ease, box-shadow .2s ease, color .18s ease;
   }
   html[data-motion=system] .concept #app :is(.btn,.fo-day,.cn-link,.icon-btn):active:not(:disabled) { scale:.98; }
@@ -439,7 +476,6 @@
   .concept #app #view .fo-trend .fo-summary { margin-block:14px; }
   .concept #app #view .fo-trend .fo-trend-foot { padding-top:2px; }
   .concept #app #view .fo-trend .fo-readout { font-size:var(--screen-caption); min-height:38px; }
-  .concept #app #view .fo-trend .fo-trend-title button { min-height:44px; }
   .concept #app #view :is(.tabs,.task-mode,.pw-tabs,.rp-tabs,.ch-tabs,.project-filters) {
     border:1px solid var(--card-border); border-radius:13px; padding:4px; background:var(--surface-heading); gap:4px;
   }
