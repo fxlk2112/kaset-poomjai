@@ -1,0 +1,15 @@
+/* Only loaded by the copy. Tailwind/component CSS lives inside its ShadowRoot. */
+body.magic-overview-active { --bg: #f2f6f4; }
+body.magic-overview-active .view { max-width: 1536px; padding: 16px 28px 36px; display:flex; flex-direction:column; }
+body.magic-overview-active .view > .cw-scope { order:2; margin-top:16px; }
+body.magic-overview-active .view > .sync-status { display:none; }
+body.magic-overview-active #fabDock { display:none; }
+#magic-overview-root { display:block; min-width:0; }
+html[data-theme="dark"] body.magic-overview-active { --bg:#131f1a; }
+@media(max-width:899px) {
+  body.magic-overview-active .view { padding:18px 14px 90px; }
+  body.magic-overview-active #bottomNav { display:none; }
+  body.magic-overview-active .cn-crumb>strong,
+  body.magic-overview-active .cn-crumb>.ic { display:none; }
+  body.magic-overview-active .cn-crumb>span { display:block; color:var(--text); font-size:10px; font-weight:800; max-width:140px; line-height:1.3; }
+}
