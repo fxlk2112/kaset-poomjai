@@ -389,7 +389,11 @@ const StockCount = {
   historyHtml() {
     const records = (S.stockCounts || []).filter(record => !record.correctionOf).slice().reverse();
     return `<div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ประวัติการตรวจนับ</h2><button class="btn btn-outline" onclick="StockCount.openMissing()">ตรวจรายการที่ยังมีในระบบ</button><button class="btn btn-primary" onclick="StockCount.open()">เริ่มรอบนับใหม่</button></div>
-      <p class="muted">เลือกสินค้าในรอบที่บันทึกแล้วเพื่อแก้จำนวนที่นับผิด ระบบเก็บผลเดิมและคำแก้ไขทุกครั้ง · การแก้ประวัติอย่างเดียวไม่เปลี่ยนยอดสต็อกปัจจุบัน</p>
+      <button type="button" class="sc-report-entry" onclick="StockCountReport.open()">
+        <span><b>รายงานเปรียบเทียบสต็อก</b><small>ยอดนับล่าสุดเทียบกับคงเหลือปัจจุบัน</small></span>
+        <span>Excel / พิมพ์ ›</span>
+      </button>
+      <p class="muted">เปิดรอบเพื่อดูหรือแก้ผลนับ ระบบเก็บประวัติการแก้ไขทุกครั้ง</p>
       ${records.length ? records.map(record => {
         const changed = (record.items || []).filter(row => this.latestCorrection(record.id, row.id)).length;
         return `<details class="sc-history" ${this.focusRecordId === String(record.id) ? 'open' : ''}><summary><span><b>${esc(dateLabel(record.date))}</b> · ${record.items?.length || 0} รายการ · ${record.mode === 'apply' ? 'ปรับยอดแล้ว' : 'บันทึกผลนับเท่านั้น'}${changed ? ` · แก้ไขแล้ว ${changed} รายการ` : ''}</span><small>${esc(record.note || '')}</small></summary>
@@ -448,6 +452,7 @@ const StockCount = {
       <div class="sc-actions"><button class="btn btn-outline" onclick="StockCount.save('record')">บันทึกผลนับอย่างเดียว</button><button class="btn btn-primary" ${p.blocked ? 'disabled' : ''} onclick="StockCount.save('apply')">บันทึกและปรับยอด</button></div>`;
   },
   render() {
+    if (this.view === 'report') return StockCountReport.render();
     if ((['form', 'missing', 'review'].includes(this.view) && this.draft && this.draft.owner !== this.owner()) ||
       (['correction', 'correctionReview'].includes(this.view) && this.correction && this.correction.owner !== this.owner()))
       return '<div class="card"><h2>บัญชีเปลี่ยนแล้ว</h2><p>ปิดหน้าตรวจนับและเปิดใหม่ด้วยบัญชีปัจจุบัน</p><button class="btn btn-outline" onclick="StockCount.close()">กลับสต็อก</button></div>';

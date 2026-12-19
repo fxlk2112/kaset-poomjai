@@ -1,5 +1,11 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — STOCK-COUNT-REPORT
+
+- Owner Codex on `codex/stock-count-report` from deployed `53763ee7`, with SUCHA integration review.
+- Scope covers stock count history comparison, Excel and print in `js/stock-count-report.js`, `js/stock-count.js`, `css/stock-count.css`, version references in `index.html` and `sw.js`, and focused report tests.
+- READY_FOR_REVIEW. NOT_DEPLOYED. `npm run check` passed 918 tests and 9 relay checks. Local mock preview readback at 1280, 390 and 320 px covered count history, a filtered two-product comparison, signed differences and an uncounted field. Verified the XLSX output independently with openpyxl on 5 and 123 products including numeric dates, partial counts, print titles and page setup. Browser download completion and physical print remain unconfirmed. Automated print testing covered filtering, escaping and cleanup.
+
 ## Task lock — SPRAY-MULTIPLE-CYCLES
 
 - Owner Codex on `codex/spray-multiple-cycles` from the deployed `3a08197f`, with SUCHA integration review.
