@@ -1,5 +1,11 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — FARM-UI-SYSTEM
+
+- Owner: Codex, branch `codex/farm-ui-reading` continuing local preview d4546bf7. SUCHA review for integration.
+- Scope: shared design tokens, workspace and public UI, secondary screens, chart and report presentation, version references, QA and local fixtures. Keep source accounting, print, worker contracts and control state intact.
+- Status: READY_FOR_REVIEW. NOT_DEPLOYED. Preview only. Screen evidence and limits in qa/farm-ui-system/README.md. npm run check passed 905 tests and 9 relay checks.
+
 ## Task lock — FARM-UI-READING
 
 - Owner: Codex. Branch: `codex/farm-ui-reading` from `7ff06bf` (current Pages UI, includes develop). SUCHA integration review for shared files.

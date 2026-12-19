@@ -134,6 +134,7 @@ function reportsShopModel(state, year, month) {
 
 const ReportsDashboard = (() => {
   const filters = {month:0, plot:'', cycle:''};
+  let netView = false, chartResize;
   const n = value => fmtNum(value);
   const money = value => value === null ? 'รอตรวจ' : fmtMoney(Math.round(value * 100) / 100);
   const baht = value => value === null ? 'รอตรวจ' : money(value) + ' บาท';
@@ -146,32 +147,110 @@ const ReportsDashboard = (() => {
   const details = (title, html) => `<details class="rp-details"><summary>${title}</summary>${html}</details>`;
   const signed = value => `<b class="${tone(value)}">${value > 0 ? '+' : ''}${money(value)}</b>`;
 
-  function monthlyChart(rows, shop = false) {
-    if (!rows.some(row => row.recorded)) return empty(shop ? 'ยังไม่มีใบขายในปีนี้' : 'ยังไม่มีบันทึกกิจกรรมในปีนี้');
+  // Keep an honest zero line even with returns, tiny amounts or a loss-only year.
+  function monthScale(rows) {
+    const values = rows.filter(r=>r.recorded).flatMap(r=>netView ? [r.value] : [r.revenue,r.cost]).filter(Number.isFinite);
+    const hi = Math.max(0,...values), lo = Math.min(0,...values);
+    const rough = Math.max(.01,(hi-lo || 4)/4);
+    const power = 10 ** Math.floor(Math.log10(rough));
+    const step = [1,2,2.5,5,10].map(x=>x*power).find(x=>x>=rough) || power*10;
+    const bottom = Math.floor(lo/step), top = Math.ceil(hi/step) || (lo<0 ? 0 : 4);
+    const ticks = Array.from({length:top-bottom+1},(_,i)=>(top-i)*step);
+    const unit = step >= 1e6 ? 1e6 : step >= 1e3 ? 1e3 : 1;
+    return {ticks,unit,min:bottom*step,span:(top-bottom)*step};
+  }
+
+  function monthlyChart(rows, totals, shop = false) {
+    const records = rows.filter(row=>row.recorded);
+    if (!records.length) return empty(shop ? 'ยังไม่มีใบขายในปีนี้' : 'ยังไม่มีบันทึกกิจกรรมในปีนี้');
     const revenueLabel = shop ? 'ยอดขายสุทธิ' : 'รายรับ';
     const costLabel = shop ? 'ต้นทุนขาย' : 'ต้นทุน';
-    const axis = value => (value < 0 ? '−' : '') + fmtChartVal(Math.abs(value));
-    const picked = rows.find(row => row.month === filters.month) || [...rows].reverse().find(row => row.recorded);
-    const max = Math.max(1,...rows.flatMap(row => [row.revenue,row.cost || 0]));
-    const min = Math.min(0,...rows.flatMap(row => [row.revenue,row.cost || 0]));
-    const span = max - min, zero = -min / span * 100;
-    const bar = (value,cls) => value === null || value === 0 ? '' : `<span class="rp-column ${cls}" style="--rp-h:${Math.abs(value)/span*100}%;--rp-base:${value < 0 ? (value - min)/span*100 : zero}%"></span>`;
-    const chart = `<div class="rp-chart-legend"><span><i class="rp-key in"></i>${revenueLabel}</span><span><i class="rp-key out"></i>${costLabel}</span><small class="rp-chart-swipe">เลื่อนดูเดือนอื่นได้</small></div>
-      <div class="rp-month-scroll" data-rp-current-month="${picked.month}" role="region" aria-label="กราฟรายเดือน เลื่อนเพื่อดูครบทุกเดือน" tabindex="0">
+    const picked = rows.find(row => row.month === filters.month);
+    const {ticks,unit,min,span} = monthScale(rows);
+    const zero = -min/span*100;
+    const axis = v => (v < 0 ? '−' : '') + n(Number((Math.abs(v)/unit).toFixed(3)));
+    const bar = (value,cls) => !Number.isFinite(value) || value === 0 ? '' :
+      `<span class="rp-column ${cls}${value < 0 ? ' below' : ''}" style="--rp-h:${Math.abs(value)/span*100}%;--rp-base:${value < 0 ? (value-min)/span*100 : zero}%"></span>`;
+    const readout = row => `<strong>${esc(row.label)}</strong>${row.recorded ?
+      `<span>${revenueLabel} <b>${baht(row.revenue)}</b></span><span>${costLabel} <b>${baht(row.cost)}</b></span><span>ส่วนต่าง ${row.value === null ? '<b>รอตรวจ</b>' : signed(row.value) + ' บาท'}</span>` :
+      '<span>ไม่มีรายการในเดือนนี้</span>'}`;
+    const current = picked || {label:'รวมทั้งปี',recorded:true,revenue:totals.revenue,cost:totals.cost,value:totals.net};
+    const missing = '<span class="rp-missing">–</span>', zeroLabel = '<span class="rp-missing">0</span>';
+    function columns(row) {
+      if (!row.recorded) return missing;
+      if (row.cost === null) return (netView ? '' : bar(row.revenue,'in')) + '<span class="rp-unpriced">?</span>';
+      if (netView) return row.value ? bar(row.value,'net') : zeroLabel;
+      return bar(row.revenue,'in') + bar(row.cost,'out') || zeroLabel;
+    }
+    const chart = `<div class="rp-chart-mode" role="group" aria-label="รูปแบบกราฟ">
+        <button type="button" data-chart-mode="pair" aria-pressed="${!netView}" onclick="ReportsDashboard.setChart(false)">${revenueLabel} / ${costLabel}</button>
+        <button type="button" data-chart-mode="net" aria-pressed="${netView}" onclick="ReportsDashboard.setChart(true)">ส่วนต่าง</button>
+      </div>
+      <div class="rp-chart-legend">
+        <span><i class="rp-key in"></i>${netView?'ส่วนต่างบวก':revenueLabel}</span><span><i class="rp-key ${netView?'loss':'out'}"></i>${netView?'ส่วนต่างลบ':costLabel}</span>
+        <span class="rp-scale">${unit===1e6?'ล้านบาท':unit===1e3?'พันบาท':'บาท'}</span>
+        ${picked ? '<button class="rp-all-months" type="button" onclick="ReportsDashboard.pickMonth(0)">ดูทั้งปี</button>' : ''}
+      </div>
+      <div class="rp-chart-frame">
+        <div class="rp-axis" aria-hidden="true">${ticks.map(v=>'<span>'+esc(axis(v))+'</span>').join('')}</div>
+        <div class="rp-month-scroll" data-rp-current-month="${(picked || records[records.length-1]).month}" role="region" aria-label="กราฟรายเดือน เลื่อนเพื่อดูครบทุกเดือน" tabindex="0">
         <div class="rp-month-chart">
-          <div class="rp-axis" aria-hidden="true"><span>${esc(axis(max))}</span>${min === 0 ? '<span>' + esc(axis(max / 2)) + '</span>' : ''}<span>${esc(axis(min))}</span></div>
-          <div class="rp-month-groups" style="--rp-zero:${zero}%">
+          <div class="rp-month-groups" style="--rp-zero:${zero}%;--rp-step:${100/(ticks.length-1)}%">
             ${rows.map(row => {
-              const label = row.label + ' · ' + (row.recorded ? revenueLabel + ' ' + baht(row.revenue) + ' · ' + costLabel + ' ' + baht(row.cost) : 'ไม่มีรายการ');
-              return `<button type="button" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${filters.month === row.month}" class="rp-month" onclick="ReportsDashboard.pickMonth(${row.month})" data-rp-month="${row.month}"><span class="rp-bar-pair" aria-hidden="true">${bar(row.revenue,'in')}${bar(row.cost,'out')}${row.cost === null ? '<span class="rp-unpriced">?</span>' : ''}</span><span>${row.label}</span></button>`;
+              const label = row.label + ' · ' + (row.recorded ? revenueLabel + ' ' + baht(row.revenue) + ' · ' + costLabel + ' ' + baht(row.cost) + ' · ส่วนต่าง ' + baht(row.value) : 'ไม่มีรายการ');
+              return `<button type="button" aria-label="${esc(label)}" aria-pressed="${filters.month === row.month}" class="rp-month" onclick="ReportsDashboard.pickMonth(${row.month})" data-rp-month="${row.month}"><span class="rp-bar-pair" aria-hidden="true">${columns(row)}</span><span>${esc(row.label)}</span></button>`;
             }).join('')}
           </div>
         </div>
-      </div>`;
-    const readout = `<div class="rp-chart-readout"><strong>${esc(picked.label)}</strong>${picked.recorded ? `<span>${revenueLabel} <b>${baht(picked.revenue)}</b></span><span>${costLabel} <b>${baht(picked.cost)}</b></span><span>ส่วนต่าง ${picked.value === null ? '<b>รอตรวจ</b>' : signed(picked.value) + ' บาท'}</span>` : '<span>ไม่มีรายการในเดือนนี้</span>'}</div>`;
-    return chart + readout + details('ดูตัวเลขรายเดือน (บาท)',table('ตัวเลขรายเดือน',['เดือน',revenueLabel,costLabel,'ส่วนต่าง'],rows.map(r => [
-      r.label, r.recorded ? money(r.revenue) : '—', r.recorded ? money(r.cost) : '—', r.recorded ? (r.value === null ? 'รอตรวจ' : signed(r.value)) : '—'
+      </div>
+      </div>
+      <div class="rp-chart-readout">${readout(current)}</div>
+      <div class="rp-chart-note"><span class="rp-chart-swipe">เลื่อนดูเดือนอื่นได้</span>${records.length < rows.length ? '<span>– ไม่มีรายการ</span>' : ''}${records.some(r=>r.cost===null) ? '<span>? รอตรวจต้นทุน</span>' : ''}</div>
+      ${rows.map(row=>`<template data-month-preview="${row.month}">${readout(row)}</template>`).join('')}`;
+    return chart + details('ดูตัวเลขรายเดือน (บาท)',table('ตัวเลขรายเดือน',['เดือน',revenueLabel,costLabel,'ส่วนต่าง'],rows.map(r => [
+      esc(r.label), r.recorded ? money(r.revenue) : '—', r.recorded ? money(r.cost) : '—', r.recorded ? (r.value === null ? 'รอตรวจ' : signed(r.value)) : '—'
     ]),'rp-money-table'));
+  }
+
+  function mountChart(track) {
+    if (!track || track.dataset.mounted) return;
+    chartResize?.disconnect();
+    track.dataset.mounted = 'true';
+    const card = track.closest('.rp-card');
+    const output = card.querySelector('.rp-chart-readout');
+    const original = output.cloneNode(true);
+    const months = Array.from(track.querySelectorAll('[data-rp-month]'));
+    function center(month) {
+      if (!month || track.scrollWidth <= track.clientWidth) return;
+      const box = month.getBoundingClientRect();
+      const bounds = track.getBoundingClientRect();
+      track.scrollLeft += box.left + box.width/2 - (bounds.left + bounds.right)/2;
+    }
+    function preview(month) {
+      const source = month ? card.querySelector(`[data-month-preview="${month.dataset.rpMonth}"]`).content : original;
+      output.replaceChildren(...Array.from(source.childNodes,node=>node.cloneNode(true)));
+    }
+    const selected = months.find(m=>m.dataset.rpMonth === track.dataset.rpCurrentMonth);
+    center(selected);
+    if (typeof ResizeObserver !== 'undefined') {
+      chartResize = new ResizeObserver((entries,observer)=>{
+        if (!track.isConnected) { observer.disconnect(); return; }
+        if (entries.length) center(months.find(m=>m===document.activeElement) || selected);
+      });
+      chartResize.observe(track);
+    }
+    months.forEach((month,i) => {
+      month.addEventListener('pointerenter', e=>{ if (e.pointerType==='mouse') preview(month); });
+      month.addEventListener('pointerleave', ()=>preview(months.find(m=>m.matches(':focus-visible'))));
+      month.addEventListener('focus', ()=>{ if (month.matches(':focus-visible')) { center(month); preview(month); } });
+      month.addEventListener('blur', ()=>preview());
+      month.addEventListener('keydown', e=>{
+        const next = {ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:months.length-1}[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        months[next]?.focus({preventScroll:true});
+      });
+    });
   }
 
   function costChart(costs, total) {
@@ -185,8 +264,8 @@ const ReportsDashboard = (() => {
       start = end;
       return stop;
     }).join(',');
-    return `<div class="rp-donut-layout"><div class="rp-donut" style="--rp-arcs:conic-gradient(${arc})" aria-hidden="true"><div><small>ต้นทุนรวม</small><strong>${money(total)}</strong><small>บาท</small></div></div>
-      <ul class="rp-donut-list">${slices.map((c,i) => `<li><i style="--rp-key:var(--rp-slice-${i})"></i><span>${esc(c.label)}</span><b>${money(c.value)} <small>${n(Math.round(c.value / total * 1000) / 10)}%</small></b></li>`).join('')}</ul></div>`
+    return `<div class="rp-donut-layout"><div class="rp-donut" style="--rp-arcs:conic-gradient(${arc})" aria-hidden="true"><div><small>ต้นทุนรวม</small><strong>${money(total).length>10 ? esc(fmtChartVal(total)) : money(total)}</strong><small>บาท</small></div></div>
+      <ul class="rp-donut-list" aria-label="ต้นทุนรวม ${baht(total)}">${slices.map((c,i) => `<li><i style="--rp-key:var(--rp-slice-${i})"></i><span>${esc(c.label)}</span><b>${money(c.value)} <small>${c.value / total < .0005 ? '&lt;0.1' : n(Math.round(c.value / total * 1000) / 10)}%</small></b></li>`).join('')}</ul></div>`
       + (costs.length > 6 ? details('ดูทุกหมวดต้นทุน (บาท)',table('หมวดต้นทุน',['หมวด','ต้นทุน'],costs.map(c => [esc(c.label),money(c.value)]),'rp-money-table')) : '');
   }
 
@@ -235,7 +314,7 @@ const ReportsDashboard = (() => {
     ${model.pending.length || model.undated.length ? `<aside class="rp-notice">${ic('alert')}<div><strong>ยอดอิงตามข้อมูลที่บันทึก</strong>${model.pending.length ? '<p>มี ' + n(model.pending.length) + ' บันทึกรอตรวจในช่วงนี้</p>' + details('ดูรายการรอตรวจ',pendingList(model.pending)) : ''}${model.undated.length ? details('บันทึกไม่ระบุวันที่ ' + n(model.undated.length) + ' รายการ · ยังไม่รวมในยอดรายช่วง',pendingList(model.undated)) : ''}</div></aside>` : ''}
     ${otherIncome.length ? details('ตรวจรายการรายรับอื่น ๆ ' + n(otherIncome.length) + ' รายการ', table('รายรับที่ไม่ใช่ผลผลิต',['กิจกรรม','วันที่','รายรับ (บาท)'],otherIncome.map(t => [action('task',t.id,t.title || 'กิจกรรม'),reportsRecordedDay(taskRecordDate(t)) ? esc(dateLabel(taskRecordDate(t))) : 'ยังไม่ระบุวัน',money(Number(t.revenue) || 0)]),'rp-money-table')) : ''}
     <div class="rp-grid rp-primary-grid">
-      ${card('รายรับและต้นทุนรายเดือน','บาท · แสดงทั้งปีตามแปลงและรอบที่เลือก · กดเดือนเพื่อกรองรายงาน',monthlyChart(model.months),'rp-wide')}
+      ${card('รายรับและต้นทุนรายเดือน','เทียบทั้งปีตามแปลงและรอบที่เลือก · กดเดือนเพื่อกรองรายงาน',monthlyChart(model.months,f),'rp-wide')}
       ${card('ต้นทุนไปอยู่ที่ไหน','สัดส่วนตามหมวดค่าใช้จ่ายในช่วงที่เลือก',costChart(model.costs,f.cost))}
     </div>
     <div class="rp-grid">
@@ -274,7 +353,7 @@ const ReportsDashboard = (() => {
     </div>
     ${m.missing ? `<aside class="rp-notice">${ic('alert')}<div><strong>ต้นทุนขายยังไม่ครบ</strong><p>ใบขาย ${m.missing} ใบยังไม่มีต้นทุนสินค้า ณ วันขาย</p></div></aside>` : ''}
     <div class="rp-grid rp-primary-grid">
-      ${card('ยอดขายและต้นทุนขายรายเดือน','บาท · ยอดหลังส่วนลด · กดเดือนเพื่อกรองรายงาน',monthlyChart(m.months,true),'rp-wide')}
+      ${card('ยอดขายและต้นทุนขายรายเดือน','เทียบยอดหลังส่วนลดทั้งปี · กดเดือนเพื่อกรองรายงาน',monthlyChart(m.months,m,true),'rp-wide')}
       ${card('สินค้าขายดี','เรียงตามยอดก่อนส่วนลด',ranking(m.products,{label:r=>esc(r.name),value:r=>r.revenue,limit:8}))}
     </div>
     <div class="rp-grid">
@@ -364,10 +443,7 @@ const ReportsDashboard = (() => {
   return {
     html,
     mount(root) {
-      const track = root.querySelector('[data-rp-current-month]');
-      if (!track || track.scrollWidth <= track.clientWidth) return;
-      const month = track.querySelector(`[data-rp-month="${track.dataset.rpCurrentMonth}"]`);
-      if (month) track.scrollLeft = Math.max(0,month.offsetLeft - track.clientWidth / 2);
+      mountChart(root.querySelector('[data-rp-current-month]'));
     },
     tab(tab) {
       App.analyticsTab(tab);
@@ -384,10 +460,16 @@ const ReportsDashboard = (() => {
       }
       focus('#rp-' + key);
     },
+    setChart(net) {
+      if (netView === net) return;
+      netView = net;
+      render();
+      focus(`[data-chart-mode="${net?'net':'pair'}"]`);
+    },
     pickMonth(month) {
       filters.month = filters.month === month ? 0 : month;
       render();
-      focus(`[data-rp-month="${month}"]`);
+      focus(month ? `[data-rp-month="${month}"]` : '#rp-month');
     },
     ledger() {
       const period = reportsPeriod(yearOf(),filters.month);

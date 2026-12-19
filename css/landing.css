@@ -28,8 +28,12 @@ html.auth-locked #app { display: none; }
 .landing-nav-actions { display: flex; align-items: center; gap: 22px; }
 .landing-btn { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 50px; padding: 12px 23px; border-radius: 6px; border: 1px solid transparent; font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background .18s, box-shadow .18s; }
 .landing-btn img, .landing-text-link img { flex: 0 0 auto; }
-#authGate .landing-btn.primary { background: #ffd12f; color: #23352b; }
-#authGate .landing-btn.primary:hover { background: #ffdd61; box-shadow: 0 3px 12px #293b2414; }
+#authGate .landing-btn.primary { background: #076749; color: #fff; }
+#authGate .landing-btn.primary:hover { background: #07553e; box-shadow: 0 3px 12px #293b2414; }
+#authGate .landing-btn.primary img { filter:brightness(0) invert(1); }
+#authGate :is(.landing-hero,.landing-final) .landing-btn.primary { background:#dbf6df; color:#094d39; }
+#authGate :is(.landing-hero,.landing-final) .landing-btn.primary:hover { background:#effff2; }
+#authGate :is(.landing-hero,.landing-final) .landing-btn.primary img { filter:none; }
 #authGate .landing-btn.outline { border-color: #ffffffbd; color: #fff; background: #1425193d; }
 #authGate .landing-btn.outline:hover { background: #14251973; }
 #authGate .landing-btn.secondary { border-color: #ced8d1; color: #294435; background: #fff; }
@@ -146,7 +150,12 @@ html.auth-locked #app { display: none; }
   #authGate .landing-brand small { font-size:.8125rem; line-height:1.45; }
   #authGate :is(.landing-btn,.ag-submit,.ag-field input,.google-fallback,.auth-tabs) { border-radius:12px; }
   #authGate :is(.landing-btn,.ag-submit) { font-weight:600; }
-  #authGate .auth-box { border-radius:20px; }
+  #authGate .auth-box { border-radius:20px; color:#162f29; }
+  #authGate .ag-submit { background:#076749; color:white; }
+  #authGate .ag-field input { font-size:1rem; color:#162f29; background:#fbfdfc; border-color:#849890; }
+  #authGate .ag-field input:focus { outline:2px solid #087452; outline-offset:1px; }
+  #authGate .landing-faq details[open] summary { color:#076749; }
+  #authGate .landing-section :is(h2,h3) { color:#162f29; }
   #authGate :is(.ag-field label,.auth-hint,.landing-footer nav a,.landing-product-image figcaption) { font-size:.875rem; line-height:1.55; }
   #authGate .ag-field input { font-size:1rem; min-height:46px; }
   @media (max-width:760px) {

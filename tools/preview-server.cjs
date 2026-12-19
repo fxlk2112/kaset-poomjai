@@ -50,6 +50,18 @@ if(process.argv.includes('--demo')) state=require('./demo-state.cjs').buildDemoS
 const showcase = process.argv.includes('--showcase');
 if (showcase) {
   state = require('./demo-state.cjs').buildDemoState(today);
+  // Optional readback fixture. Never sent to the real API.
+  if (process.argv.includes('--year')) {
+    const history = [[12450,8600],[20640,11800],[0,4250],[27625,23800],[32500,15300],[24300,27850],
+      [43200,21200],[38620,25870],[24800,21540],[42650,20400],[68900,29180],[30500,18520]];
+    history.forEach(([revenue,cost],i)=>{
+      const date = today.slice(0,4)+'-'+String(i+1).padStart(2,'0')+'-05';
+      if (date>=today) return;
+      state.tasks.push({id:'year-sample-'+i,plotId:state.plots[i%3].id,
+        title:'เก็บผลผลิตและจัดส่ง (ตัวอย่าง)',type:'harvest',status:'done',date,doneDate:date,
+        harvestQty:revenue/10,harvestUnitPrice:10,costCat:i%2?'labor':'other',cost,revenue});
+    });
+  }
   const titles = ['ให้น้ำข้าวโพดหวานช่วงเช้า','ตรวจความชื้นในแปลงคะน้า','ตรวจระบบน้ำหยด'];
   state.projects = ['ข้าวโพดหวานฤดูหนาว','ติดตามการเติบโตของคะน้า'].map((name,i) => ({
     id:'sample-project-'+i, code:'PRJ-0'+(i+1), name, plotId:state.plots[i].id,

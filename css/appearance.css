@@ -314,25 +314,38 @@
   html[data-appearance] .appearance-companion #login { padding:22px; border:1px solid var(--card-border); }
 }
 
-/* Workspace colours stay local to the signed-in app. Keep the print and companion palettes. */
+/* Shared interactive surfaces. The public landing page and printed forms have fixed backgrounds. */
 @media screen and (forced-colors: none) {
-  html[data-appearance]:not([data-theme="dark"]) body.concept {
+  html[data-appearance]:not([data-theme="dark"]) :is(body.concept,body.appearance-companion) {
     --bg:#f2f5f3; --card:#fff; --surface:#fff; --surface-subtle:#f4f7f5; --surface-heading:#ecf2ef;
     --text:#162f29; --muted:#586c66; --line:#e0e8e4; --card-border:#dce6e0;
     --input-bg:#fbfdfc; --control-border:#849890;
     --green:#087452; --green-dark:#096347; --green-deep:#094d39;
     --green-soft:#e5f5ec; --green-light:#d6f0e2;
-    --primary:#076749; --primary-edge:#076749; --focus:#087452;
+    --primary:#076749; --primary-edge:#076749; --focus:#087452; --primary-hover:#07553e;
+    --amber:#90510c; --amber-light:#fff3df; --red:#b53041; --red-light:#ffedf0;
+    --blue:#285f9f; --blue-light:#e9f2ff; --violet:#694198; --violet-light:#f3edfb;
+    --series-0:#0c8464; --series-1:#346db0; --series-2:#b96713; --series-3:#8651ab;
+    --series-4:#ba455e; --series-5:#14819a; --series-6:#667c1d; --series-7:#a65b44;
     --shadow:0 2px 4px rgb(12 46 34 / .025),0 6px 16px rgb(12 46 34 / .025);
     --scene-background:radial-gradient(ellipse at 8% 0%, #e2eee8, transparent 55%);
     --glass:rgb(255 255 255 / .97);
   }
-  html[data-appearance][data-theme="dark"] body.concept {
+  html[data-appearance][data-theme="dark"] :is(body.concept,body.appearance-companion) {
     --bg:#101917; --card:#192421; --surface:#1c2925; --surface-subtle:#21312c; --surface-heading:#263932;
     --text:#eef6f1; --muted:#afc2b9; --card-border:#30433c; --line:#31433c; --control-border:#6c867c;
     --input-bg:#141f1c; --green:#7bd6ac; --green-dark:#9ce5c1; --green-deep:#b9efcf;
     --primary:#166447; --primary-edge:#428967; --green-soft:#203e32; --green-light:#2b503f;
+    --primary-hover:#1e7353; --focus:#7bd6ac; --on-primary:#fff;
+    --amber:#f6c479; --amber-light:#422f1a; --red:#ff9da6; --red-light:#44252b;
+    --blue:#a0cbff; --blue-light:#20374c; --violet:#d6bcff; --violet-light:#352d47;
+    --series-0:#60c7a0; --series-1:#7cb8ff; --series-2:#f2b35c; --series-3:#c59af7;
+    --series-4:#f686a3; --series-5:#54ccda; --series-6:#b0c967; --series-7:#eda889;
     --glass:var(--card);
+  }
+
+  html[data-appearance] :is(body.concept,body.appearance-companion) {
+    --blue-soft:var(--blue-light); --soft:var(--surface-subtle); --chip:var(--surface-heading);
   }
 
   html[data-appearance]:not([data-theme="dark"]) .concept :is(.topbar,#conceptSidebar,.bottomnav,.fo-mobile-nav),

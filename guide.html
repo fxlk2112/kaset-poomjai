@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="th">
+<html lang="th" data-appearance-readonly>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#166534">
+  <meta name="theme-color" content="#094d39">
+  <script src="js/appearance.js?v=design2"></script>
   <title>คู่มือใช้งาน | FARMULTIMATE SOLUTIONS</title>
   <style>
-    :root { --green:#167a3c; --green-deep:#104b28; --green-soft:#edf8ef; --ink:#18241d; --muted:#5b6b62; --line:#dce7df; --page:#f5f8f6; --card:#fff; --amber:#9a6500; --amber-bg:#fff7df; --blue:#1d5ca6; --blue-bg:#eaf3ff; }
+    :root { --green:#076749; --green-deep:#094d39; --green-soft:#e5f5ec; --ink:#162f29; --muted:#586c66; --line:#dce6e0; --page:#f2f5f3; --card:#fff; --amber:#9a6500; --amber-bg:#fff7df; --blue:#1d5ca6; --blue-bg:#eaf3ff; }
     * { box-sizing:border-box; }
     html { scroll-behavior:smooth; }
     body { margin:0; color:var(--ink); background:var(--page); font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; line-height:1.55; }
@@ -76,6 +77,36 @@
     .finish a { display:inline-block; background:#fff; color:var(--green-deep); border-radius:6px; padding:8px 11px; text-decoration:none; font-size:.84rem; font-weight:800; }
     footer { padding:0 0 28px; color:var(--muted); font-size:.76rem; }
     @media (max-width:720px) { .bar-inner, main, footer { width:min(100% - 24px,620px); } .hero { padding-top:28px; } .start { grid-template-columns:1fr; } .start div { border-right:0; border-bottom:1px solid var(--line); } .start div:last-child { border-bottom:0; } .layout { display:block; padding-top:4px; } .toc { position:static; display:flex; gap:6px; overflow:auto; padding:9px 0 16px; white-space:nowrap; } .toc b { display:none; } .toc a { background:#fff; border:1px solid var(--line); } .grid, .mode, .choice-grid { grid-template-columns:1fr; } section { margin-bottom:27px; } }
+    @media screen {
+      :is(h1,h2,h3,.bar,.choice b) { font-family:"Noto Sans Thai","Sarabun",system-ui,sans-serif; }
+      .start span,.choice small,.toc b,.mode div { font-size:.875rem; line-height:1.5; }
+      .choice b,.step p,.card p,.card li,.choose>p,.toc a { font-size:.9375rem; }
+      .toc a { min-height:44px; padding:10px; }
+      .choice,.card,.mode div,.tip { border-radius:14px; }
+      :focus-visible { outline:3px solid var(--green); outline-offset:2px; }
+    }
+    @media screen and (forced-colors:none) {
+      html[data-theme="dark"] {
+        color-scheme:dark;
+        --green:#7bd6ac; --green-deep:#b9efcf; --green-soft:#203e32; --ink:#eef6f1; --muted:#afc2b9;
+        --line:#31433c; --page:#101917; --card:#192421; --amber:#f6c479; --amber-bg:#422f1a;
+        --blue:#a0cbff; --blue-bg:#20374c;
+      }
+      html[data-theme="dark"] :is(.bar,.finish) { background:#144532; }
+      html[data-theme="dark"] .finish a { background:#dbf6df; color:#094d39; }
+      html[data-motion=calm] { scroll-behavior:auto; }
+      html[data-text-size=large] { font-size:112.5%; }
+    }
+    @media screen and (max-width:480px) {
+      .bar-inner { gap:10px; padding-block:8px; }
+      .brand { gap:8px; }
+      .brand img { flex-shrink:0; }
+      .brand>span { min-width:0; }
+      .brand b { font-size:.875rem; white-space:normal; line-height:1.35; }
+      .brand small { display:none; }
+      .back { display:inline-flex; align-items:center; min-height:44px; }
+    }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
   </style>
 </head>
 <body>

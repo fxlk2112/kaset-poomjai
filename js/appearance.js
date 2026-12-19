@@ -33,7 +33,7 @@
       else doc.documentElement.removeAttribute('data-theme');
       doc.documentElement.setAttribute('data-motion', this.reduced() ? 'calm' : 'system');
       doc.documentElement.setAttribute('data-text-size', textSize);
-      doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#171a1c' : '#e6ebe6');
+      doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101917' : '#f2f5f3');
       if (this.reduced()) cancelThemeTransition();
       const toggle = doc.getElementById('appearanceToggle') || doc.getElementById('theme');
       if (toggle) {
@@ -92,7 +92,7 @@
     close() { root.document.getElementById('appearancePanel')?.close(); },
     init() {
       const doc = root.document;
-      if (doc.getElementById('appearancePanel')) return;
+      if (doc.getElementById('appearancePanel') || doc.documentElement.hasAttribute?.('data-appearance-readonly')) return;
       const actions = doc.querySelector('.topbar-actions') || doc.querySelector('body > header .top-actions, body > header .header-actions') || doc.querySelector('body > header');
       if (actions) {
         const button = doc.getElementById('theme') || doc.createElement('button');

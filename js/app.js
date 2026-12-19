@@ -1268,6 +1268,8 @@ function trialSamplingSetupHtml(tr) {
 }
 function trialReplications(tr) { return Number(tr?.replications || tr?.reps) || new Set((tr?.units || []).map(u => u.block)).size || 1; }
 const TRIAL_COLORS = ["#16a34a", "#2563eb", "#f59e0b", "#8b5cf6", "#e11d48", "#06b6d4", "#84cc16", "#f97316"];
+const MARKET_PALETTE = ['#087452','#3266b4','#b36513','#8050af','#bd455f']
+  .map((color,i)=>`var(--series-${i},${color})`);
 const DEFAULT_TRIAL_METRICS = [
   { name: "ผลผลิต", unit: "กก." },
   { name: "ความสูง", unit: "ซม." },
@@ -1571,7 +1573,7 @@ function trialMeanChartItems(tr) {
     const values = trialComparableDayValues(tr, trialActiveMetricId(tr), trialSnapshotDate(tr));
     return trialVisibleTreatments(tr).map(t => {
       const vals = (tr.units || []).filter(u => u.treatmentId === t.id && values.has(u.id)).map(u => Number(values.get(u.id).value));
-      return vals.length ? { label: esc(t.code), value: Math.round(mean(vals) * 100) / 100, color: trialTreatmentColor(tr, t.id) } : null;
+      return vals.length ? { label: t.code, value: Math.round(mean(vals) * 100) / 100, color: trialTreatmentColor(tr, t.id) } : null;
     }).filter(Boolean);
   }
   const a = trialAnalysis(tr);
@@ -1589,12 +1591,13 @@ function trialTrendChartItems(tr) {
       const u = trialUnit(tr, o.unitId);
       if (!u || u.treatmentId !== treatmentId) return;
     }
-    const d = o.date || todayISO();
+    const d = o.date;
+    if (!trialValidDate(d) || o.value == null || !String(o.value).trim() || !Number.isFinite(Number(o.value))) return;
     if (!byDate[d]) byDate[d] = [];
-    byDate[d].push(Number(o.value) || 0);
+    byDate[d].push(Number(o.value));
   });
   return Object.keys(byDate).sort().slice(-12).map(d => ({
-    label: d.slice(5).replace("-", "/"),
+    label: d.slice(8) + "/" + d.slice(5,7),
     value: Math.round(mean(byDate[d]) * 100) / 100
   }));
 }
@@ -3898,8 +3901,8 @@ function renderPlotDetail() {
         <div class="meta-box"><div class="lb">จำนวนรอบ</div><div class="vl">${cycles.length} รอบ</div></div>
       </div>
       <div class="actions-row">
-        <button class="btn btn-sm btn-primary" onclick="App.modalCycle('${p.id}')">${ic("leaf")} ${activeCycle ? 'เพิ่มพื้นที่ปลูก' : 'เริ่มปลูก'}</button>
-        <button class="btn btn-sm btn-primary" onclick="App.modalTask(todayISO(), { plotId: '${p.id}' })">${ic("plus")} เพิ่มกิจกรรม</button>
+        <button class="btn btn-sm ${activeCycle ? 'btn-outline' : 'btn-primary'}" onclick="App.modalCycle('${p.id}')">${ic("leaf")} ${activeCycle ? 'เพิ่มพื้นที่ปลูก' : 'เริ่มปลูก'}</button>
+        <button class="btn btn-sm ${activeCycle ? 'btn-primary' : 'btn-outline'}" onclick="App.modalTask(todayISO(), { plotId: '${p.id}' })">${ic("plus")} เพิ่มกิจกรรม</button>
         <div class="plot-header-tools" id="plotHeaderTools"><button class="btn btn-sm btn-outline" onclick="App.modalTask(todayISO(), { plotId: '${p.id}', type: 'inspect', status: 'done' })">${ic('search')} ตรวจแปลง</button>
         <button class="btn btn-sm btn-ghost" onclick="Inspection.history('${p.id}')">${ic('chart')} ผลตรวจย้อนหลัง</button></div>
       </div>
@@ -5459,7 +5462,7 @@ App.showPriceHistory = async function (product, unit) {
     }
 
     /* มีประวัติ — วาดกราฟแยกตามตลาด */
-    const MARKET_COLORS = ["#16a34a","#2563eb","#f97316","#8b5cf6","#e11d48"];
+    const MARKET_COLORS = MARKET_PALETTE;
     const chartSections = markets.map((mkt, mi) => {
       const pts = (history[mkt] || []);
       if (!pts.length) return "";
@@ -5470,14 +5473,13 @@ App.showPriceHistory = async function (product, unit) {
                      : diff < 0 ? `<span style="color:var(--red)">▼ ${fmtNum(Math.abs(diff))}</span>`
                      : `<span style="color:var(--muted)">—</span>`;
       /* label ย่อ — แสดงทุก N วัน เพื่อไม่ให้แน่น */
-      const step = pts.length > 14 ? Math.ceil(pts.length / 7) : 1;
-      const chartItems = pts.map((pt, i) => ({
-        label: i % step === 0 ? priceHistoryLabel(pt.date, mode) : "",
+      const chartItems = pts.map(pt => ({
+        label: priceHistoryLabel(pt.date, mode),
         value: pt.price
       }));
       const color = MARKET_COLORS[mi % MARKET_COLORS.length];
       const sampleText = pts.length === 1
-        ? `<div class="muted" style="font-size:.7rem;margin-top:6px">มีข้อมูล 1 จุด ระบบจะต่อกราฟเมื่อ cron บันทึกราคาเพิ่ม</div>`
+        ? `<div class="muted" style="font-size:.7rem;margin-top:6px">มีราคาเพียงวันเดียว เมื่อมีข้อมูลเพิ่มจะแสดงแนวโน้ม</div>`
         : "";
       return `
         <div style="margin-bottom:18px">
@@ -5509,13 +5511,6 @@ App.showPriceHistory = async function (product, unit) {
       const container = document.getElementById("ph_chart_" + mi);
       if (!container) return;
       Charts.line(container, chartItems, { color });
-      /* แก้สีเส้น + จุด + area ให้ตรงกับตลาด */
-      const svg = container.querySelector("svg");
-      if (svg) {
-        svg.querySelectorAll("polyline").forEach(el => el.setAttribute("stroke", color));
-        svg.querySelectorAll("circle").forEach(el => el.setAttribute("fill", color));
-        svg.querySelectorAll("polygon").forEach(el => { el.setAttribute("fill", color); el.setAttribute("opacity","0.1"); });
-      }
     });
 
   } catch (e) {
@@ -5537,7 +5532,7 @@ App._showPriceFromCache = function (el, product, unit) {
   const mode = priceHistoryMode();
   const points = currentPricePoints(product, mode);
   const markets = (prod.markets || []).map(m => m.market).filter(m => points[m]);
-  const MARKET_COLORS = ["#16a34a","#2563eb","#f97316","#8b5cf6","#e11d48"];
+  const MARKET_COLORS = MARKET_PALETTE;
   el.innerHTML = `
     ${priceHistoryModeButtons(product, unit)}
     <div style="padding:4px 0 12px">
@@ -5583,12 +5578,6 @@ App._showPriceFromCache = function (el, product, unit) {
     const container = document.getElementById("ph_cache_chart_" + mi);
     if (!container || !pt) return;
     Charts.line(container, [{ label: priceHistoryLabel(pt.date, mode), value: pt.price }], { color });
-    const svg = container.querySelector("svg");
-    if (svg) {
-      svg.querySelectorAll("polyline").forEach(el => el.setAttribute("stroke", color));
-      svg.querySelectorAll("circle").forEach(el => el.setAttribute("fill", color));
-      svg.querySelectorAll("polygon").forEach(el => { el.setAttribute("fill", color); el.setAttribute("opacity","0.1"); });
-    }
   });
 };
 
@@ -10079,7 +10068,7 @@ function drawCharts() {
     document.querySelectorAll('[data-trial-snapshot]').forEach(el => {
       const tr=trialById(S,el.dataset.trialSnapshot);
       if(tr) { const data=trialComparisonData(tr), date=trialSnapshotDate(tr,data);
-        Charts.bars(el,data.series.map(s=>({label:esc(s.label),value:s.points.find(p=>p.date===date)?.value,color:s.color})).filter(p=>p.value !== null && p.value !== undefined));
+        Charts.bars(el,data.series.map(s=>({label:s.label,value:s.points.find(p=>p.date===date)?.value,color:s.color})).filter(p=>p.value !== null && p.value !== undefined));
       }
     });
     document.querySelectorAll("[data-trial-mean]").forEach(el => {

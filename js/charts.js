@@ -1,7 +1,17 @@
 
-/* อ่านสีจาก CSS variable — ให้กราฟสอดคล้องทั้งโหมดสว่าง/มืด */
+/* Resolve on the SVG itself, including after switching theme without rerendering. */
 function chartCol(name, fallback) {
-  try { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); return v || fallback; } catch (e) { return fallback; }
+  return 'var(' + name + ',' + fallback + ')';
+}
+function chartText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function chartNumber(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
+  return Number.isFinite(Number(value)) ? Number(value) : null;
+}
+function chartDescription(items) {
+  return chartText(items.map(it=>(it.label || '')+' '+(chartNumber(it.value)===null ? 'ไม่มีข้อมูล' : fmtNum(it.value))).join(' · '));
 }
 /* ============================================================
    FARMULTIMATE SOLUTIONS v52 — lightweight SVG charts (no dependencies)
@@ -23,6 +33,12 @@ const Charts = {
 
   /* Shared date axis with one series per treatment; absent measurements remain gaps. */
   series(container, dates, series, opts = {}) {
+    dates = [...new Set(dates.filter(d => {
+      const t = Date.parse(d+'T12:00:00Z');
+      return Number.isFinite(t) && new Date(t).toISOString().slice(0,10) === d;
+    }))].sort();
+    const valid = new Set(dates);
+    series = series.map(s=>({...s,points:s.points.map(p=>valid.has(p.date) ? p : {...p,value:null})}));
     const W = Math.max(260, Math.min(1100, container.clientWidth || 700));
     const H = Math.max(220, container.clientHeight || 300), L = 58, R = 20, T = 24, B = 44;
     const values = series.flatMap(s => s.points.filter(p => p.value !== null && Number.isFinite(p.value)).map(p => p.value));
@@ -35,7 +51,7 @@ const Charts = {
     const first = time(dates[0]), span = time(dates[dates.length-1]) - first;
     const x = d => span ? L + (time(d)-first)/span*(W-L-R) : (L+W-R)/2;
     const y = v => T + (max-v)/(max-min)*(H-T-B);
-    const text = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const text = chartText;
     const label = opts.dateLabel || (d => d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4));
     const muted = chartCol('--muted','#64746c'), rule = chartCol('--line','#dae2dc');
     let out = '';
@@ -83,90 +99,83 @@ const Charts = {
     container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${text(opts.description || 'แนวโน้ม '+(opts.unit || '')+' แยก '+series.map(s=>s.label).join(', ')+' ตั้งแต่ '+dates[0]+' ถึง '+dates[dates.length-1]+'. ค่าตัวเลขและจำนวนแปลงอยู่ในตารางเปรียบเทียบทุกวันที่วัด')}"><title>${text(opts.title || 'แนวโน้มแต่ละสูตร')}</title>${out}</svg>`;
   },
 
-  /* Bar chart. items: [{label, value, color?}]
-     ถ้ามีค่าลบ -> วาดเส้นศูนย์ (baseline) กลาง แท่งบวกขึ้นบน แท่งลบลงล่าง */
-  bars(container, items, opts) {
-    opts = opts || {};
-    if (!items.length) { container.innerHTML = ''; return; }
-    const W = 320, H = 200, padL = 8, padR = 8, padT = 26, padB = 28;
-    const n = items.length;
-    const hasNeg = items.some(i => Number(i.value) < 0);
-    const max = Math.max(1, ...items.map(i => Math.abs(Number(i.value))));
-    const slot = (W - padL - padR) / n;
-    const bw = Math.min(30, slot * 0.58);
-    const plotH = H - padT - padB;
-    const zeroY = hasNeg ? padT + plotH / 2 : H - padB;
-    const scale = max;
-    let out = "";
-    if (hasNeg) {
-      out += `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="${chartCol("--muted","#94a3b8")}" stroke-width="1" stroke-dasharray="4 3"/>`;
+  bars(container, items, opts = {}) {
+    const data = items.map(it=>({...it,value:chartNumber(it.value)}));
+    const values = data.map(it=>it.value).filter(Number.isFinite);
+    if (!values.length) { container.innerHTML = ''; return; }
+    const W = Math.max(300, Math.min(container.clientWidth || 480, 920)), H = 217;
+    const hi = Math.max(0,...values), lo = Math.min(0,...values);
+    const slot = (W-12)/data.length, bw = Math.min(46,slot*.56);
+    const y = v => 25+(hi-v)/(hi-lo || 1)*(H-71);
+    const zero = hi===lo ? H-46 : y(0);
+    let out = `<line x1="6" x2="${W-6}" y1="${zero}" y2="${zero}" stroke="var(--control-border,#879b94)"/>`;
+    const step = Math.ceil(58/slot);
+    data.forEach(({label,value:v,color},i)=>{
+      const cx = 6+slot*(i+.5);
+      const title = chartText(label+' · '+(v===null ? 'ไม่มีข้อมูล' : fmtNum(v)));
+      const fill = chartText(color || opts.color || (v<0 ? 'var(--red,#b63835)' : 'var(--green,#087452)'));
+      const top = v ? y(v) : zero;
+      if (v) out += `<rect x="${cx-bw/2}" y="${Math.min(top,zero)}" width="${bw}" height="${Math.abs(top-zero).toFixed(1)}" rx="4" fill="${fill}"><title>${title}</title></rect>`;
+      if (i%step) return;
+      const textX = Math.max(32,Math.min(W-32,cx));
+      const name = String(label || '');
+      const short = name.length>8 ? name.slice(0,7)+'…' : name;
+      out += `<text x="${textX}" y="${top+(v<0?16:-7)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text,#162f29)">${v===null?'—':chartText(fmtChartVal(v))}</text>
+        <text x="${textX}" y="${H-9}" text-anchor="middle" font-size="11" fill="var(--muted,#586c66)"><title>${title}</title>${chartText(short)}</text>`;
+    });
+    container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${chartDescription(data)}">${out}</svg>`;
+  },
+
+  donut(container, slices, opts = {}) {
+    const data = slices.map(s=>({...s,value:chartNumber(s.value)})).filter(s=>s.value>0);
+    const total = data.reduce((a,s)=>a+s.value,0);
+    if (!total) { container.innerHTML=''; return; }
+    let offset = 0;
+    const arcs = data.map(s=>{
+      const percent = s.value/total*100;
+      const arc = `<circle cx="100" cy="100" r="73" pathLength="100" transform="rotate(-90 100 100)" fill="none" stroke="${chartText(s.color || 'var(--green)')}" stroke-width="24" stroke-dasharray="${percent} 100" stroke-dashoffset="${-offset}"><title>${chartText(s.label)} · ${chartText(fmtNum(s.value))}</title></circle>`;
+      offset += percent;
+      return arc;
+    }).join('');
+    const center = opts.centerLabel == null ? '' :
+      `<text x="100" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text,#162f29)">${chartText(opts.centerLabel)}</text>
+       <text x="100" y="114" text-anchor="middle" font-size="11" fill="var(--muted,#586c66)">${chartText(opts.centerSub)}</text>`;
+    container.innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${chartDescription(data)}">${arcs}${center}</svg>`;
+  },
+
+  line(container, items, opts = {}) {
+    const data = items.map(it=>({...it,value:chartNumber(it.value)}));
+    const values = data.map(it=>it.value).filter(Number.isFinite);
+    if (!values.length) { container.innerHTML = ''; return; }
+    const W = Math.max(280, Math.min(container.clientWidth || 420, 900)), H = 190;
+    const color = chartText(opts.color || 'var(--green,#087452)');
+    const max = Math.max(...values), min = Math.min(...values);
+    const pad = (max-min || Math.abs(max) || 1)*.18;
+    const low = min-pad, high = max+pad;
+    const px = i => data.length===1 ? W/2 : 38+i*(W-76)/(data.length-1);
+    const py = v => 12+(high-v)/(high-low)*(H-46);
+    const base = py(Math.max(low,Math.min(high,0)));
+    let paths = '', dots = '', labels = '', points = [], lastX = -Infinity;
+    function flush() {
+      if (points.length>1) {
+        const pts = points.map(p=>p.join(',')).join(' ');
+        paths += `<polygon points="${points[0][0]},${base} ${pts} ${points[points.length-1][0]},${base}" fill="${color}" opacity=".09"/>
+          <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      }
+      points = [];
     }
-    items.forEach((it, i) => {
-      const v = Number(it.value) || 0;
-      const h = (Math.abs(v) / scale) * (hasNeg ? plotH / 2 : plotH);
-      const x = padL + slot * i + (slot - bw) / 2;
-      const y = v >= 0 ? zeroY - h : zeroY;
-      const color = it.color || opts.color || (v >= 0 ? "#16a34a" : "#dc2626");
-      out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 1.5).toFixed(1)}" rx="3" fill="${color}" opacity="0.92"/>`;
-      /* ป้ายค่า: เหนือแท่งบวก / ใต้แท่งลบ (เฉพาะแท่งสูงพอจะไม่ชนกัน) */
-      if (h > 13) {
-        const ly = v >= 0 ? y - 7 : Math.min(zeroY + h + 13, H - 4);
-        out += `<text x="${(x + bw / 2).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="${v >= 0 ? "#15803d" : "#b91c1c"}">${fmtChartVal(v)}</text>`;
-      }
-      out += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="9" fill="${chartCol("--muted","#6b7280")}">${it.label}</text>`;
+    data.forEach(({label,value},i)=>{
+      if (value===null) { flush(); return; }
+      const x = px(i), y = py(value);
+      points.push([x,y]);
+      dots += `<circle cx="${x}" cy="${y}" r="3.6" fill="${color}" stroke="var(--card,#fff)" stroke-width="1.4"><title>${chartText(label)} · ${chartText(fmtNum(value))}</title></circle>`;
+      if (x-lastX < 66 || (i>0 && i<data.length-1 && (!label || W-38-x<66))) return;
+      lastX = x;
+      labels += `<text x="${x}" y="${y-9}" text-anchor="middle" font-size="12" font-weight="650" fill="var(--text,#162f29)">${chartText(fmtChartVal(value))}</text>
+        <text x="${x}" y="${H-9}" text-anchor="middle" font-size="11" fill="var(--muted,#586c66)">${chartText(label)}</text>`;
     });
-    container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${out}</svg>`;
-  },
-
-  /* Donut chart. slices: [{label, value, color}] — วงพอดี ไม่ยักษ์ */
-  donut(container, slices, opts) {
-    opts = opts || {};
-    const total = slices.reduce((a, s) => a + s.value, 0) || 1;
-    const W = 200, cx = W / 2, cy = W / 2, r = 70, sw = 26;
-    let angle = -90 * Math.PI / 180;
-    let paths = "";
-    slices.forEach(s => {
-      const frac = s.value / total;
-      const a2 = angle + frac * 2 * Math.PI;
-      const large = frac > 0.5 ? 1 : 0;
-      const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
-      const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
-      if (frac > 0.001) {
-        paths += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${s.color}" stroke-width="${sw}" stroke-linecap="round"/>`;
-      }
-      angle = a2;
-    });
-    const center = opts.centerLabel
-      ? `<text x="${cx}" y="${cy - 5}" text-anchor="middle" font-size="14" font-weight="800" fill="${chartCol("--text","#111827")}">${opts.centerLabel}</text>
-         <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="9" fill="${chartCol("--muted","#6b7280")}">${opts.centerSub || ""}</text>`
-      : "";
-    container.innerHTML = `<svg viewBox="0 0 ${W} ${W}" role="img">${paths}${center}</svg>`;
-  },
-
-  /* Line / area chart. items: [{label, value}] */
-  line(container, items, opts) {
-    opts = opts || {};
-    const W = 320, H = 170, padL = 8, padR = 8, padT = 16, padB = 24;
-    const max = Math.max(1, ...items.map(i => i.value));
-    const min = Math.min(0, ...items.map(i => i.value));
-    const range = (max - min) || 1;
-    const n = items.length;
-    const px = i => n <= 1 ? W / 2 : padL + (i / (n - 1)) * (W - padL - padR);
-    const py = v => padT + (1 - (v - min) / range) * (H - padT - padB);
-    let pts = items.map((it, i) => `${px(i).toFixed(1)},${py(it.value).toFixed(1)}`).join(" ");
-    let area = `${padL},${H - padB} ${pts} ${(W - padR).toFixed(1)},${H - padB}`;
-    let dots = items.map((it, i) =>
-      `<circle cx="${px(i).toFixed(1)}" cy="${py(it.value).toFixed(1)}" r="3" fill="#16a34a"/>`
-    ).join("");
-    let labels = items.map((it, i) =>
-      `<text x="${px(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="8.5" fill="${chartCol("--muted","#6b7280")}">${it.label}</text>`
-    ).join("");
-    let values = items.map((it, i) =>
-      `<text x="${px(i).toFixed(1)}" y="${(py(it.value) - 6).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="${chartCol("--text","#4b5563")}">${fmtNum(it.value)}</text>`
-    ).join("");
-    container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">
-      <polygon points="${area}" fill="#16a34a" opacity="0.12"/>
-      <polyline points="${pts}" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-      ${dots}${values}${labels}</svg>`;
+    flush();
+    const zero = low<=0 && high>=0 ? `<line x1="12" x2="${W-12}" y1="${base}" y2="${base}" stroke="var(--control-border,#879b94)" stroke-dasharray="4 3"/>` : '';
+    container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${chartDescription(data)}">${zero}${paths}${dots}${labels}</svg>`;
   }
 };
