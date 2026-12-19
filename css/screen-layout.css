@@ -1,0 +1,123 @@
+@media screen {
+  body.concept {
+    --screen-title:clamp(1.375rem, 1.23rem + .46vw, 1.5625rem);
+    --screen-section:clamp(1.0625rem, 1rem + .25vw, 1.125rem);
+    --screen-row-title:1rem;
+    --screen-number:clamp(1.25rem, 1.13rem + .65vw, 1.6875rem);
+  }
+
+  /* Shared type scale for the working UI. Document previews use their own type scale. */
+  .concept #view :is(h1,.subpage-title>b):not(:where(.pp-paper *, .pw-report-document *, .pw-report-preview *, .farm-map-header *)) {
+    min-inline-size:0;
+    font-size:var(--screen-title);
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+
+  .concept #view :is(h2,.section-title):not(:where(.pp-paper *, .pw-report-document *, .pw-report-preview *)) {
+    min-inline-size:0;
+    font-size:var(--screen-section);
+    line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+
+  .concept #view :is(.project-card-open h2,.fo-project-title strong,.fo-plot strong) {
+    font-size:var(--screen-row-title);
+    line-height:1.4;
+  }
+
+  .concept #view :is(.fo-stats strong,.rp-metric strong,.cn-sales-summary dd,.team-counts strong,.nb-stat strong,.ch-number) {
+    font-size:var(--screen-number);
+    line-height:1.2;
+    overflow-wrap:anywhere;
+  }
+
+  html[data-appearance] .concept #app .modal :is(h2,h3):not(:where(.pp-paper *, .pw-report-document *, .pw-report-preview *)) {
+    font-size:max(1.125rem,var(--screen-section));
+    line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+
+  html[data-appearance] .concept #app .td-context strong {
+    font-size:var(--screen-row-title);
+    line-height:1.45;
+  }
+
+  .concept #view :is(.fo-section-head,.nb-history-heading,.section-title.row,.pp-heading,.pw-between,.rp-header,.cn-page-heading,.team-heading) {
+    flex-wrap:wrap;
+    row-gap:8px;
+  }
+
+  .concept #view :is(.fo-section-head,.nb-history-heading,.section-title.row,.pp-heading,.pw-between,.rp-header,.cn-page-heading,.team-heading)>* {
+    min-inline-size:0;
+    max-inline-size:100%;
+  }
+
+  .concept #view :is(.fo-heading>div,.fo-project-title>span,.fo-context>button,.project-card-open,.plot-top>div,.plot-name,.plot-name>span,.plot-meta,.task-title,.nb-task-title,.cn-sale-name,.fo-plot>span,.mh-product-name,.mh-planned>button>span,.pp-heading p,.pp-task-open,.pp-task-open>b,.rp-text-button,.rp-ranking li,.pw-task),
+  .concept #app .modal :is(.td-context>div,.task-material-name,.td-cost-row>span,.task-project-setup) {
+    min-inline-size:0;
+    max-inline-size:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+
+  .concept #view :is(.fo-project-title,.fo-plot,.fo-section-head h2,.fo-context)>.ic {
+    flex-shrink:0;
+  }
+
+  .concept #view .task-meta {
+    display:block;
+    overflow:visible;
+    overflow-wrap:anywhere;
+  }
+
+  .concept #view .task-meta .task-plot {
+    display:inline-block;
+    max-inline-size:100%;
+    vertical-align:middle;
+  }
+
+  .concept #view :is(.fo-filter,.rp-filters label,.nb-filters label,.mh-search,.stock-search) {
+    min-inline-size:0;
+  }
+
+  .concept #view :is(.fo-filter,.rp-filters,.nb-filters,.ledger-controls,.pp-fields) select,
+  .concept #app .modal :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range])) {
+    min-inline-size:0;
+    max-inline-size:100%;
+  }
+
+  .concept #view :is(.nb-history-table,.rp-money-table,.rp-project-table,.mh-items,.cn-sales-summary) :is(th,td,dd) {
+    overflow-wrap:anywhere;
+  }
+
+  .concept #app :is(.modal-actions,.pw-footer)>.btn {
+    min-inline-size:0;
+    max-inline-size:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+
+  @media (max-width:600px) {
+    .concept #view .fo-heading h1 { margin-bottom:4px; }
+    .concept #view .fo-stats strong { font-size:1.25rem; }
+    .concept #view .fo-stats>button>span { min-inline-size:0; }
+    .concept #view .fo-today-head p { margin-inline-start:0; }
+    .concept #view .fo-task-future { grid-template-columns:minmax(62px,auto) minmax(0,1fr) 44px; }
+    .concept #view .rp-header .btn { flex-shrink:1; }
+  }
+}
+
+/* Keep measured amounts legible: long labels may wrap, digits may not split. */
+@media screen {
+  .concept #view .nb-stat strong { overflow-wrap:normal; word-break:normal; }
+  .concept #view .rp-table-scroll .rp-money-table :is(th,td):not(:first-child) {
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+  @media (max-width:600px) {
+    .concept #view .nb-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .concept #view .nb-stats>.nb-stat:last-child { grid-column:1/-1; flex-direction:row; align-items:center; }
+    .concept #view .nb-stat strong { font-size:clamp(1rem,4.5vw,1.25rem); }
+  }
+}
