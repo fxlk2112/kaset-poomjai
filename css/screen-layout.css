@@ -1,0 +1,369 @@
+@media screen {
+  body.concept {
+    --screen-display:"Noto Sans Thai","Sarabun",system-ui,sans-serif;
+    --screen-title:clamp(1.4375rem, 1.26rem + .59vw, 1.875rem);
+    --screen-section:clamp(1.125rem, 1.05rem + .25vw, 1.25rem);
+    --screen-row-title:1rem;
+    --screen-body:.9375rem;
+    --screen-meta:.875rem;
+    --screen-caption:.8125rem;
+    --screen-number:clamp(1.3125rem, 1.15rem + .65vw, 1.75rem);
+    --rail-width:clamp(216px,17vw,252px);
+    --page-gutter:clamp(16px,1.7vw,28px);
+    font-size:var(--screen-body);
+    line-height:1.55;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .concept :is(#conceptSidebar,.topbar,.bottomnav,.fo-page,.fo-mobile-nav),
+  .concept #app :is(h1,h2,h3,.section-title,.subpage-title,.btn,.tabs button,.plot-name,.task-title,.nav-item,.cn-page-title,.pw-tabs,.rp-tabs,.nb-tabs):not(:where(.pp-paper *,.pw-report-document *,.pw-report-preview *,.receipt *,.farm-map-header *)) {
+    font-family:var(--screen-display);
+  }
+  .concept #app :is(.btn,.tabs button,.pw-tabs button,.nb-tabs button,.rp-tabs button,.plot-tabs button,.planner-view-tabs button,.planner-filter,.quick-filter):not(:where(.pp-paper *,.pw-report-document *,.pw-report-preview *,.receipt *)) {
+    font-size:var(--screen-body);
+    line-height:1.45;
+    font-weight:600;
+  }
+  .concept #app .btn:not(.btn-sm,.icon-btn) { min-height:44px; border-radius:12px; }
+  .concept #app :is(.field>label,.form-label,.task-meta,.plot-meta,.nb-filters label,.rp-filters label,.cn-sale-name small,.stock-card small,.pw-card small,.project-card-open small,.mh-product-name small,.nb-card small,.rp-card small,.fc-task small,.fc-day-name,.modal .field small,.btn-sm) {
+    font-size:var(--screen-meta);
+    line-height:1.5;
+  }
+  .concept #app :is(.badge,.pill,.tag,.hint,.sync-status,.status-badge,.task-status,.cn-count,.rp-metric small,.rp-metric span,.plot-badge):not(:where(.pp-paper *,.pw-report-document *,.pw-report-preview *,.receipt *)) {
+    font-size:var(--screen-caption);
+    line-height:1.5;
+  }
+  .concept #app :is(.task-title,.plot-name,.nb-task-title,.mh-product-name,.cn-sale-name strong,.pp-task-open>b,.stock-card h3,.pw-task strong,.fc-task strong,.td-context strong) {
+    font-size:var(--screen-row-title);
+    line-height:1.5;
+  }
+  .concept #view :is(.rp-table-scroll,.nb-history-table,.mh-items,.ledger-table,.stock-table) :is(td,th) {
+    font-size:var(--screen-meta);
+    line-height:1.55;
+  }
+  .concept #app :is(.field,.stock-search,.mh-search,.search-box,.rp-filters,.nb-filters,.modal) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) {
+    font-size:1rem;
+    line-height:1.5;
+  }
+  html[data-appearance] .concept #conceptSidebar :is(.cn-link,.cn-heading) {
+    min-height:44px; font-size:var(--screen-body); line-height:1.4;
+    font-weight:500; padding:9px 12px; gap:10px; border-radius:11px;
+  }
+  html[data-appearance] .concept #conceptSidebar .cn-link.active {
+    background:var(--primary); color:var(--on-primary); font-weight:600;
+  }
+  .concept #conceptSidebar :is(.cn-heading,.cn-link)>.ic { width:19px; height:19px; flex:none; color:inherit; }
+  .concept #conceptSidebar .cn-scroll { padding:4px 12px 18px; }
+  .concept #conceptSidebar .cn-brand { padding:17px 18px; min-height:82px; }
+  .concept #conceptSidebar .cn-brand>span { font-size:.9375rem; line-height:1.3; letter-spacing:.015em; }
+  .concept #conceptSidebar .cn-section-label {
+    font-size:var(--screen-caption); font-weight:600; margin:18px 12px 6px;
+  }
+  .concept #conceptSidebar :is(.cn-footer-links button,.cn-account strong),
+  .concept #app .cn-crumb { font-size:var(--screen-meta); }
+  .concept #conceptSidebar :is(.cn-account small,.cn-brand small) { font-size:var(--screen-caption); }
+  .concept #app .cn-crumb strong { font-size:var(--screen-row-title); }
+  .concept #app :is(.nav-item,.fo-mobile-nav button,.fo-nav-record b) {
+    font-size:var(--screen-caption); font-weight:600; line-height:1.4;
+  }
+  html[data-appearance] .concept #app .fo-nav-record>span {
+    background:var(--primary); color:var(--on-primary); box-shadow:0 3px 9px #063f3026;
+  }
+  @media (min-width:900px) {
+    html[data-appearance] body.concept:not(.concept-nav-hidden) #app { padding-left:calc(12px + var(--rail-width)); }
+    html[data-appearance] body.concept.concept-nav-hidden #app { padding-left:0; }
+    html[data-appearance] .concept #app .topbar {
+      margin-inline:var(--page-gutter); width:calc(100% - 2 * var(--page-gutter));
+      padding-inline:16px; border-radius:18px;
+    }
+    html[data-appearance] .concept #app #view {
+      padding:var(--page-gutter) var(--page-gutter) 48px;
+    }
+  }
+  @media (max-width:1100px) {
+    .concept #app .topbar .cn-crumb:has(strong)>:not(strong:last-of-type) { display:none; }
+    .concept #conceptSidebar .cn-scroll { padding-inline:8px; }
+    html[data-appearance] .concept #conceptSidebar :is(.cn-link,.cn-heading) { padding-inline:9px; gap:8px; }
+  }
+  @media (max-width:899px) {
+    .concept #app .topbar .brand-name { font-size:var(--screen-caption); font-weight:700; }
+    .concept #app .topbar .cn-crumb strong {
+      font-size:var(--screen-body); white-space:normal; line-height:1.35;
+      display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere;
+    }
+    .concept #app #view:not(:has(.farm-map-header)) { padding-inline:clamp(12px,3.5vw,22px); }
+    .concept #app .modal :is(.modal-actions,.pw-footer) .btn { font-size:var(--screen-meta); }
+    .concept #app :is(.tabs,.pw-tabs,.nb-tabs,.rp-tabs,.plot-tabs,.planner-view-tabs)>button { font-size:var(--screen-meta); }
+    .concept #app .plots-heading-actions:has(>.btn:only-child) { display:flex; width:auto; margin-left:auto; flex:none; }
+    .concept #app .stock-toolbar .btn { padding-inline:8px; font-size:var(--screen-meta); }
+  }
+  @media (max-width:389px) {
+    .concept #app .topbar .brand-text { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .concept #app .topbar .brand { flex:1; justify-content:center; }
+    .concept #app .topbar .cn-crumb strong { font-size:var(--screen-meta); }
+  }
+  @media (max-height:820px) {
+    .concept #conceptSidebar .cn-brand { min-height:66px; padding-block:10px; }
+    .concept #conceptSidebar .cn-scroll { padding-block:0 8px; }
+    .concept #conceptSidebar .cn-section-label { margin-block:10px 3px; }
+    .concept #conceptSidebar .cn-group { margin-block:5px; }
+  }
+
+  /* Dense list metadata uses the same scale across farm, inventory and sales. */
+  .concept #app #view :is(.project-eyebrow,.quick-filter span,.detail-tab b,.list-end,.stock-cat,.stock-size,.stock-filter-field>span,.stock-filter-status,.stock-out-badge,.stock-out,.cn-sale-status,.settings-group-head small,.subpage-title small,.subpage-back span,.work-journey-mark,.cw-scope,.sc-page small,.nb-stat small,.nb-stat>div>span,.meta-box .lb,.plot-name .badge,.rp-chart-swipe,.rp-axis,.rp-month,.rp-donut small) {
+    font-size:var(--screen-caption); line-height:1.5;
+  }
+  .concept #app #view :is(.stock-meta-line,.stock-overview-value span,.plot-top .muted,.cycle-open-hint,.cycle-card .meta-box .vl,.settings-group .small,.rp-metric p,.rp-chart-legend,.rp-chart-readout,.rp-donut-list li,.rp-header p,.rp-card header p,.rp-scope,.rp-details summary,.sc-page>.muted,.sc-controls label>span) {
+    font-size:var(--screen-meta); line-height:1.5;
+  }
+  .concept #app .task-context-copy small { font-size:var(--screen-caption); }
+  .concept #view .stock-overview { padding:12px 16px; }
+  .concept #view .stock-overview-value b { font-size:1.125rem; }
+  .concept #view .stock-card .plot-name { line-height:1.65; }
+  .concept #view .stock-card :is(.stock-cat,.stock-size,.stock-out-badge) { display:inline-block; vertical-align:middle; }
+  .concept #view :is(.stock-card,.plot-card,.cycle-card,.project-card,.sc-row,.sc-history,.sc-review-row) { border-radius:var(--radius); }
+  .concept #view .stock-card dt { font-size:var(--screen-caption); }
+  .concept #view .sc-page { --input-border:var(--control-border); }
+  .concept #view .sc-page :is(input,select,textarea) { font-size:1rem; }
+  .concept #view .sc-controls { background:var(--card); border:1px solid var(--card-border); border-radius:var(--radius); padding:14px; }
+  .concept #view .sc-top h2 { font-family:var(--screen-display); font-weight:700; }
+  .concept #view .rp-month-chart { grid-template-columns:4rem minmax(0,1fr); min-width:36rem; }
+  .concept #view .rp-filters select { padding-inline:8px 16px; }
+  .concept #view :is(.rp-metric strong,.cn-sales-summary dd,.nb-stat strong) { overflow-wrap:normal; word-break:normal; }
+  .concept #view .rp-page { container-type:inline-size; }
+  @container (max-width:50rem) {
+    .concept #view .rp-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  .concept #view :is(.rp-stock-facts span,.cn-sale-row small,.task-meta .task-plot,.project-progress-summary small,.fc-legend,.fc-task-meta,.fc-task-meta .fo-review,.fc-count,.fc-date-note,.fc-weekdays) {
+    font-size:var(--screen-caption); line-height:1.5;
+  }
+  .concept #view .fc-day-pick small { font-size:.75rem; line-height:1.4; }
+  .concept #view .fc-chip { font-size:var(--screen-caption)!important; min-height:28px; }
+  .concept #view .fc-chip.is-done { opacity:.9; }
+  .concept #view .fc-heading>div:first-child { margin-right:auto; }
+  .concept #view .fc-heading p { font-size:var(--screen-meta); }
+  .concept #view .fc-toolbar-actions { flex-wrap:wrap; }
+  .concept #view .fc-modes button { min-height:40px; font-size:var(--screen-meta); }
+  .concept #view .fc-today { min-height:44px; font-size:var(--screen-meta)!important; }
+  .concept #view .pw-page .project-list-head .pp-buttons { display:flex; align-items:stretch; flex-wrap:wrap; gap:8px; }
+  .concept #view .pw-page .project-card { padding:0; }
+  .concept #view .pw-page .project-card-open { min-height:0; padding:var(--project-padding,18px); }
+  .concept #view .pw-page .project-card-open>h2 { margin:6px 0 0; font-size:1.125rem; }
+  .concept #view .pw-page .project-card-open>p { font-size:var(--screen-meta); line-height:1.5; }
+  .concept #view .pw-page .project-progress-summary { gap:5px; }
+  .concept #view .pw-page .project-progress-summary progress { border-radius:99px; overflow:hidden; }
+  .concept #view .pw-tabs button { min-height:44px; }
+  .concept #view .pw-composer:not([open]) { padding:6px 14px; border-radius:14px; }
+  .concept #view .pw-composer summary { justify-content:space-between; gap:8px; }
+  .concept #view .pw-composer summary::after {
+    content:""; width:8px; height:8px; margin-right:6px; border:solid var(--muted); border-width:0 2px 2px 0;
+    transform:rotate(45deg); flex:none;
+  }
+  .concept #view .pw-composer[open] summary::after { transform:rotate(225deg); }
+  .concept #view :is(.trial-list-card-head,.trial-list-progress) { font-size:var(--screen-caption); }
+  .concept #view :is(.trial-list-card-head span,.trial-list-progress span,.trial-list-progress b) { font-size:inherit; }
+  .concept #view :is(.work-journey p,.trial-list-card p) { font-size:var(--screen-meta); line-height:1.55; }
+  .concept #view .nb-header { flex-wrap:wrap; gap:16px; }
+  .concept #view .nb-header-actions { max-width:100%; flex-wrap:wrap; }
+  .concept #view .nb-stat { border-radius:var(--radius); gap:12px; padding:16px; }
+  .concept #view :is(.nb-stat strong,.rp-metric strong,.cn-sales-summary dd) {
+    max-width:100%; overflow-x:auto; padding-block:2px;
+  }
+  @media (min-width:900px) and (max-width:1200px) {
+    .concept #view .nb-stat { flex-direction:column; gap:8px; }
+    .concept #view .nb-stat>div { max-width:100%; }
+    .concept #view .nb-stat-icon { width:36px; height:36px; }
+  }
+  @media (max-width:899px) {
+    .concept #view .fc-heading,
+    .concept #view .section-title:has(>h1):has(>.bw-entry-link) {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-items:stretch;
+    }
+    .concept #view .fc-heading>div:first-child,
+    .concept #view .section-title:has(>.bw-entry-link)>h1 { grid-column:1/-1; margin:0; }
+    .concept #view :is(.fc-heading,.section-title:has(>.bw-entry-link))>.btn {
+      width:100%; padding:8px 5px; margin:0; font-size:var(--screen-meta); min-height:44px; white-space:normal;
+    }
+    .concept #view .fc-modes button { padding-inline:8px; }
+    .concept #view .fc-toolbar-actions>.btn { font-size:var(--screen-meta); }
+    .concept #view .fc-task { grid-template-columns:44px minmax(0,1fr) 44px; gap:4px; }
+    .concept #view .fc-task-detail { width:44px; min-height:44px; }
+    .concept #view .pw-page .project-list-head .pp-buttons { width:100%; }
+    .concept #view .pw-page .project-list-head .pp-buttons>.btn { flex:1 1 135px; padding:8px; font-size:var(--screen-meta); }
+    .concept #view .pw-page { --project-padding:16px; }
+    .concept #view .pw-page .project-list-head { flex-wrap:wrap; margin-bottom:12px; }
+    .concept #view .pw-page .project-card-open>p { display:block; overflow-wrap:anywhere; }
+    .concept #view>.cw-scope:not([open]):has(+.sync-status) {
+      display:inline-block; width:fit-content; vertical-align:middle; margin:0 6px 10px 0; border:0; border-radius:9px;
+    }
+    .concept #view>.cw-scope:not([open])+.sync-status {
+      display:inline-flex; vertical-align:middle; margin:0 0 10px; max-width:100%;
+    }
+  }
+  @media (max-width:389px) {
+    .concept #view .pw-page .project-list-head .pp-buttons>.btn { flex-basis:100%; }
+    .concept #view .fc-toolbar-actions>.btn { width:100%; }
+    .concept #view .fc-modes { flex:1; }
+    .concept #view .fc-modes>button { flex:1; }
+    .concept #view :is(.fc-heading,.section-title:has(>.bw-entry-link))>.btn>.ic { display:none; }
+    .concept #view .sc-top:has(>.btn:nth-child(4)) {
+      display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+    }
+    .concept #view .sc-top:has(>.btn:nth-child(4)) h2 { grid-column:1/-1; }
+    .concept #view .sc-top:has(>.btn:nth-child(4))>.btn { white-space:normal; min-width:0; padding:6px; }
+  }
+  @media (max-width:740px) {
+    .concept #view .rp-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .concept #view .rp-metric strong { font-size:clamp(1.0625rem,4.65vw,1.4375rem); }
+    .concept #view .rp-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
+    .concept #view .rp-tabs button { padding:5px; text-wrap:balance; }
+    .concept #view .rp-tabs button .ic { display:none; }
+    .concept #view .sc-top { gap:6px; }
+    .concept #view .sc-top .btn { padding:8px; font-size:var(--screen-meta); }
+    .concept #view .sc-top h2 { order:-1; width:100%; flex-basis:100%; }
+    .concept #view .sc-controls { grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px; gap:10px; }
+    .concept #view .sc-controls select { padding-inline:6px; }
+    .concept #view .sc-footer { gap:6px; padding:10px; }
+    .concept #view .sc-footer>div { width:100%; }
+    .concept #view .sc-footer .btn { flex:1 1 auto; padding-inline:8px; font-size:var(--screen-meta); }
+    .concept #view .stock-overview { flex-wrap:wrap; padding:12px; }
+    .concept #view .stock-overview .stock-source-row { flex-basis:185px; }
+    .concept #view .stock-overview-value { margin-left:auto; }
+  }
+  @media (max-width:359px) {
+    .concept #view .rp-metric { padding:10px; }
+    .concept #view .rp-filters { grid-template-columns:minmax(0,1fr); }
+    .concept #view .stock-overview-value { flex-direction:row; align-items:baseline; gap:8px; }
+  }
+
+  /* Shared type scale for the working UI. Document previews use their own type scale. */
+  .concept #view :is(h1,.subpage-title>b):not(:where(.pp-paper *, .pw-report-document *, .pw-report-preview *, .farm-map-header *)) {
+    min-inline-size:0;
+    font-size:var(--screen-title);
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+
+  .concept #view :is(h2,.section-title):not(:where(.pp-paper *, .pw-report-document *, .pw-report-preview *)) {
+    min-inline-size:0;
+    font-size:var(--screen-section);
+    line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+
+  .concept #view :is(.project-card-open h2,.fo-project-title strong,.fo-plot strong) {
+    font-size:var(--screen-row-title);
+    line-height:1.4;
+  }
+
+  .concept #view :is(.fo-stats strong,.rp-metric strong,.cn-sales-summary dd,.team-counts strong,.nb-stat strong,.ch-number) {
+    font-size:var(--screen-number);
+    line-height:1.2;
+    overflow-wrap:anywhere;
+  }
+
+  html[data-appearance] .concept #app .modal :is(h2,h3):not(:where(.pp-paper *, .pw-report-document *, .pw-report-preview *)) {
+    font-size:max(1.125rem,var(--screen-section));
+    line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+
+  html[data-appearance] .concept #app .td-context strong {
+    font-size:var(--screen-row-title);
+    line-height:1.45;
+  }
+
+  .concept #view :is(.fo-section-head,.nb-history-heading,.section-title.row,.pp-heading,.pw-between,.rp-header,.cn-page-heading,.team-heading) {
+    flex-wrap:wrap;
+    row-gap:8px;
+  }
+
+  .concept #view :is(.fo-section-head,.nb-history-heading,.section-title.row,.pp-heading,.pw-between,.rp-header,.cn-page-heading,.team-heading)>* {
+    min-inline-size:0;
+    max-inline-size:100%;
+  }
+
+  .concept #view :is(.fo-heading>div,.fo-project-title>span,.fo-context>button,.project-card-open,.plot-top>div,.plot-name,.plot-name>span,.plot-meta,.task-title,.nb-task-title,.cn-sale-name,.fo-plot>span,.mh-product-name,.mh-planned>button>span,.pp-heading p,.pp-task-open,.pp-task-open>b,.rp-text-button,.rp-ranking li,.pw-task),
+  .concept #app .modal :is(.td-context>div,.task-material-name,.td-cost-row>span,.task-project-setup) {
+    min-inline-size:0;
+    max-inline-size:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+
+  .concept #view :is(.fo-project-title,.fo-plot,.fo-section-head h2,.fo-context)>.ic {
+    flex-shrink:0;
+  }
+
+  .concept #view .task-meta {
+    display:block;
+    overflow:visible;
+    overflow-wrap:anywhere;
+  }
+
+  .concept #view .task-meta .task-plot {
+    display:inline-block;
+    max-inline-size:100%;
+    vertical-align:middle;
+  }
+
+  .concept #view :is(.fo-filter,.rp-filters label,.nb-filters label,.mh-search,.stock-search) {
+    min-inline-size:0;
+  }
+
+  .concept #view :is(.fo-filter,.rp-filters,.nb-filters,.ledger-controls,.pp-fields) select,
+  .concept #app .modal :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range])) {
+    min-inline-size:0;
+    max-inline-size:100%;
+  }
+
+  .concept #view :is(.nb-history-table,.rp-money-table,.rp-project-table,.mh-items,.cn-sales-summary) :is(th,td,dd) {
+    overflow-wrap:anywhere;
+  }
+
+  .concept #app :is(.modal-actions,.pw-footer)>.btn {
+    min-inline-size:0;
+    max-inline-size:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+
+  @media (max-width:600px) {
+    .concept #view .fo-heading h1 { margin-bottom:4px; }
+    .concept #view .fo-stats strong { font-size:1.25rem; }
+    .concept #view .fo-stats>button>span { min-inline-size:0; }
+    .concept #view .fo-today-head p { margin-inline-start:0; }
+    .concept #view .fo-task-future { grid-template-columns:minmax(62px,auto) minmax(0,1fr) 44px; }
+    .concept #view .rp-header .btn { flex-shrink:1; }
+  }
+}
+
+/* Keep measured amounts legible: long labels may wrap, digits may not split. */
+@media screen {
+  .concept #view .nb-stat strong { overflow-wrap:normal; word-break:normal; }
+  .concept #view .rp-table-scroll .rp-money-table :is(th,td):not(:first-child) {
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+  @media (max-width:600px) {
+    .concept #view .nb-header-actions {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+    }
+    .concept #view .nb-header-actions .btn {
+      padding:8px; margin:0; white-space:normal; min-height:44px;
+      font-size:var(--screen-meta); gap:6px; min-width:0; line-height:1.45;
+    }
+    .concept #view .nb-header-actions .btn:first-child:nth-last-child(odd) { grid-column:1/-1; }
+    .concept #view .nb-stat { padding:12px; gap:6px; min-height:0; }
+    .concept #view .nb-stat>div { max-width:100%; }
+    .concept #view .nb-stat:last-child { gap:12px; }
+    .concept #view .nb-stat:last-child small { margin-top:3px; }
+    .concept #view .nb-tabs button { padding-inline:12px; }
+    .concept #view .nb-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .concept #view .nb-stats>.nb-stat:last-child { grid-column:1/-1; flex-direction:row; align-items:center; }
+    .concept #view .nb-stat strong { font-size:clamp(1rem,4.5vw,1.25rem); }
+  }
+  @media (max-width:389px) {
+    .concept #view .nb-header-actions .btn:not(:first-child)>.ic { display:none; }
+  }
+}
