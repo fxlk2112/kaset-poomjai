@@ -264,3 +264,42 @@ test('a saved count can be followed by a zero-only round for products never coun
   assert.equal(context.S.stock.find(item => item.id === 'b').openQty, 0);
   assert.equal(context.S.stock.find(item => item.id === 'c').qty, 7);
 });
+
+test('history lets the user correct one counted product with an audit revision', () => {
+  const {context, count, saves} = harness();
+  count.open(); count.set('a','sealed','2'); count.check(); count.setNote('นับชั้นยา');
+  context.document.getElementById = id => id === 'stockCountConfirm' ? {checked:true} : null;
+  count.save('apply');
+  assert.match(count.historyHtml(), /แก้ผลนับ/);
+  assert.match(count.historyHtml(), /ค้นชื่อหรือรหัสในรอบนี้/);
+  count.openCorrection('count-1','a');
+  assert.equal(count.view,'correction');
+  assert.match(count.render(), /ผลนับเดิม/);
+  count.setCorrection('sealed','1'); count.setCorrection('note','จดจำนวนผิด');
+  count.checkCorrection();
+  assert.equal(count.view,'correctionReview');
+  assert.match(count.render(), /บันทึกและปรับยอดปัจจุบัน/);
+  context.uid = () => 'correct-1';
+  context.document.getElementById = id => id === 'stockCountCorrectionConfirm' ? {checked:true} : null;
+  count.saveCorrection('apply');
+  assert.equal(saves.length,2);
+  assert.equal(context.S.stock[0].qty,1);
+  assert.equal(context.S.stockCounts.length,2);
+  assert.equal(context.S.stockCounts[0].items[0].counted.sealed,2);
+  assert.equal(context.S.stockCounts[1].correctionOf.recordId,'count-1');
+  assert.match(count.historyHtml(), /แก้ไขแล้ว 1 รายการ/);
+  assert.match(count.historyHtml(), /ผลเดิม/);
+  assert.match(count.historyHtml(), /ดูร่องรอยการแก้ 1 ครั้ง/);
+});
+
+test('a correction cannot follow a different signed-in account', () => {
+  const {context, count, saves} = harness();
+  count.open(); count.set('a','sealed','2'); count.check(); count.setNote('นับชั้นยา'); count.save('record');
+  count.openCorrection('count-1','a');
+  context.Auth.session.email='different@example.invalid';
+  count.setCorrection('sealed','1'); count.setCorrection('note','แก้ข้อมูล'); count.checkCorrection();
+  assert.match(count.message,/บัญชี/);
+  assert.match(count.render(),/บัญชีเปลี่ยนแล้ว/);
+  assert.equal(saves.length,1);
+  assert.equal(context.S.stockCounts.length,1);
+});

@@ -99,3 +99,45 @@ test('Lark import can preserve counted items while new products keep their quant
   assert.equal(result[1].qty,7);
   assert.equal(products[0].qty,10);
 });
+
+test('correcting an applied count keeps the original audit record and adjusts only matching current stock', () => {
+  const c = core(), originalState = fixture();
+  const first = c.commit(originalState, {snapshot:c.snapshot(originalState), entries:{drug:{sealed:'2',opened:'250'}}}, meta('apply')).staged;
+  const oldRecord = first.stockCounts[0];
+  const correction = c.correct(first, 'count-1', 'drug', {sealed:'1',opened:'250'},
+    {id:'correct-1',date:'2026-12-18',createdAt:124,by:'tester',note:'อ่านจำนวนขวดผิด',mode:'apply',expectedRevisionId:null});
+  assert.equal(correction.staged.stock[0].qty,1);
+  assert.equal(correction.staged.stock[0].openQty,.5);
+  assert.strictEqual(correction.staged.stockCounts[0],oldRecord);
+  assert.equal(oldRecord.items[0].counted.sealed,2);
+  assert.equal(correction.staged.stockCounts[1].correctionOf.recordId,'count-1');
+  assert.equal(correction.staged.stockCounts[1].correctionOf.itemId,'drug');
+  assert.equal(first.stock[0].qty,2);
+});
+
+test('a historical correction leaves current stock alone after later movement and rejects stale revisions', () => {
+  const c = core(), first = c.commit(fixture(), {snapshot:c.snapshot(fixture()), entries:{drug:{sealed:'2',opened:'250'}}}, meta('apply')).staged;
+  first.stock[0].qty=1;
+  const fields={sealed:'3',opened:'250'};
+  assert.equal(c.correctionPlan(first,'count-1','drug',fields).canApply,false);
+  assert.throws(() => c.correct(first,'count-1','drug',fields,
+    {id:'bad',date:'2026-12-18',note:'แก้',mode:'apply',expectedRevisionId:null}), /ยอดปัจจุบัน/);
+  const revised=c.correct(first,'count-1','drug',fields,
+    {id:'correct-1',date:'2026-12-18',createdAt:124,note:'แก้ประวัติ',mode:'record',expectedRevisionId:null}).staged;
+  assert.equal(revised.stock[0].qty,1);
+  assert.equal(revised.stockCounts.length,2);
+  assert.throws(() => c.correct(revised,'count-1','drug',{sealed:'4',opened:'250'},
+    {id:'correct-2',date:'2026-12-18',note:'แก้อีก',mode:'record',expectedRevisionId:null}), /แก้ไขใหม่แล้ว/);
+  const again=c.correct(revised,'count-1','drug',{sealed:'4',opened:'250'},
+    {id:'correct-2',date:'2026-12-18',createdAt:125,note:'แก้อีก',mode:'record',expectedRevisionId:'correct-1'}).staged;
+  assert.equal(again.stockCounts[2].correctionOf.previousRevisionId,'correct-1');
+  assert.equal(again.stock[0].qty,1);
+});
+
+test('a corrected count cannot be applied below planned reservations', () => {
+  const c = core({drug:{package:2,open:0,tracked:0,content:0}}), state=fixture();
+  const first = c.commit(state, {snapshot:c.snapshot(state), entries:{drug:{sealed:'2',opened:'250'}}}, meta('apply')).staged;
+  assert.equal(c.correctionPlan(first,'count-1','drug',{sealed:'1',opened:'250'}).canApply,false);
+  assert.throws(() => c.correct(first,'count-1','drug',{sealed:'1',opened:'250'},
+    {id:'correct-1',date:'2026-12-18',note:'แก้',mode:'apply',expectedRevisionId:null}), /จองตามแผน/);
+});

@@ -1,5 +1,12 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — STOCK-COUNT-EDIT-HISTORY
+
+- Owner: Codex; branch: `codex/stock-count-edit-history`, based on `7bc2429` (stock-count after saved history). SUCHA retains integration review for shared asset versions.
+- Scope / lock: Add a safe correction path from saved stock-count history, preserving the original audit record and guarding stock balance changes from intervening movements. Files: `js/stock-count-core.js`, `js/stock-count.js`, `css/stock-count.css`, stock-count tests, scoped QA, plus stock-count versions in `index.html` and cache version in `sw.js`.
+- Status: COMPLETE_LOCAL. Final `npm run check` passed 897/897 and relay validation 9/9. Synthetic browser QA confirmed an applied correction and audit trail on desktop and 390px mobile with no horizontal overflow. No production stock count or correction was submitted. See `qa/stock-count-edit-history/README.md`.
+- Deployment: NOT_DEPLOYED. Production release requires the repository's review and owner approval for this new commit.
+
 ## Task lock — STOCK-COUNT-AFTER-HISTORY
 
 - Owner: Codex; branch: `codex/stock-count-after-history`, based on released stock-count branch `9400af6`. SUCHA retains integration review for shared asset versions.

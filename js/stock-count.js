@@ -1,6 +1,6 @@
 /* Current physical stock count. Drafts stay with the signed-in account. */
 const StockCount = {
-  active: false, view: 'form', scope: 'medicine', category: '', query: '', missingScope: 'never', draft: null, review: null, message: '', busy: false,
+  active: false, view: 'form', scope: 'medicine', category: '', query: '', missingScope: 'never', draft: null, review: null, correction: null, correctionReview: null, focusRecordId: '', message: '', busy: false,
   owner() { return String((typeof Auth !== 'undefined' && Auth.session?.email) || 'local-preview').toLowerCase(); },
   key() { return 'farmult-stock-count-draft:' + this.owner(); },
   persist() {
@@ -281,13 +281,129 @@ const StockCount = {
     finally { this.busy = false; }
   },
   history() { if (stockIsSharedView()) return; this.active = true; this.view = 'history'; this.message = ''; rerender(); window.scrollTo(0, 0); },
+  latestCorrection(recordId, itemId) {
+    return this.correctionsFor(recordId, itemId).at(-1) || null;
+  },
+  correctionsFor(recordId, itemId) {
+    return (S.stockCounts || []).filter(record =>
+      String(record.correctionOf?.recordId) === String(recordId) &&
+      String(record.correctionOf?.itemId) === String(itemId));
+  },
+  correctionWhen(record) {
+    const time = Number(record.createdAt);
+    const clock = Number.isFinite(time) && time > 0 ? new Date(time) : null;
+    return `${dateLabel(record.date)}${clock && !Number.isNaN(clock.getTime()) ? ' ' + clock.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'}) : ''}`;
+  },
+  openCorrection(recordId, itemId) {
+    if (stockIsSharedView()) return;
+    const source = (S.stockCounts || []).find(record => String(record.id) === String(recordId) && !record.correctionOf);
+    const original = source?.items?.find(row => String(row.id) === String(itemId));
+    if (!original) { this.message = 'ไม่พบผลนับเดิม กรุณาโหลดประวัติอีกครั้ง'; rerender(); return; }
+    const latest = this.latestCorrection(recordId, itemId);
+    const row = latest?.items?.[0] || original;
+    this.correction = {owner: this.owner(), recordId: String(recordId), itemId: String(itemId), expectedRevisionId: latest?.id || null,
+      sealed: row.countedFields?.sealed === false ? '' : String(Number(row.counted?.sealed) || 0),
+      opened: row.countedFields?.opened === false ? '' : String(Number(row.measured ?? (Number(row.counted?.opened) || 0) * (Number(row.contentSize) || 1)) || 0), note: ''};
+    this.correctionReview = null; this.message = ''; this.active = true; this.view = 'correction';
+    this.focusRecordId = String(recordId); rerender(); window.scrollTo(0, 0);
+  },
+  setCorrection(field, value) {
+    if (!this.correction || !['sealed', 'opened', 'note'].includes(field)) return;
+    this.correction[field] = value; this.correctionReview = null; this.message = '';
+  },
+  checkCorrection() {
+    if (!this.correction || this.correction.owner !== this.owner() || stockIsSharedView()) {
+      this.message = 'บัญชีหรือแหล่งสต็อกเปลี่ยน กรุณาเปิดประวัติใหม่'; rerender(); return;
+    }
+    try {
+      this.correctionReview = StockCountCore.correctionPlan(S, this.correction.recordId,
+        this.correction.itemId, this.correction, this.correction.expectedRevisionId);
+      if (!this.correction.note.trim()) throw Error('ระบุเหตุผลที่แก้ผลนับ');
+      this.view = 'correctionReview'; this.message = ''; rerender(); window.scrollTo(0, 0);
+    } catch (error) { this.message = error.message || 'ตรวจคำแก้ไขไม่สำเร็จ'; rerender(); }
+  },
+  saveCorrection(mode) {
+    if (this.busy || !this.correctionReview || !this.correction ||
+      this.correction.owner !== this.owner() || stockIsSharedView()) return;
+    if (mode === 'apply' && !document.getElementById('stockCountCorrectionConfirm')?.checked) {
+      this.message = 'กรุณายืนยันว่าไม่มีการรับ เบิก หรือใช้สินค้านี้หลังผลนับหรือคำแก้ไขล่าสุด'; rerender(); return;
+    }
+    this.busy = true;
+    try {
+      const result = StockCountCore.correct(S, this.correction.recordId, this.correction.itemId, this.correction,
+        {id: uid(), date: todayISO(), createdAt: Date.now(),
+          by: (typeof Auth !== 'undefined' && (Auth.session?.name || Auth.session?.email)) || '',
+          note: this.correction.note, mode, expectedRevisionId: this.correction.expectedRevisionId});
+      const silent = typeof Auth !== 'undefined' ? Auth._silentLocalSave : false;
+      try {
+        if (typeof Auth !== 'undefined') Auth._silentLocalSave = true;
+        saveState(result.staged);
+      } finally { if (typeof Auth !== 'undefined') Auth._silentLocalSave = silent; }
+      if (storageSaveFailed) throw Error('บันทึกในเครื่องไม่สำเร็จ กรุณาคงหน้าจอนี้ไว้และตรวจพื้นที่เก็บข้อมูล');
+      S.stock = result.staged.stock; S.stockCounts = result.staged.stockCounts;
+      if (typeof Auth !== 'undefined' && Auth.session && !Auth.suppress) {
+        if (typeof setLocalDirty === 'function') setLocalDirty(true);
+        Auth.queueSave();
+      }
+      this.focusRecordId = this.correction.recordId; this.correction = null; this.correctionReview = null;
+      this.view = 'history'; this.message = '';
+      toast(mode === 'apply' ? 'บันทึกคำแก้ไขและปรับยอดสินค้านี้แล้ว' : 'บันทึกคำแก้ไขในประวัติแล้ว · ยอดสต็อกปัจจุบันไม่เปลี่ยน');
+      rerender(); window.scrollTo(0, 0);
+    } catch (error) { this.message = error.message || 'บันทึกคำแก้ไขไม่สำเร็จ'; rerender(); }
+    finally { this.busy = false; }
+  },
+  searchHistory(input) {
+    const q = String(input.value || '').trim().toLocaleLowerCase('th').replace(/\s+/g, ' ');
+    input.closest('.sc-history')?.querySelectorAll('[data-sc-history-row]').forEach(row => {
+      row.hidden = !row.dataset.search.includes(q);
+    });
+  },
   historyHtml() {
-    const records = (S.stockCounts || []).slice().reverse();
+    const records = (S.stockCounts || []).filter(record => !record.correctionOf).slice().reverse();
     return `<div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ประวัติการตรวจนับ</h2><button class="btn btn-outline" onclick="StockCount.openMissing()">ตรวจรายการที่ยังมีในระบบ</button><button class="btn btn-primary" onclick="StockCount.open()">เริ่มรอบนับใหม่</button></div>
-      <p class="muted">ผลนับที่บันทึกไว้แยกจากใบเบิกและต้นทุนกิจกรรม</p>
-      ${records.length ? records.map(record => `<details class="sc-history"><summary><span><b>${esc(dateLabel(record.date))}</b> · ${record.items?.length || 0} รายการ · ${record.mode === 'apply' ? 'ปรับยอดแล้ว' : 'บันทึกผลนับเท่านั้น'}</span><small>${esc(record.note || '')}</small></summary>
-        <div class="sc-history-body">${(record.items || []).map(row => `<div><b>${esc(row.name)}${row.confirmedMissing ? ' · ยืนยันว่าไม่มีของ' : ''}</b><span>ของเต็ม ${fmtNum(row.before?.sealed)} → ${fmtNum(row.counted?.sealed)} ${esc(row.unit)}${row.countedFields?.sealed === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''} · ของเปิด ${fmtNum((row.before?.opened || 0) * (row.contentSize || 1))} → ${fmtNum((row.counted?.opened || 0) * (row.contentSize || 1))} ${esc(row.contentUnit || row.unit)}${row.countedFields?.opened === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''}</span></div>`).join('')}</div>
-      </details>`).join('') : '<div class="empty">ยังไม่มีประวัติการตรวจนับ</div>'}`;
+      <p class="muted">เลือกสินค้าในรอบที่บันทึกแล้วเพื่อแก้จำนวนที่นับผิด ระบบเก็บผลเดิมและคำแก้ไขทุกครั้ง · การแก้ประวัติอย่างเดียวไม่เปลี่ยนยอดสต็อกปัจจุบัน</p>
+      ${records.length ? records.map(record => {
+        const changed = (record.items || []).filter(row => this.latestCorrection(record.id, row.id)).length;
+        return `<details class="sc-history" ${this.focusRecordId === String(record.id) ? 'open' : ''}><summary><span><b>${esc(dateLabel(record.date))}</b> · ${record.items?.length || 0} รายการ · ${record.mode === 'apply' ? 'ปรับยอดแล้ว' : 'บันทึกผลนับเท่านั้น'}${changed ? ` · แก้ไขแล้ว ${changed} รายการ` : ''}</span><small>${esc(record.note || '')}</small></summary>
+        <div class="sc-history-body"><input class="sc-history-search" type="search" placeholder="ค้นชื่อหรือรหัสในรอบนี้" aria-label="ค้นสินค้าในผลนับ ${esc(dateLabel(record.date))}" oninput="StockCount.searchHistory(this)">
+          <div class="sc-history-list">${(record.items || []).map(row => {
+            const revisions = this.correctionsFor(record.id, row.id), revision = revisions.at(-1), shown = revision?.items?.[0] || row;
+            const search = [row.name, row.code].join(' ').toLocaleLowerCase('th').replace(/\s+/g, ' ');
+            return `<div class="sc-history-item" data-sc-history-row data-search="${esc(search)}"><div><b>${esc(row.name)}${shown.confirmedMissing ? ' · ยืนยันว่าไม่มีของ' : ''}</b>
+              <span>ของเต็ม ${fmtNum(shown.before?.sealed)} → ${fmtNum(shown.counted?.sealed)} ${esc(shown.unit)}${shown.countedFields?.sealed === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''} · ของเปิด ${fmtNum((shown.before?.opened || 0) * (shown.contentSize || 1))} → ${fmtNum((shown.counted?.opened || 0) * (shown.contentSize || 1))} ${esc(shown.contentUnit || shown.unit)}${shown.countedFields?.opened === false ? ' (ไม่ได้ตรวจ · คงเดิม)' : ''}</span>
+              ${revision ? `<small>แก้ไข ${esc(this.correctionWhen(revision))} · ${esc(revision.note)} · ผลเดิม: ${fmtNum(row.counted?.sealed)} ${esc(row.unit)} / ${fmtNum((row.counted?.opened || 0) * (row.contentSize || 1))} ${esc(row.contentUnit || row.unit)} · ${revision.mode === 'apply' ? 'ปรับยอดปัจจุบันแล้ว' : 'ยอดปัจจุบันไม่เปลี่ยน'}</small>` : ''}
+              ${revisions.length ? `<details class="sc-revisions"><summary>ดูร่องรอยการแก้ ${revisions.length} ครั้ง</summary><ol>${revisions.map((entry, index) => {
+                const before = index ? revisions[index - 1].items?.[0] : row, after = entry.items?.[0] || row;
+                return `<li><b>${esc(this.correctionWhen(entry))} · ${esc(entry.by || 'ไม่ระบุผู้แก้')}</b><span>ของเต็ม ${fmtNum(before.counted?.sealed)} → ${fmtNum(after.counted?.sealed)} ${esc(row.unit)} · ของเปิด ${fmtNum((before.counted?.opened || 0) * (row.contentSize || 1))} → ${fmtNum((after.counted?.opened || 0) * (row.contentSize || 1))} ${esc(row.contentUnit || row.unit)}</span><small>${esc(entry.note)} · ${entry.mode === 'apply' ? 'ปรับยอดปัจจุบันแล้ว' : 'แก้เฉพาะประวัติ'}</small></li>`;
+              }).join('')}</ol></details>` : ''}</div>
+              <button type="button" class="btn btn-outline" data-record-id="${esc(String(record.id))}" data-item-id="${esc(String(row.id))}" onclick="StockCount.openCorrection(this.dataset.recordId,this.dataset.itemId)">แก้ผลนับ</button></div>`;
+          }).join('')}</div></div>
+        </details>`;
+      }).join('') : '<div class="empty">ยังไม่มีประวัติการตรวจนับ</div>'}`;
+  },
+  correctionHtml(review = false) {
+    const c = this.correction;
+    if (!c) return '<div class="empty">ไม่พบรายการที่กำลังแก้</div>';
+    const source = (S.stockCounts || []).find(record => String(record.id) === c.recordId && !record.correctionOf);
+    const original = source?.items?.find(row => String(row.id) === c.itemId);
+    if (!original) return '<div class="empty">ไม่พบผลนับเดิม กรุณากลับประวัติ</div>';
+    const latest = this.latestCorrection(c.recordId, c.itemId);
+    const previous = latest?.items?.[0] || original;
+    const p = this.correctionReview;
+    return `<div class="sc-top"><button class="btn btn-ghost" onclick="${review ? "StockCount.view='correction';StockCount.correctionReview=null;rerender()" : 'StockCount.history()'}">← ${review ? 'กลับไปแก้จำนวน' : 'กลับประวัติ'}</button><h2>${review ? 'ตรวจคำแก้ไข' : 'แก้ผลนับย้อนหลัง'}</h2></div>
+      <p class="muted">${esc(original.name)} · ผลนับวันที่ ${esc(dateLabel(source.date))} · ${source.mode === 'apply' ? 'รอบเดิมปรับยอดแล้ว' : 'รอบเดิมบันทึกผลอย่างเดียว'}</p>
+      <div class="sc-correction-original"><b>${latest ? 'ผลนับครั้งแรก' : 'ผลนับเดิม'}</b><span>ของยังไม่เปิด ${fmtNum(original.counted?.sealed)} ${esc(original.unit)} · ของเปิดใช้แล้ว ${fmtNum((original.counted?.opened || 0) * (original.contentSize || 1))} ${esc(original.contentUnit || original.unit)}</span>
+        ${latest ? `<small>ผลล่าสุดหลังแก้: ${fmtNum(previous.counted?.sealed)} ${esc(original.unit)} · ของเปิด ${fmtNum((previous.counted?.opened || 0) * (original.contentSize || 1))} ${esc(original.contentUnit || original.unit)}</small>` : ''}</div>
+      ${review && p ? `<article class="sc-review-row"><strong>${esc(original.name)}</strong><div><span>ยังไม่เปิด</span><b>${fmtNum(p.previous.counted?.sealed)} → ${fmtNum(p.corrected.counted.sealed)} ${esc(original.unit)}</b></div><div><span>เปิดใช้แล้ว</span><b>${fmtNum((p.previous.counted?.opened || 0) * (original.contentSize || 1))} → ${fmtNum(p.corrected.measured)} ${esc(original.contentUnit || original.unit)}</b></div></article>
+        <p class="sc-warning">${p.canApply ? 'ยอดปัจจุบันยังตรงกับผลนับล่าสุดและไม่มียอดจองขัดกัน เลือกบันทึกประวัติอย่างเดียวหรือปรับยอดปัจจุบันด้วยก็ได้' : `ปรับยอดปัจจุบันจากรายการนี้ไม่ได้: ${esc(p.reason)} · คำแก้ไขยังบันทึกไว้ในประวัติได้ แล้วเริ่มรอบนับใหม่เพื่อแก้ยอดจริง`}</p>
+        ${p.canApply ? '<label class="sc-confirm"><input id="stockCountCorrectionConfirm" type="checkbox"> ตรวจแล้วว่าไม่มีการรับ เบิก หรือใช้สินค้านี้หลังผลนับหรือคำแก้ไขล่าสุด และต้องการปรับยอดปัจจุบัน</label>' : ''}
+        <div class="sc-actions"><button type="button" class="btn btn-outline" onclick="StockCount.saveCorrection('record')">บันทึกคำแก้ไขในประวัติ</button>${p.canApply ? '<button type="button" class="btn btn-primary" onclick="StockCount.saveCorrection(\'apply\')">บันทึกและปรับยอดปัจจุบัน</button>' : ''}</div>` : `
+        <div class="sc-fields sc-correction-fields"><label><span>จำนวนที่นับ · ยังไม่เปิด <small>${esc(original.unit)}</small></span><input type="number" min="0" step="1" inputmode="numeric" value="${esc(c.sealed)}" placeholder="ไม่ได้ตรวจ" oninput="StockCount.setCorrection('sealed',this.value)"></label>
+          <label><span>จำนวนที่นับ · เปิดใช้แล้ว <small>${esc(original.contentUnit || original.unit)}</small></span><input type="number" min="0" step="any" inputmode="decimal" value="${esc(c.opened)}" placeholder="ไม่ได้ตรวจ" oninput="StockCount.setCorrection('opened',this.value)"></label></div>
+        <p class="muted">ช่องว่างหมายถึงไม่ได้ตรวจช่องนั้น · 0 หมายถึงตรวจแล้วไม่มีของ</p>
+        <label class="sc-note">เหตุผลที่แก้ผลนับ *<textarea rows="2" placeholder="เช่น จดจำนวนขวดผิดจากใบตรวจนับ" oninput="StockCount.setCorrection('note',this.value)">${esc(c.note)}</textarea></label>
+        <p class="sc-warning">ระบบเก็บผลนับเดิมไว้ตรวจย้อนหลัง คำแก้ไขจะเป็นบันทึกใหม่ การปรับยอดสต็อกปัจจุบันจะให้เลือกในขั้นตรวจเมื่อระบบยืนยันว่าปลอดภัย</p>
+        <div class="sc-actions"><button type="button" class="btn btn-primary" onclick="StockCount.checkCorrection()">ตรวจคำแก้ไข</button></div>`}`;
   },
   reviewHtml() {
     const p = this.review;
@@ -304,9 +420,11 @@ const StockCount = {
       <div class="sc-actions"><button class="btn btn-outline" onclick="StockCount.save('record')">บันทึกผลนับอย่างเดียว</button><button class="btn btn-primary" ${p.blocked ? 'disabled' : ''} onclick="StockCount.save('apply')">บันทึกและปรับยอด</button></div>`;
   },
   render() {
-    if (this.view !== 'history' && this.draft && this.draft.owner !== this.owner()) return '<div class="card"><h2>บัญชีเปลี่ยนแล้ว</h2><p>ปิดหน้าตรวจนับและเปิดใหม่ด้วยบัญชีปัจจุบัน</p><button class="btn btn-outline" onclick="StockCount.close()">กลับสต็อก</button></div>';
+    if ((['form', 'missing', 'review'].includes(this.view) && this.draft && this.draft.owner !== this.owner()) ||
+      (['correction', 'correctionReview'].includes(this.view) && this.correction && this.correction.owner !== this.owner()))
+      return '<div class="card"><h2>บัญชีเปลี่ยนแล้ว</h2><p>ปิดหน้าตรวจนับและเปิดใหม่ด้วยบัญชีปัจจุบัน</p><button class="btn btn-outline" onclick="StockCount.close()">กลับสต็อก</button></div>';
     return `<div class="sc-page">${this.message ? `<p id="stockCountMessage" class="sc-error sc-message" role="alert">${esc(this.message)}</p>` : ''}
-      ${this.view === 'history' ? this.historyHtml() : this.view === 'missing' ? this.missingPageHtml() : this.view === 'review' && this.review ? this.reviewHtml() : `
+      ${this.view === 'history' ? this.historyHtml() : this.view === 'correction' ? this.correctionHtml() : this.view === 'correctionReview' ? this.correctionHtml(true) : this.view === 'missing' ? this.missingPageHtml() : this.view === 'review' && this.review ? this.reviewHtml() : `
       <div class="sc-top"><button class="btn btn-ghost" onclick="StockCount.close()">← กลับสต็อก</button><h2>ตรวจนับสต็อกยา</h2><button class="btn btn-ghost" onclick="StockCount.openMissing()">รายการที่ยังมีในระบบ</button><button class="btn btn-ghost" onclick="StockCount.history()">ประวัติ</button></div>
       <p class="muted">นับทีละส่วนได้: กรอกเฉพาะสินค้าและช่องที่ตรวจจริง วันนี้นับ 10 รายการก็บันทึก 10 รายการได้ พรุ่งนี้เริ่มรอบใหม่จากยอดล่าสุด · ช่องว่างคงยอดเดิม · กรอก 0 เฉพาะเมื่อนับแล้วไม่มีของจริง</p>
       <div class="sc-controls"><label><span>แสดง</span><select onchange="StockCount.setScope(this.value)"><option value="medicine" ${this.scope === 'medicine' ? 'selected' : ''}>ยาและสาร</option><option value="all" ${this.scope === 'all' ? 'selected' : ''}>ทุกสินค้า</option><option value="counted" ${this.scope === 'counted' ? 'selected' : ''}>รายการที่กรอกในรอบนี้</option></select></label>

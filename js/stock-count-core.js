@@ -76,6 +76,78 @@ const StockCountCore = (() => {
     staged.stockCounts.push(record);
     return {staged, record, review};
   }
+  function correctionPlan(state, recordId, itemId, fields, expectedRevisionId = null) {
+    const source = (state.stockCounts || []).find(record => String(record.id) === String(recordId) && !record.correctionOf);
+    const original = source?.items?.find(row => String(row.id) === String(itemId));
+    if (!source || !original) throw Error('ไม่พบผลนับเดิม กรุณาโหลดประวัติอีกครั้ง');
+    const revisions = (state.stockCounts || []).filter(record =>
+      String(record.correctionOf?.recordId) === String(recordId) && String(record.correctionOf?.itemId) === String(itemId));
+    const latest = revisions.at(-1) || null;
+    if (String(latest?.id || '') !== String(expectedRevisionId || '')) throw Error('ผลนับนี้มีการแก้ไขใหม่แล้ว กรุณาเปิดประวัติอีกครั้ง');
+    const previous = latest?.items?.[0] || original;
+    const sealedRaw = String(fields?.sealed ?? '').trim(), openedRaw = String(fields?.opened ?? '').trim();
+    if (!sealedRaw && !openedRaw) throw Error('กรอกผลนับอย่างน้อยหนึ่งช่อง');
+    const sealed = sealedRaw ? readAmount(sealedRaw, true) : Number(original.before?.sealed) || 0;
+    const measured = openedRaw ? readAmount(openedRaw, false) :
+      (Number(original.before?.opened) || 0) * (Number(original.contentSize) || 1);
+    if (sealed === null) throw Error('จำนวนของยังไม่เปิดต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
+    if (measured === null) throw Error('จำนวนของเปิดใช้แล้วต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+    const size = Number(original.contentSize) || 1;
+    const opened = round(measured / size);
+    if (openedRaw && Math.abs(opened * size - measured) > 1e-8) throw Error('จำนวนของเปิดละเอียดเกินกว่าระบบจะบันทึกได้');
+    const countedFields = {sealed: Boolean(sealedRaw), opened: Boolean(openedRaw)};
+    if (sealed === Number(previous.counted?.sealed) && opened === Number(previous.counted?.opened) &&
+      countedFields.sealed === (previous.countedFields?.sealed !== false) &&
+      countedFields.opened === (previous.countedFields?.opened !== false)) throw Error('ยังไม่มีจำนวนที่เปลี่ยนจากผลนับล่าสุด');
+    const corrected = {...previous, before: {...original.before}, counted: {sealed, opened}, countedFields,
+      measured, confirmedMissing: false,
+      delta: {sealed: round(sealed - (Number(original.before?.sealed) || 0)),
+        opened: round(opened - (Number(original.before?.opened) || 0))},
+      valueDelta: round((sealed + opened - (Number(original.before?.sealed) || 0) -
+        (Number(original.before?.opened) || 0)) * (Number(original.avgCost) || 0))};
+    const item = (state.stock || []).find(product => String(product.id) === String(itemId));
+    const lastApplied = (state.stockCounts || []).filter(record => record.mode === 'apply' &&
+      record.items?.some(row => String(row.id) === String(itemId))).at(-1);
+    const appliedBase = latest || source;
+    const stockMatches = item && same(current(item), {
+      sealed: Number(previous.counted?.sealed) || 0,
+      opened: Number(previous.counted?.opened) || 0,
+      size: String(original.size || '')
+    });
+    const reserved = item && typeof stockReservationBreakdown === 'function'
+      ? stockReservationBreakdown(state, itemId) : {package: 0, open: 0, tracked: 0, content: 0};
+    const packageNeed = Number(reserved.package) || 0, openNeed = Number(reserved.open) || 0;
+    const flexibleNeed = (Number(reserved.tracked) || 0) + (Number(reserved.content) || 0);
+    const reservationBlocked = sealed < packageNeed || opened + .00005 < openNeed ||
+      sealed + opened + .00005 < packageNeed + openNeed + flexibleNeed;
+    const canApply = source.mode === 'apply' && appliedBase.mode === 'apply' &&
+      lastApplied?.id === appliedBase.id && Boolean(stockMatches) && !reservationBlocked;
+    return {source, original, previous, latest, corrected, canApply,
+      reason: reservationBlocked ? 'จำนวนที่แก้ต่ำกว่ายอดจองตามแผน' :
+        !item ? 'ไม่พบสินค้านี้ในคลังปัจจุบัน' :
+        source.mode !== 'apply' ? 'รอบเดิมบันทึกผลนับอย่างเดียว' :
+        lastApplied?.id !== appliedBase.id ? 'มีการปรับยอดจากผลนับรอบอื่นภายหลัง' :
+        !stockMatches ? 'ยอดปัจจุบันเปลี่ยนไปจากผลนับล่าสุดแล้ว' : ''};
+  }
+  function correct(state, recordId, itemId, fields, meta) {
+    const plan = correctionPlan(state, recordId, itemId, fields, meta.expectedRevisionId);
+    if (!['record', 'apply'].includes(meta.mode)) throw Error('เลือกวิธีบันทึกคำแก้ไข');
+    if (meta.mode === 'apply' && !plan.canApply) throw Error(plan.reason || 'ไม่สามารถปรับยอดปัจจุบันจากผลนับย้อนหลัง');
+    const note = String(meta.note || '').trim();
+    if (!note) throw Error('ระบุเหตุผลที่แก้ผลนับ');
+    if ((state.stockCounts || []).some(record => String(record.id) === String(meta.id))) throw Error('รหัสคำแก้ไขซ้ำ กรุณาลองอีกครั้ง');
+    const staged = {...state, stock: (state.stock || []).map(item => ({...item})), stockCounts: [...(state.stockCounts || [])]};
+    const record = {id: meta.id, date: meta.date, createdAt: meta.createdAt, by: meta.by || '', note,
+      mode: meta.mode, correctionOf: {recordId: plan.source.id, itemId: plan.original.id,
+        previousRevisionId: plan.latest?.id || null}, items: [plan.corrected]};
+    if (meta.mode === 'apply') {
+      const item = staged.stock.find(product => String(product.id) === String(itemId));
+      item.qty = plan.corrected.counted.sealed;
+      item.openQty = plan.corrected.counted.opened;
+    }
+    staged.stockCounts.push(record);
+    return {staged, record, plan};
+  }
   function protectImportedQty(state, products, importPlan) {
     const protectedIds = new Set((state.stockCounts || []).filter(record => record.mode === 'apply')
       .flatMap(record => (record.items || []).map(row => String(row.id))));
@@ -88,5 +160,5 @@ const StockCountCore = (() => {
       return withoutQty;
     });
   }
-  return {snapshot, plan, commit, sizeOf, protectImportedQty};
+  return {snapshot, plan, commit, correctionPlan, correct, sizeOf, protectImportedQty};
 })();

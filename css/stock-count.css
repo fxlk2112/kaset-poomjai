@@ -69,8 +69,20 @@
 .sc-history summary small { color:var(--muted); }
 .sc-history summary::-webkit-details-marker { display:none; }
 .sc-history-body { margin-top:12px; border-top:1px solid var(--line); }
-.sc-history-body>div { display:flex; flex-direction:column; gap:3px; padding:10px 0; border-bottom:1px solid var(--line); }
-.sc-history-body>div span { color:var(--muted); overflow-wrap:anywhere; }
+.sc-history-search { display:block; width:100%; min-height:46px; margin:12px 0; padding:9px 12px; border:1px solid var(--input-border,var(--line)); border-radius:10px; background:var(--input-bg,var(--card)); color:var(--text); font:inherit; font-size:16px; }
+.sc-history-list { max-height:520px; overflow-y:auto; }
+.sc-history-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+.sc-history-item[hidden] { display:none; }
+.sc-history-item>div { min-width:0; }
+.sc-history-item b,.sc-history-item span,.sc-history-item small { display:block; overflow-wrap:anywhere; }
+.sc-history-item span,.sc-history-item small { color:var(--muted); }
+.sc-history-item button { flex:0 0 auto; min-height:44px; }
+.sc-revisions { margin-top:8px; }
+.sc-revisions summary { display:list-item; cursor:pointer; color:var(--green); }
+.sc-revisions ol { margin:8px 0 0; padding-left:22px; }
+.sc-revisions li { margin:8px 0; line-height:1.45; }
+.sc-correction-original { display:grid; gap:4px; padding:14px 16px; margin:14px 0; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+.sc-correction-fields { margin:16px 0 10px; }
 @media(max-width:639px) {
   .stock-toolbar .stock-count-trigger { grid-column:1 / -1; grid-row:2; }
   .stock-toolbar .stock-issue-trigger { grid-column:1 / -1; grid-row:3; }
@@ -84,4 +96,5 @@
   .sc-actions .btn { flex:1; min-width:0; }
   .sc-review-row>div { grid-template-columns:68px minmax(0,1fr) auto; font-size:.86rem; }
   .sc-history summary { flex-direction:column; align-items:flex-start; }
+  .sc-history-item { align-items:flex-start; flex-direction:column; }
 }
