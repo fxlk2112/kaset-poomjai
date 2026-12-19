@@ -189,7 +189,7 @@ const ReportsDashboard = (() => {
       <div class="rp-chart-legend">
         <span><i class="rp-key in"></i>${netView?'ส่วนต่างบวก':revenueLabel}</span><span><i class="rp-key ${netView?'loss':'out'}"></i>${netView?'ส่วนต่างลบ':costLabel}</span>
         <span class="rp-scale">${unit===1e6?'ล้านบาท':unit===1e3?'พันบาท':'บาท'}</span>
-        ${picked ? '<button class="rp-all-months" type="button" onclick="ReportsDashboard.pickMonth(0)">ดูทั้งปี</button>' : ''}
+
       </div>
       <div class="rp-chart-frame">
         <div class="rp-axis" aria-hidden="true">${ticks.map(v=>'<span>'+esc(axis(v))+'</span>').join('')}</div>
@@ -204,6 +204,8 @@ const ReportsDashboard = (() => {
         </div>
       </div>
       </div>
+      ${picked?`<div class="rp-month-scope"><span>กำลังดู ${esc(THAI_MONTHS[picked.month-1])}</span>
+        <button class="rp-all-months" type="button" onclick="ReportsDashboard.clearMonth()">${ic('x')} ล้างเดือน</button></div>`:''}
       <div class="rp-chart-readout">${readout(current)}</div>
       <div class="rp-chart-note"><span class="rp-chart-swipe">เลื่อนดูเดือนอื่นได้</span>${records.length < rows.length ? '<span>– ไม่มีรายการ</span>' : ''}${records.some(r=>r.cost===null) ? '<span>? รอตรวจต้นทุน</span>' : ''}</div>
       ${rows.map(row=>`<template data-month-preview="${row.month}">${readout(row)}</template>`).join('')}`;
@@ -470,6 +472,12 @@ const ReportsDashboard = (() => {
       filters.month = filters.month === month ? 0 : month;
       render();
       focus(month ? `[data-rp-month="${month}"]` : '#rp-month');
+    },
+    clearMonth() {
+      const previous=filters.month;
+      filters.month=0;
+      render();
+      focus(`[data-rp-month="${previous}"]`);
     },
     ledger() {
       const period = reportsPeriod(yearOf(),filters.month);

@@ -245,6 +245,11 @@ function renderStock() {
   const catCounts = {};
   data.forEach(x => { const c = x.category || "__none__"; catCounts[c] = (catCounts[c] || 0) + 1; });
   return `
+    <div class="stock-search-row"><div class="stock-search">
+      ${ic("search")}
+      <input type="search" enterkeyhint="search" id="stockSearchInput" aria-label="ค้นหาสินค้า" placeholder="ค้นหาชื่อหรือรหัสสินค้า..." value="${esc(stockQuery)}" oninput="App.stockSearch(this.value)">
+      <button class="stock-search-clear" aria-label="ล้างคำค้นหา" title="ล้างคำค้นหา" onclick="App.stockSearch('')" style="${stockQuery ? "" : "display:none"}">✕</button>
+    </div><button type="button" class="btn btn-outline" onclick="App.stockFilterOpen()">${ic('search')} ตัวกรอง${filterCount ? ` (${filterCount})` : ''}</button></div>
     <div class="stock-overview">
       ${stockSourceSelectHtml()}
       <div class="stock-overview-value"><span>${coverage.missing ? 'มูลค่าเฉพาะรายการที่มีต้นทุน' : 'มูลค่าคงคลัง'}</span><b>${coverage.missing && !coverage.priced ? 'ยังคำนวณไม่ได้' : fmtMoney(total) + ' บาท'}</b>${coverage.missing ? `<small>ยังขาดต้นทุน ${coverage.missing} รายการที่มีของ</small>` : ''}</div>
@@ -257,22 +262,12 @@ function renderStock() {
           <button class="btn btn-sm btn-ghost" onclick="App.stockShareOpen()">${ic("user")} แชร์สต็อก</button>
         ` : `
           <button class="btn btn-sm btn-primary" onclick="App.modalStock()">${ic("plus")} เพิ่มสินค้า</button>
-          <button class="btn btn-sm btn-outline" onclick="App.modalSale()">${ic("dollar")} ขายสินค้า</button>
           <button class="btn btn-sm btn-outline stock-count-trigger" onclick="StockCount.open()">${ic("check")} นับสต็อก</button>
           <button class="btn btn-sm btn-outline stock-issue-trigger" onclick="StockWithdrawals.open()">${ic("box")} เบิกยา</button>
-          <button class="btn btn-sm btn-outline stock-issue-trigger" onclick="App.stockIssueOpen()">${ic("calendar")} ใบเบิกย้อนหลัง</button>
-          <button class="btn btn-sm btn-ghost stock-toolbar-secondary stock-desktop-extra" onclick="App.stockDensityToggle()">${ic("menu")} ${stockDensity === "compact" ? "ละเอียด" : "ย่อ"}</button>
-          <button class="btn btn-sm btn-ghost stock-filter-mobile-btn stock-desktop-extra" onclick="App.stockFilterOpen()">${ic("search")} กรอง${filterCount ? ` (${filterCount})` : ""}</button>
-          <button class="btn btn-sm btn-ghost stock-toolbar-secondary stock-desktop-extra" onclick="App.stockToolsOpen()">${ic("menu")} จัดการสต็อก</button>
-          <button class="btn btn-sm btn-ghost stock-mobile-options-btn icon-action" aria-label="ตัวเลือกสต็อก${filterCount ? ` (${filterCount})` : ''}" title="ตัวเลือกสต็อก" onclick="App.stockQuickOptionsOpen()">${ic("menu")}${filterCount ? `<small>${filterCount}</small>` : ''}</button>
+          <button type="button" class="btn btn-sm btn-outline stock-tools-trigger" onclick="App.stockToolsOpen()">${ic("menu")} เครื่องมือสต็อก</button>
         `}
       </div>
     </div>
-    <div class="stock-search-row"><div class="stock-search">
-      ${ic("search")}
-      <input type="search" enterkeyhint="search" id="stockSearchInput" aria-label="ค้นหาสินค้า" placeholder="ค้นหาชื่อหรือรหัสสินค้า..." value="${esc(stockQuery)}" oninput="App.stockSearch(this.value)">
-      <button class="stock-search-clear" aria-label="ล้างคำค้นหา" title="ล้างคำค้นหา" onclick="App.stockSearch('')" style="${stockQuery ? "" : "display:none"}">✕</button>
-    </div><button type="button" class="btn btn-outline" onclick="App.stockFilterOpen()">${ic('search')} ตัวกรอง${filterCount ? ` (${filterCount})` : ''}</button></div>
     ${stockStatusBarHtml()}
     <div class="stock-filter-panel">
       <label class="stock-filter-field">
@@ -315,39 +310,6 @@ App.stockDensityToggle = function () {
   stockDensity = stockDensity === "compact" ? "detail" : "compact";
   rerender();
 };
-App.stockQuickOptionsOpen = function () {
-  const filterCount = stockActiveFilterCount();
-  openModal(`
-    <button class="modal-x" onclick="App.closeModal()">✕</button>
-    <h3>${ic("menu")} ตัวเลือกสต็อก</h3>
-    <div class="modal-sub">คำสั่งรองสำหรับรายการสต็อก</div>
-    <div class="action-list">
-      <button class="action-item" onclick="StockWithdrawals.open()"><span class="action-ico">${ic("box")}</span><span><b>เบิกยาเป็นขวด</b><small>บันทึกและตัดสต็อกเมื่อเบิก</small></span></button>
-      <button class="action-item" onclick="StockCount.open()">
-        <span class="action-ico">${ic("check")}</span>
-        <span><b>ตรวจนับสต็อกยา</b><small>เทียบยอดจริงกับยอดในระบบ</small></span>
-      </button>
-      <button class="action-item" onclick="App.stockFilterOpen()">
-        <span class="action-ico">${ic("search")}</span>
-        <span><b>กรองรายการ${filterCount ? ` (${filterCount})` : ""}</b><small>สถานะ หมวด และรูปสินค้า</small></span>
-      </button>
-      <button class="action-item" onclick="App.closeModal();App.stockDensityToggle()">
-        <span class="action-ico">${ic("menu")}</span>
-        <span><b>${stockDensity === "compact" ? "แสดงรายละเอียดเพิ่ม" : "ย่อรายการให้สั้น"}</b><small>ปรับความแน่นของรายการสต็อก</small></span>
-      </button>
-      <button class="action-item" onclick="App.closeModal();App.stockToolsOpen()">
-        <span class="action-ico">${ic("box")}</span>
-        <span><b>จัดการสต็อก</b><small>Lark, Excel, แชร์, ประวัติ</small></span>
-      </button>
-      <button class="action-item" onclick="App.stockIssueOpen()">
-        <span class="action-ico">${ic("calendar")}</span>
-        <span><b>ใบเบิกย้อนหลัง</b><small>ดูของที่ตัดจริงตามวันและพิมพ์สรุป</small></span>
-      </button>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="App.closeModal()">ปิด</button>
-    </div>`);
-};
 App.stockResetFilters = function () {
   stockFilter = "all";
   stockCat = "";
@@ -383,9 +345,10 @@ App.stockApplyFilters = function () {
 App.stockToolsOpen = function () {
   openModal(`
     <button class="modal-x" onclick="App.closeModal()">✕</button>
-    <h3>${ic("box")} จัดการสต็อก</h3>
-    <div class="modal-sub">คำสั่งเสริมสำหรับนำเข้า ซิงก์ แชร์ และดูประวัติ แยกไว้ตรงนี้เพื่อให้หน้าสต็อกหลักอ่านง่ายขึ้น</div>
+    <h3>${ic("box")} เครื่องมือสต็อก</h3>
     <div class="action-list">
+      <button class="action-item" onclick="App.closeModal();App.modalSale()"><span class="action-ico">${ic("dollar")}</span><span><b>ขายสินค้า</b><small>บันทึกการขายจากสต็อก</small></span></button>
+      <button class="action-item" onclick="App.closeModal();App.stockDensityToggle()"><span class="action-ico">${ic("menu")}</span><span><b>${stockDensity==='compact'?'แสดงรายละเอียดเพิ่ม':'ย่อรายการสินค้า'}</b></span></button>
       <button class="action-item" onclick="StockWithdrawals.open()"><span class="action-ico">${ic("box")}</span><span><b>รายการเบิกยา</b><small>เบิกเต็มขวดและดูผู้เบิกย้อนหลัง</small></span></button>
       <button class="action-item" onclick="StockCount.open()">
         <span class="action-ico">${ic("check")}</span>

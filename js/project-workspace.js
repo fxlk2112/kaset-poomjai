@@ -114,10 +114,26 @@ function renderProjects() {
   const all=(S.projects || []).slice().sort((a,b)=>(b.createdAt || 0)-(a.createdAt || 0));
   const tabs=`<div class="pw-tabs"><button class="${projectHubTab==='projects'?'active':''}" onclick="App.projectHub('projects')">โครงการและงาน</button><button class="${projectHubTab==='trials'?'active':''}" onclick="App.projectHub('trials')">การทดลองเดิม <small>${(S.trials || []).length}</small></button></div>`;
   if(projectHubTab==='trials') return `<div class="project-page"><h1>งานและการทดลอง</h1>${tabs}${renderTrialsTab()}</div>`;
-  return `<div class="project-page pw-page"><header class="project-list-head"><div><h1>โครงการและงาน</h1><p>ตั้งเรื่องที่จะทำในแปลง แล้วรวมงาน บันทึก รูป และค่าใช้จ่ายไว้ด้วยกัน</p></div><div class="pp-buttons"><button class="btn btn-outline" onclick="App.projectHistoryNew()">มีงานที่ทำไปแล้ว</button><button class="btn btn-primary" onclick="App.proposalNew()">${pwIcon('plus')} ตั้งข้อเสนอโครงการ</button></div></header>${tabs}
-    <details class="pw-composer card" ${all.length ? '' : 'open'}><summary>มีไอเดียโครงการใหม่? ช่วยร่างข้อเสนอ</summary><form onsubmit="return App.projectSuggestDraft(event)"><label for="projectBrief"><b>อยากทำอะไรในโครงการนี้?</b></label><textarea id="projectBrief" rows="2" maxlength="1200" required placeholder="เช่น ดูแลแปลง A ใส่ปุ๋ย ตัดหญ้า และเก็บเกี่ยว"></textarea><div class="pw-between"><small>ให้ช่วยแตกงานได้ หรือเริ่มจากชื่อโครงการแล้วค่อยเพิ่มงานภายหลัง</small><button class="btn btn-primary" type="submit">${ic('plus')} ช่วยร่างข้อเสนอ</button></div><button class="btn btn-ghost btn-sm" type="button" onclick="App.projectResumeDraft()">เปิดฉบับร่างที่เก็บไว้</button></form></details>
-    <div class="project-search-tools"><div class="search-control">${pwIcon('search')}<input id="projectSearch" type="search" enterkeyhint="search" aria-label="ค้นหาโครงการ" placeholder="ค้นหาชื่อ รหัสโครงการ หรือแปลง" value="${esc(projectSearchQuery)}" oninput="App.projectSearch(this,event)" oncompositionend="App.projectSearch(this,event)"><button type="button" class="search-clear" aria-label="ล้างคำค้นโครงการ" onclick="App.clearSearch(this)">${pwIcon('x')}</button></div><div class="project-filters" role="group" aria-label="กรองโครงการ">${[['active','กำลังทำ'],['done','ปิดแล้ว'],['all','ทั้งหมด']].map(([key,label])=>`<button data-project-status="${key}" aria-pressed="${projectListFilter===key}" class="${projectListFilter===key?'active':''}" onclick="App.projectFilter('${key}')">${label}</button>`).join('')}</div></div>
-    <div id="projectSearchResults">${projectSearchResultsHtml(all)}</div></div>`;
+  return `<div class="project-page pw-page"><header class="project-list-head"><h1>โครงการและงาน</h1><div class="pp-buttons"><button class="btn btn-outline" onclick="App.projectHistoryNew()">มีงานที่ทำไปแล้ว</button><button class="btn btn-primary" onclick="App.proposalNew()">${pwIcon('plus')} ตั้งข้อเสนอโครงการ</button></div></header>${tabs}
+    ${all.length?'':projectComposerHtml(true)}
+    <div class="project-search-tools"><div class="search-control">${pwIcon('search')}<input id="projectSearch" type="search" enterkeyhint="search" aria-label="ค้นหาโครงการ" placeholder="ค้นหาโครงการ" value="${esc(projectSearchQuery)}" oninput="App.projectSearch(this,event)" oncompositionend="App.projectSearch(this,event)"><button type="button" class="search-clear" aria-label="ล้างคำค้นโครงการ" onclick="App.clearSearch(this)">${pwIcon('x')}</button></div><details class="project-filter-panel"><summary>${ic('gear')} <span id="projectFilterLabel">ตัวกรอง · ${PROJECT_STATUS_LABELS[projectListFilter]}</span></summary><div class="project-filter-options">
+      <div class="project-filters" role="group" aria-label="กรองโครงการ">${[['active','กำลังทำ'],['done','ปิดแล้ว'],['all','ทั้งหมด']].map(([key,label])=>`<button type="button" data-project-status="${key}" aria-pressed="${projectListFilter===key}" class="${projectListFilter===key?'active':''}" onclick="App.projectFilter('${key}')">${label}</button>`).join('')}</div>
+      <div class="project-layout" role="group" aria-label="รูปแบบการแสดงโครงการ">
+        ${[['cards','การ์ด'],['list','รายการ']].map(([key,label])=>`<button type="button" data-project-layout="${key}" aria-pressed="${projectLayout===key}" onclick="App.projectLayout('${key}')">${label}</button>`).join('')}
+      </div>
+      <button id="projectResetFilters" type="button" class="btn btn-ghost btn-sm" ${projectSearchQuery.trim()||projectListFilter!=='all'?'':'hidden'} onclick="App.projectClearFilters()">ล้างตัวกรอง</button>
+    </div></details></div>
+    <div id="projectSearchResults">${projectSearchResultsHtml(all)}</div>
+    ${all.length?projectComposerHtml(false):''}</div>`;
+}
+const PROJECT_STATUS_LABELS={active:'กำลังทำ',done:'ปิดแล้ว',all:'ทั้งหมด'};
+function projectComposerHtml(open) {
+  return `<details id="projectComposer" class="pw-composer card" ${open?'open':''}><summary>ช่วยร่างข้อเสนอโครงการ</summary><form onsubmit="return App.projectSuggestDraft(event)">
+    <label for="projectBrief"><b>อยากทำอะไรในโครงการนี้?</b></label>
+    <textarea id="projectBrief" rows="2" maxlength="1200" required placeholder="เช่น ดูแลแปลง A ใส่ปุ๋ย ตัดหญ้า และเก็บเกี่ยว"></textarea>
+    <div class="pw-between"><small>ให้ช่วยแตกงานได้ หรือเริ่มจากชื่อโครงการแล้วค่อยเพิ่มงานภายหลัง</small><button class="btn btn-primary" type="submit">${ic('plus')} ช่วยร่างข้อเสนอ</button></div>
+    <button class="btn btn-ghost btn-sm" type="button" onclick="App.projectResumeDraft()">เปิดฉบับร่างที่เก็บไว้</button>
+  </form></details>`;
 }
 function projectSearchMatches(project,query) {
   const needle=String(query || '').trim().toLocaleLowerCase('th');
@@ -131,16 +147,17 @@ App.projectLayout=function(layout) {
 };
 function projectSearchResultsHtml(all) {
   const shown=all.filter(p=>(projectListFilter==='all' || (p.status==='done'?'done':'active')===projectListFilter) && projectSearchMatches(p,projectSearchQuery));
-  const filtered=projectSearchQuery.trim() || projectListFilter!=='all';
-  return `<div class="search-filter-summary"><span role="status">พบ ${shown.length} จาก ${all.length} โครงการ</span>
-    <div class="project-layout" role="group" aria-label="รูปแบบการแสดงโครงการ">
-      ${[['cards','การ์ด'],['list','รายการ']].map(([key,label])=>`<button data-project-layout="${key}" aria-pressed="${projectLayout===key}" onclick="App.projectLayout('${key}')">${label}</button>`).join('')}
-    </div>${filtered?'<button type="button" class="btn btn-ghost btn-sm" onclick="App.projectClearFilters()">ล้างตัวกรอง</button>':''}</div><div class="project-grid${projectLayout==='list'?' project-as-list':''}">${shown.map(p=>{const trials=projectLinkedTrials(p);return `<article class="card project-card"><button class="project-card-open" onclick="App.projectOpen('${p.id}')"><span class="project-eyebrow">${esc(projectCode(p))} · ${p.status==='done'?'ปิดแล้ว':'กำลังทำ'}</span><h2>${esc(p.name)}</h2><p>${esc(projectScopeText(p))}</p>${p.objective?`<p>${esc(p.objective)}</p>`:''}${projectProgressHtml(p)}${trials.length?`<span>${trials.length} การทดลอง</span>`:''}</button></article>`;}).join('') || (all.length?'<div class="card project-empty"><h2>ไม่พบโครงการตามตัวกรอง</h2><p>ลองเปลี่ยนคำค้นหรือสถานะ หรือกดล้างตัวกรอง</p></div>':'<div class="card project-empty"><h2>เริ่มจากเรื่องที่จะทำ</h2><p>ตั้งชื่อโครงการ เลือกแปลง แล้วเพิ่มงานได้ตามที่ทำจริง</p></div>')}</div>`;
+  return `<div class="search-filter-summary"><span role="status">พบ ${shown.length} จาก ${all.length} โครงการ</span>${!shown.length&&(projectSearchQuery.trim()||projectListFilter!=='all')?`<button type="button" class="btn btn-ghost btn-sm" onclick="App.projectClearFilters()">ล้างตัวกรอง</button>`:''}</div><div class="project-grid${projectLayout==='list'?' project-as-list':''}">${shown.map(p=>{const trials=projectLinkedTrials(p);return `<article class="card project-card"><button class="project-card-open" onclick="App.projectOpen('${p.id}')"><span class="project-eyebrow">${esc(projectCode(p))} · ${p.status==='done'?'ปิดแล้ว':'กำลังทำ'}</span><h2>${esc(p.name)}</h2><p>${esc(projectScopeText(p))}</p>${p.objective?`<p>${esc(p.objective)}</p>`:''}${projectProgressHtml(p)}${trials.length?`<span>${trials.length} การทดลอง</span>`:''}</button></article>`;}).join('') || (all.length?'<div class="card project-empty"><h2>ไม่พบโครงการตามตัวกรอง</h2><p>ลองเปลี่ยนคำค้นหรือสถานะ หรือกดล้างตัวกรอง</p></div>':'<div class="card project-empty"><h2>เริ่มจากเรื่องที่จะทำ</h2><p>ตั้งชื่อโครงการ เลือกแปลง แล้วเพิ่มงานได้ตามที่ทำจริง</p></div>')}</div>`;
 }
 App.projectRefreshSearch=function() {
   const results=document.getElementById('projectSearchResults');
   if(!results){render();return;}
   results.innerHTML=projectSearchResultsHtml((S.projects || []).slice().sort((a,b)=>(b.createdAt || 0)-(a.createdAt || 0)));
+  const filterLabel=document.getElementById('projectFilterLabel');
+  if(filterLabel)filterLabel.textContent='ตัวกรอง · '+PROJECT_STATUS_LABELS[projectListFilter];
+  const clear=document.getElementById('projectResetFilters');
+  if(clear)clear.hidden=!projectSearchQuery.trim()&&projectListFilter==='all';
+  document.querySelectorAll('[data-project-layout]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.projectLayout===projectLayout)));
   document.querySelectorAll('[data-project-status]').forEach(button=>{const active=button.dataset.projectStatus===projectListFilter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 };
 App.projectSearch=function(input,event){if(event?.isComposing)return;projectSearchQuery=input.value;App.projectRefreshSearch();};
@@ -163,7 +180,12 @@ function projectInfoHtml(p) {
 let projectReportVersion = '';
 App.projectHub=function(tab){projectHubTab=tab;delete route.trialId;render();};
 App.projectSuggestDraft=function(e){e.preventDefault();const brief=document.getElementById('projectBrief').value.trim();if(!brief)return false;projectDraft=projectSuggest(brief,'');projectDraftOwner=projectDraftKey();projectStoreDraft();route.view='projectDraft';render();return false;};
-App.projectCreateModal=function(){projectHubTab='projects';route.view='projects';render();document.getElementById('projectBrief')?.focus();};
+App.projectCreateModal=function(){
+  projectHubTab='projects';route.view='projects';render();
+  const composer=document.getElementById('projectComposer');
+  if(composer)composer.open=true;
+  document.getElementById('projectBrief')?.focus();
+};
 App.projectResumeDraft=function(){try{const d=JSON.parse(localStorage.getItem(projectDraftKey()));if(projectValidDraft(d)){projectDraft=d;projectDraftOwner=projectDraftKey();route.view='projectDraft';render();return;}}catch(_){}toast('ยังไม่มีฉบับร่างที่เปิดได้');};
 App.projectDraftField=function(key,value){if(!['name','objective','cycleId','sampleCount','assignee'].includes(key))return;projectDraft[key]=value;const ok=projectStoreDraft();const el=document.getElementById('projectDraftStatus');if(el)el.textContent=ok?'เก็บร่างในเครื่องแล้ว':'เก็บร่างไม่สำเร็จ';};
 App.projectDraftStage=function(i,value){projectDraft.stages[i].name=value;projectStoreDraft();};

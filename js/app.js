@@ -1047,7 +1047,7 @@ function renderPlots() {
           <div class="plot-emoji">${cropEmoji(c.plant)}</div>
           <div class="grow">
             <button class="plot-name card-open" onclick="App.openCycle('${c.id}')">${esc(c.plant)} <span class="badge badge-blue">รอบ ${c.round || "—"}</span></button>
-            <div class="muted">${fmtNum(cycleAreaRai(S,c))} ไร่ · เริ่ม ${dateLabel(c.startDate)} · ${cycleDurationLabel(c)}</div>
+            <div class="muted">${fmtNum(cycleAreaRai(S,c))} ไร่ · เริ่ม ${dateLabel(c.startDate)} · <span class="cycle-age-text">${cycleDurationLabel(c)}</span></div>
           </div>
           ${c.status === "active" ? `<span class="badge badge-green">กำลังปลูก</span>` : `<span class="badge badge-gray">ปิดรอบ</span>`}
         </div>
@@ -3834,7 +3834,7 @@ function renderPlotDetail() {
           <div class="plot-emoji">${cropEmoji(c.plant)}</div>
           <div class="grow">
             <button class="plot-name card-open" onclick="App.openCycle('${c.id}')">${esc(c.plant)} <span class="badge badge-blue">รอบ ${c.round || "—"}</span></button>
-            <div class="muted">${fmtNum(cycleAreaRai(S,c))} ไร่ · เริ่ม ${dateLabel(c.startDate)} · ${cycleDurationLabel(c)}</div>
+            <div class="muted">${fmtNum(cycleAreaRai(S,c))} ไร่ · เริ่ม ${dateLabel(c.startDate)} · <span class="cycle-age-text">${cycleDurationLabel(c)}</span></div>
           </div>
           ${c.status === "active" ? `<span class="badge badge-green">กำลังปลูก</span>` : `<span class="badge badge-gray">ปิดรอบ</span>`}
         </div>
@@ -3901,7 +3901,7 @@ function renderPlotDetail() {
         <div class="meta-box"><div class="lb">จำนวนรอบ</div><div class="vl">${cycles.length} รอบ</div></div>
       </div>
       <div class="actions-row">
-        <button class="btn btn-sm ${activeCycle ? 'btn-outline' : 'btn-primary'}" onclick="App.modalCycle('${p.id}')">${ic("leaf")} ${activeCycle ? 'เพิ่มพื้นที่ปลูก' : 'เริ่มปลูก'}</button>
+        ${tab==='cycles'?'':`<button class="btn btn-sm ${activeCycle ? 'btn-outline' : 'btn-primary'}" onclick="App.modalCycle('${p.id}')">${ic("leaf")} ${activeCycle ? 'เพิ่มพื้นที่ปลูก' : 'เริ่มปลูก'}</button>`}
         <button class="btn btn-sm ${activeCycle ? 'btn-primary' : 'btn-outline'}" onclick="App.modalTask(todayISO(), { plotId: '${p.id}' })">${ic("plus")} เพิ่มกิจกรรม</button>
         <div class="plot-header-tools" id="plotHeaderTools"><button class="btn btn-sm btn-outline" onclick="App.modalTask(todayISO(), { plotId: '${p.id}', type: 'inspect', status: 'done' })">${ic('search')} ตรวจแปลง</button>
         <button class="btn btn-sm btn-ghost" onclick="Inspection.history('${p.id}')">${ic('chart')} ผลตรวจย้อนหลัง</button></div>
@@ -9983,7 +9983,7 @@ const TOUR_STEPS = [
   { sel: ".today-card", title: "1 · งานวันนี้", text: "ดูงานที่ต้องจัดการวันนี้ก่อน และกดเพิ่มงานใหม่จากตรงนี้ได้ทันที", pos: "below" },
   { sel: "#kpiRow", title: "2 · ตัวเลขสำคัญ", text: "กำไรสุทธิ พื้นที่ และรอบปลูก สรุปให้ดูเร็วบนหน้าแรก", pos: "below" },
   { sel: "#fabBtn", title: "3 · ปุ่มลัด", text: "ปุ่มกลมมุมขวาล่างจะแสดงคำสั่งที่เกี่ยวกับหน้าที่กำลังใช้อยู่", pos: "left" },
-  { sel: "#bottomNav", title: "4 · เมนูหลัก", text: "หน้าแรก ฟาร์ม แปลง สต็อก กิจกรรม และเพิ่มเติม กดเพื่อสลับหน้าได้ทันที", pos: "below" },
+  { sel: "#bottomNav", title: "4 · เมนูหลัก", text: "แตะเมนูด้านล่างเพื่อสลับหน้า กดบันทึกเพื่อเพิ่มกิจกรรม และเปิดเพิ่มเติมเพื่อไปที่เครื่องมืออื่น", pos: "below" },
   { sel: "#tourBtn", title: "5 · จบการแนะนำ", text: "พร้อมแล้ว กดปุ่มแนะนำระบบได้ทุกเมื่อเพื่อดูทัวร์อีกครั้ง", pos: "below" },
 ];
 App.startTour = function () {

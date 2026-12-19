@@ -29,10 +29,12 @@ test('year view shows the annual ledger total, selecting a month and clearing do
   assert.match(output(),/รวมทั้งปี.*600 บาท.*110 บาท.*\+490/);
   rp.pickMonth(2);
   assert.match(output(),/ก.พ.*230 บาท.*50 บาท.*\+180/);
+  assert.match(rp.html(),/กำลังดู กุมภาพันธ์[\s\S]*?ล้างเดือน/);
   rp.pickMonth(1);
   assert.match(output(),/ไม่มีรายการในเดือนนี้/);
-  rp.pickMonth(0);
+  rp.clearMonth();
   assert.match(output(),/รวมทั้งปี.*600 บาท/);
+  assert.doesNotMatch(rp.html(),/class="rp-month-scope"/);
   assert.equal(JSON.stringify(S.sales),before);
 });
 test('net chart separates losses, zero, positive, missing cost and no record',()=>{

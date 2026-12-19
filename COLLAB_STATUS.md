@@ -1,5 +1,11 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — FARM-UX-FOLLOWUP
+
+- Owner Codex on `codex/farm-ux-followup` from the deployed `031f3d36`, with SUCHA integration review.
+- Scope covers the mobile shell, overview, plot and project entry points, stock tools, reports, motion, version references and focused QA.
+- READY_FOR_REVIEW. NOT_DEPLOYED. `npm run check` passed 910 tests and 9 relay checks. Browser readback with sample data covered seven main pages at 1440 px and 320 px dark, plus 390 px interaction checks for menu, future-date recording, project filters, plot action, stock tools, report month, Tab order, and first-open versus reduced chart motion.
+
 ## Task lock — FARM-OVERVIEW-COMPACT
 
 - Owner Codex on `codex/farm-overview-compact` from the deployed `6d6b9aea`. SUCHA integration review.

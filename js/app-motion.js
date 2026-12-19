@@ -6,12 +6,12 @@
   let scene='',observer=null,frame=0,lastView=null,lastKey='',wasReduced=false;
   const reduced=()=>root.AppAppearance?.reduced() || root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // Cards contain tap targets. Keep their positions fixed even during the first pointer press.
-  const frames=[{opacity:.62},{opacity:1}];
+  const frames=[{opacity:.9},{opacity:1}];
   function reveal(el,key,delay){
     if(completed.has(key)||!el.isConnected)return;
     if(reduced()||!el.animate){completed.add(key);return;}
     el.dataset.reveal='running';
-    const animation=el.animate(frames,{duration:380,delay,easing:'ease-out',fill:'backwards'});
+    const animation=el.animate(frames,{duration:240,delay,easing:'ease-out',fill:'backwards'});
     active.set(el,{animation,key});
     animation.finished.then(()=>completed.add(key)).catch(()=>{}).finally(()=>{
       if(active.get(el)?.animation===animation){active.delete(el);delete el.dataset.reveal;}
@@ -41,7 +41,7 @@
           for(const entry of entries){
             if(!entry.isIntersecting)continue;
             observer.unobserve(entry.target);
-            reveal(entry.target,keys.get(entry.target),Math.min(order++*36,144));
+            reveal(entry.target,keys.get(entry.target),Math.min(order++*24,96));
           }
         },{threshold:0,rootMargin:'0px 0px -24px 0px'});
         nodes.forEach(el=>{if(!completed.has(keys.get(el)))observer.observe(el);});

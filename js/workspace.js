@@ -51,6 +51,12 @@ const Concept = {
     else if (key === 'guide') { window.location.assign('/guide.html'); }
     else App.nav(key);
   },
+  record() {
+    if (route.view==='home') return FarmOverview.record();
+    const cycle=route.view==='cycleDetail'?cycleById(S,route.cycleId):null;
+    const plotId=cycle?.plotId||(route.view==='plotDetail'?route.plotId:'');
+    App.modalTask(todayISO(),{status:'done',...(plotId?{plotId}:{}),...(cycle?{cycleId:cycle.id}:{})});
+  },
   toggleGroup(key) { this.groups[key] = !this.groups[key]; this.shell(); document.querySelector(`[aria-controls="cn-${key}"]`).focus(); },
   toggleNav() {
     if (matchMedia('(max-width: 899px)').matches) document.body.classList.toggle('concept-drawer');
@@ -149,7 +155,16 @@ const Concept = {
     const plannerTitle=view.querySelector('.section-title>span');
     if(active==='tasks'&&plannerTitle){const heading=document.createElement('h1');heading.className='cn-page-title';heading.textContent='กิจกรรม';plannerTitle.replaceWith(heading);}
     if(active==='stock'&&!view.querySelector('.cn-page-title'))view.insertAdjacentHTML('afterbegin','<h1 class="cn-page-title">คลังวัสดุและยา</h1>');
-    document.getElementById('bottomNav').innerHTML=[['home','หน้าแรก','home'],['tasks','กิจกรรม','calendar'],['plots','แปลง','map'],['stock','คลัง','box']].map(([key,label,icon])=>`<button class="nav-item ${active===key?'active':''}" ${active===key?'aria-current="page"':''} onclick="Concept.go('${key}')"><span class="nav-ico">${ic(icon)}</span><span>${label}</span></button>`).join('')+`<button class="nav-item" aria-label="เมนูทั้งหมด" onclick="Concept.toggleNav()"><span class="nav-ico">${ic('menu')}</span><span>เมนู</span></button>`;
+    const nav=document.getElementById('bottomNav');
+    nav.setAttribute('aria-label','เมนูหลักบนมือถือ');
+    nav.innerHTML=[
+      ['home','ภาพรวม','home'],['tasks','กิจกรรม','calendar'],['record','บันทึก','plus'],['plots','แปลง','map'],['menu','เพิ่มเติม','menu']
+    ].map(([key,label,icon])=>{
+      const action=key==='record'?'Concept.record()':key==='menu'?'Concept.toggleNav()':"Concept.go('"+key+"')";
+      const current=active===key;
+      const highlighted=current||(key==='menu'&&!['home','tasks','plots'].includes(active));
+      return `<button type="button" class="nav-item${highlighted?' active':''}${key==='record'?' cn-bottom-record':''}" ${current?'aria-current="page"':''} ${key==='menu'?'aria-controls="conceptSidebar" aria-expanded="'+document.body.classList.contains('concept-drawer')+'"':''} onclick="${action}"><span class="nav-ico">${ic(icon)}</span><span>${label}</span></button>`;
+    }).join('');
     document.title=(titles[active]||'FarmUltimate')+' · '+T('brandName');
   }
 };

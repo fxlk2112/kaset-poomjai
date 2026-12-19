@@ -169,7 +169,7 @@ function overviewTrendGraph(rows) {
   return `<div class="fo-legend"><span>${divisor===1?'บาท':divisor===1000?'พันบาท':'ล้านบาท'}</span><b>รายรับ</b><b>ต้นทุน</b></div>
     <div class="fo-plotter" data-months="${rows.length}">
       <div class="fo-scale" aria-hidden="true">${axis}</div>
-      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" onanimationstart="FarmOverview.chartAnimated=true">
         <defs><linearGradient id="foFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--series-0)" stop-opacity=".24"/><stop offset="1" stop-color="var(--series-0)" stop-opacity=".01"/></linearGradient></defs>
         ${line('revenue')}${line('cost')}
       </svg><div class="fo-points">${hit}</div>
@@ -186,7 +186,7 @@ function overviewFarmHtml(model) {
   const hasData=rows.some(r=>r.recorded);
   const metric=(label,n)=>`<div><span>${label}</span><strong>${hasData?fmtMoney(Math.round(n*100)/100):'—'}</strong></div>`;
   const chartOpen=FarmOverview.chartOpen;
-  return `<section id="overviewFinance" class="fo-card fo-trend" data-chart-open="${chartOpen}">
+  return `<section id="overviewFinance" class="fo-card fo-trend" data-chart-open="${chartOpen}" ${FarmOverview.chartAnimated?'':'data-chart-entry'}>
     <h2 class="fo-trend-title">รายรับและต้นทุน</h2>
     <p class="fo-sub">${esc(scope)} · ${first.label}${first.year!==last.year?' '+first.year:''} – ${overviewDate(model.today)} ${last.year} · บาท</p>
     <div class="fo-summary">${metric('รายรับกิจกรรม',total.revenue)}${metric('ต้นทุนกิจกรรม',total.cost)}${metric('ส่วนต่าง',total.net)}</div>
@@ -198,8 +198,17 @@ function overviewFarmHtml(model) {
     <div class="fo-trend-foot"><small>${pending?'มีข้อมูลรอตรวจ · ไม่รวมยอดขายร้านค้า':'ไม่รวมยอดขายร้านค้า'}</small><button class="fo-link" onclick="Concept.go('reports')">ดูรายงาน ${ic('chevron')}</button></div></section>`;
 
 }
-function overviewSyncHtml() {
-  const status=overviewSaveStatus({failed:!!storageSaveFailed,preview:typeof LOCAL_SENSOR_PREVIEW!=='undefined'&&LOCAL_SENSOR_PREVIEW,hasSession:!!Auth.session,state:Auth.syncState,dirty:typeof localDirty==='function'?localDirty():true});
+function overviewSyncStatus() {
+  const state=Auth.syncState, dirty=typeof localDirty==='function'?localDirty():true;
+  const preview=typeof LOCAL_SENSOR_PREVIEW!=='undefined'&&LOCAL_SENSOR_PREVIEW;
+  const status=overviewSaveStatus({failed:!!storageSaveFailed,preview,hasSession:!!Auth.session,state,dirty});
+  if(storageSaveFailed||preview||!Auth.session)return status;
+  if((!state||state==='checking')&&!dirty)return {tone:'checking',text:'กำลังตรวจข้อมูลล่าสุด'};
+  if(state==='incoming')return {tone:'pending',text:Auth.syncMessage||'มีข้อมูลใหม่จากคลาวด์ · ตรวจสอบก่อนแก้ไข'};
+  if(['offline','error','conflict','reauth'].includes(state)&&Auth.syncMessage)status.text=Auth.syncMessage;
+  return status;
+}
+function overviewSyncHtml(status) {
   return `<span class="${status.tone}" role="status">${ic(status.tone==='error'?'alert':'check')}${status.text}</span>`;
 }
 function overviewSaveStatus({failed,preview,hasSession,state,dirty}) {
@@ -211,16 +220,19 @@ function overviewSaveStatus({failed,preview,hasSession,state,dirty}) {
   return {tone:'pending',text:'บันทึกในเครื่องแล้ว · รอซิงก์'};
 }
 const FarmOverview = {
-  selected:'', selectedPlot:'', allUpcoming:false, allProjects:false, months:6, chartOpen:false, receipt:null,
+  selected:'', selectedPlot:'', allUpcoming:false, allProjects:false, months:6, chartOpen:false, chartAnimated:false, receipt:null,
   toggleChart(button) {
     this.chartOpen=!this.chartOpen;
-    button.closest('.fo-trend').dataset.chartOpen=String(this.chartOpen);
+    const panel=button.closest('.fo-trend');
+    panel.dataset.chartOpen=String(this.chartOpen);
+    if(!this.chartOpen && this.chartAnimated)panel.removeAttribute('data-chart-entry');
     button.setAttribute('aria-expanded',String(this.chartOpen));
     button.querySelector('span').textContent=this.chartOpen?'ย่อกราฟ':'ดูกราฟเต็ม';
   },
   range(n) {
     if(![3,6,12].includes(n)||this.months===n)return;
     this.months=n;
+    this.chartAnimated=true;
     const panel=document.getElementById('overviewFinance');
     if(!panel)return;
     panel.outerHTML=overviewFarmHtml({today:todayISO()});
@@ -241,7 +253,10 @@ const FarmOverview = {
   },
   filter(id) { this.selectedPlot=id==='__central__'||S.plots.some(p=>p.id===id)?id:'';this.allUpcoming=false;render(); },
   preset() { return this.selectedPlot==='__central__'?{scope:'farm'}:this.selectedPlot?{plotId:this.selectedPlot}:{}; },
-  record() { App.modalTask(overviewValidDate(this.selected)?this.selected:todayISO(),{status:'done',...this.preset()}); },
+  record() {
+    const today=todayISO(), date=overviewValidDate(this.selected)?this.selected:today;
+    App.modalTask(date,{status:date>today?'planned':'done',...this.preset()});
+  },
   plan() { App.modalTask(overviewValidDate(this.selected)?this.selected:todayISO(),this.preset()); },
   scrollTo(id) { document.getElementById(id)?.scrollIntoView({block:'start',behavior:(typeof AppAppearance !== 'undefined' ? AppAppearance.scrollBehavior() : 'auto')}); },
   showOverdue() { const el=document.getElementById('overviewOverdue');if(el){el.open=true;this.scrollTo('overviewOverdue');} },
@@ -267,7 +282,26 @@ const FarmOverview = {
     const status=overviewSaveStatus({failed:receipt.failed,preview:typeof LOCAL_SENSOR_PREVIEW!=='undefined'&&LOCAL_SENSOR_PREVIEW,hasSession:!!Auth.session,state:Auth.syncState,dirty:typeof localDirty==='function'?localDirty():true});
     return `<div class="fo-receipt ${status.tone}"><div class="fo-receipt-title" role="status">${ic(status.tone==='error'?'alert':'check')}<strong>${status.text}</strong></div>${tasks.map(t=>`<div class="fo-receipt-row"><div><b>${esc(t.title)}</b>${overviewContext(t)}</div><button class="fo-link" onclick="${overviewApp('viewTask',t.id)}">ดูรายการ ${ic('chevron')}</button></div>`).join('')}${status.tone==='error'&&!receipt.failed?'<button class="fo-link" onclick="App.authSyncNow()">ตรวจสอบการซิงก์</button>':''}<button class="fo-dismiss" aria-label="ปิดข้อความบันทึก" onclick="FarmOverview.receipt=null;FarmOverview.refreshReceipt()">${notebookIcon('X')}</button></div>`;
   },
-  refreshReceipt() { const el=document.getElementById('overviewReceipt');if(el)el.innerHTML=this.receiptHtml();const status=document.getElementById('overviewSaveState');if(status)status.innerHTML=overviewSyncHtml(); }
+  refreshReceipt() {
+    const receipt=document.getElementById('overviewReceipt');
+    if(receipt)receipt.innerHTML=this.receiptHtml();
+    const notice=document.getElementById('overviewSyncNotice');
+    const footer=document.getElementById('overviewSaveState');
+    if(!notice||!footer)return;
+    const status=overviewSyncStatus();
+    const attention=['pending','error'].includes(status.tone);
+    notice.hidden=!attention;
+    notice.dataset.tone=status.tone;
+    const syncButton=notice.querySelector('button');
+    notice.querySelector('[role="status"]').textContent=attention?status.text:'';
+    const needsLogin=Auth.syncState==='reauth';
+    syncButton.textContent=needsLogin?'เข้าสู่ระบบใหม่':'ตรวจการซิงก์';
+    syncButton.onclick=needsLogin?()=>Auth.reauthenticate():()=>App.authSyncNow();
+    const footerButton=footer.nextElementSibling;
+    footer.innerHTML=attention?'':overviewSyncHtml(status);
+    footerButton.hidden=attention;
+    if(!attention&&document.activeElement===syncButton)footerButton.focus({preventScroll:true});
+  }
 };
 
 const overviewPreviousHome=renderHome;
@@ -278,10 +312,12 @@ renderHome=function() {
   const model=overviewModel(overviewFilteredState(S,FarmOverview.selectedPlot),selected,today),planted=model.plots.filter(p=>model.cycles.some(c=>c.plotId===p.id));
   const heading=selected===today?'งานวันนี้':'งานวันที่ '+overviewDate(selected);
   const hasWork=model.onDay.length>0;
+  const sync=overviewSyncStatus(), syncAttention=['pending','error'].includes(sync.tone);
   const preview=typeof LOCAL_SENSOR_PREVIEW!=='undefined'&&LOCAL_SENSOR_PREVIEW;
   return `<div class="fo-page"><header class="fo-heading"><div><h1>ภาพรวมฟาร์ม</h1><p>${ic('calendar')}${overviewDate(selected,true)}${preview?'<span class="fo-preview">ข้อมูลตัวอย่างในเครื่อง</span>':''}</p></div><button class="btn btn-outline fo-calendar" onclick="Concept.go('calendar')">${ic('calendar')} ปฏิทินงาน</button><button class="btn btn-primary fo-record" onclick="FarmOverview.record()">${ic('plus')} บันทึกงาน</button><details class="fo-record-options"><summary aria-label="ตัวเลือกการบันทึก" title="ตัวเลือกการบันทึก">•••</summary><div><button type="button" class="btn btn-outline bw-entry-link" onclick="BatchWork.open(${esc(JSON.stringify({plotId:FarmOverview.selectedPlot==='__central__'?'':FarmOverview.selectedPlot}))})">บันทึกหลายรายการ</button></div></details></header>
+    <div id="overviewSyncNotice" class="fo-sync-notice" data-tone="${sync.tone}" ${syncAttention?'':'hidden'}>${ic('alert')}<span role="status">${syncAttention?esc(sync.text):''}</span><button type="button" class="fo-link" onclick="${Auth.syncState==='reauth'?'Auth.reauthenticate()':'App.authSyncNow()'}">${Auth.syncState==='reauth'?'เข้าสู่ระบบใหม่':'ตรวจการซิงก์'}</button></div>
     <section class="fo-stats" aria-label="ภาพรวมวันที่เลือก"><button onclick="FarmOverview.scrollTo('overviewPlots')">${ic('leaf')}<span><small>แปลง<span class="fo-extra-label">ที่กำลัง</span>ปลูก</small><strong>${planted.length}<em> แปลง</em></strong></span></button><button onclick="FarmOverview.scrollTo('overviewToday')">${ic('calendar')}<span><small>${selected===today?heading:'งาน '+overviewDate(selected)}</small><strong>${model.onDay.length}<em> งาน</em></strong></span></button><button onclick="FarmOverview.scrollTo('overviewProjects')">${ic('briefcase')}<span><small>โครงการ<span class="fo-extra-label">ที่กำลังทำ</span></small><strong>${model.projects.length}<em> โครงการ</em></strong></span></button><button class="fo-overdue-stat" onclick="FarmOverview.showOverdue()" ${model.overdue.length?'':'disabled'}>${ic('alert')}<span><small>งานเลยกำหนด</small><strong>${model.overdue.length}<em> งาน</em></strong></span></button></section>
-    <div class="fo-board">${overviewFarmHtml(model)}<div class="fo-schedule">${overviewWeekHtml(selected,today)}
+    <div class="fo-board"><div class="fo-schedule">${overviewWeekHtml(selected,today)}
     ${model.overdue.length?`<details id="overviewOverdue" class="fo-overdue"><summary>${ic('alert')}<strong>เลยกำหนด ${model.overdue.length} งาน</strong><span>ดูงาน ${ic('chevron')}</span></summary><div class="fo-overdue-list">${model.overdue.map(t=>`<div class="fo-overdue-item"><small>กำหนด ${overviewDate(t.date)}</small>${overviewTaskRow(t)}</div>`).join('')}</div></details>`:''}
     <section class="fo-card fo-today${hasWork?'':' fo-today-empty'}" id="overviewToday"><header class="fo-today-head">${overviewDayProgress(model)}<h2>${ic('calendar')}${heading}</h2>
       ${hasWork?`<p>ทำแล้ว ${model.done.length} จาก ${model.onDay.length} งาน <span>· เหลือ ${model.pending.length} งาน${model.failed.length?' · ทำบางส่วน / ไม่สำเร็จ '+model.failed.length+' งาน':''}</span></p>`:''}</header>
@@ -289,11 +325,11 @@ renderHome=function() {
     ${model.done.length?`<details class="fo-done"><summary>${ic('check')}<strong>${selected===today?'ทำแล้ววันนี้':'ทำแล้ว'} ${model.done.length} งาน</strong>${ic('chevron')}</summary>${model.done.map(t=>overviewTaskRow(t)).join('')}</details>`:''}
     ${model.failed.length?`<details class="fo-failed"><summary>ทำบางส่วน / ไม่สำเร็จ ${model.failed.length} งาน ${ic('chevron')}</summary>${model.failed.map(t=>overviewTaskRow(t)).join('')}</details>`:''}
     </section>
-    </div></div>${overviewPlotsHtml(model)}
+    </div>${overviewFarmHtml(model)}</div>${overviewPlotsHtml(model)}
     <div class="fo-grid"><section class="fo-card fo-upcoming"><header class="fo-section-head"><h2>${ic('calendar')}งานถัดไป</h2><button class="fo-link" onclick="Concept.go('calendar')">ดูปฏิทิน ${ic('chevron')}</button></header>${model.upcoming.slice(0,FarmOverview.allUpcoming?model.upcoming.length:2).map(t=>overviewTaskRow(t,{future:true})).join('')||'<p class="fo-empty">ยังไม่มีงานถัดไป</p>'}${model.upcoming.length>2?`<button class="fo-more" onclick="FarmOverview.allUpcoming=!FarmOverview.allUpcoming;render()">${FarmOverview.allUpcoming?'ย่อรายการ':'ดูอีก '+(model.upcoming.length-2)+' งาน'}</button>`:''}${model.undated.length?`<details class="fo-undated"><summary>ยังไม่กำหนดวัน ${model.undated.length} งาน ${ic('chevron')}</summary>${model.undated.map(t=>overviewTaskRow(t)).join('')}</details>`:''}</section>
     ${overviewProjectsHtml(model.projects)}</div>
-    <footer class="fo-footer"><div id="overviewSaveState">${overviewSyncHtml()}</div><button class="fo-link" onclick="App.authSyncNow()">${ic('refresh')}ตรวจการซิงก์</button></footer><div id="overviewReceipt">${FarmOverview.receiptHtml()}</div><div id="teamHomeInbox"></div>
-    <nav class="fo-mobile-nav" aria-label="เมนูภาพรวมบนมือถือ"><button aria-current="page" onclick="FarmOverview.scrollTo('overviewToday')">${ic('home')}<span>ภาพรวม</span></button><button onclick="Concept.go('tasks')">${ic('calendar')}<span>กิจกรรม</span></button><button class="fo-nav-record" onclick="FarmOverview.record()"><span>${ic('plus')}</span><b>บันทึก</b></button><button onclick="Concept.go('projects')">${ic('briefcase')}<span>โครงการ</span></button><button onclick="Concept.toggleNav()">${ic('menu')}<span>เพิ่มเติม</span></button></nav></div>`;
+    <footer class="fo-footer"><div id="overviewSaveState">${syncAttention?'':overviewSyncHtml(sync)}</div><button class="fo-link" type="button" onclick="App.authSyncNow()" ${syncAttention?'hidden':''}>${ic('refresh')}ตรวจการซิงก์</button></footer><div id="overviewReceipt">${FarmOverview.receiptHtml()}</div><div id="teamHomeInbox"></div>
+    </div>`;
 };
 // Reflect acknowledged sync status without changing sync scheduling or persistence.
 const overviewPreviousSyncStatus=Auth.setSyncStatus;

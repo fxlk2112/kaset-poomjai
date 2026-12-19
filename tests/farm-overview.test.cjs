@@ -146,11 +146,14 @@ test('main recording inherits selected day and plot or central scope and preserv
   const h=harness();h.ctx.entryCalls=[];
   h.run(`App.modalTask=(date,preset)=>entryCalls.push({date,preset});const before=JSON.stringify(S);
     FarmOverview.select('2026-11-28');FarmOverview.filter('demo-plot-2');FarmOverview.record();
-    FarmOverview.plan();FarmOverview.filter('__central__');FarmOverview.record();`);
+    FarmOverview.plan();FarmOverview.filter('__central__');FarmOverview.record();
+    FarmOverview.select('2026-11-27');FarmOverview.record();`);
   assert.deepEqual(JSON.parse(JSON.stringify(h.ctx.entryCalls)),[
-    {date:'2026-11-28',preset:{status:'done',plotId:'demo-plot-2'}},
+    {date:'2026-11-28',preset:{status:'planned',plotId:'demo-plot-2'}},
+
     {date:'2026-11-28',preset:{plotId:'demo-plot-2'}},
-    {date:'2026-11-28',preset:{status:'done',scope:'farm'}}
+    {date:'2026-11-28',preset:{status:'planned',scope:'farm'}},
+    {date:'2026-11-27',preset:{status:'done',scope:'farm'}}
   ]);
   assert.equal(h.run('JSON.stringify(S)===before'),true);
 });
@@ -194,7 +197,7 @@ test('zero-amount work stays visible in its own plot and reading trends leaves d
 });
 
 test('chart disclosure keeps its open state when the range rerenders and reuses one set of totals',()=>{
-  const h=harness(),panel={dataset:{},outerHTML:''},label={textContent:''},attrs={};
+  const h=harness(),panel={dataset:{},outerHTML:'',removeAttribute(){}},label={textContent:''},attrs={};
   h.ctx.trigger={closest:()=>panel,setAttribute:(name,value)=>{attrs[name]=value;},querySelector:()=>label};
   h.ctx.document.getElementById=id=>id==='overviewFinance'?panel:null;
   assert.match(h.run('renderHome()'),/data-chart-open="false"[\s\S]*?aria-controls="overviewTrendDetail" aria-expanded="false"[\s\S]*?ดูกราฟเต็ม/);
@@ -203,8 +206,19 @@ test('chart disclosure keeps its open state when the range rerenders and reuses 
   assert.equal(label.textContent,'ย่อกราฟ');
   assert.match(panel.outerHTML,/data-chart-open="true"[\s\S]*?data-span="3" aria-pressed="true"/);
   assert.equal((panel.outerHTML.match(/class="fo-summary"/g)||[]).length,1);
+  assert.doesNotMatch(panel.outerHTML,/data-chart-entry/);
   h.run('FarmOverview.toggleChart(trigger);');
   assert.equal(attrs['aria-expanded'],'false');
   assert.equal(label.textContent,'ดูกราฟเต็ม');
   assert.match(h.run('renderHome()'),/data-chart-open="false"[\s\S]*?data-span="3" aria-pressed="true"/);
+});
+
+test('home puts the schedule before the finance controls and highlights pending sync near the header',()=>{
+  const h=harness();
+  const pending=h.run("Auth.syncState='pending';renderHome()");
+  const notice=pending.indexOf('id="overviewSyncNotice"');
+  const schedule=pending.indexOf('class="fo-schedule"');
+  assert.ok(notice>0 && notice<schedule && schedule<pending.indexOf('id="overviewFinance"'));
+  assert.match(pending,/id="overviewSyncNotice" class="fo-sync-notice" data-tone="pending" >[\s\S]*?รอซิงก์/);
+  assert.match(h.run("Auth.syncState='synced';renderHome()"),/id="overviewSyncNotice" class="fo-sync-notice" data-tone="synced" hidden>/);
 });
