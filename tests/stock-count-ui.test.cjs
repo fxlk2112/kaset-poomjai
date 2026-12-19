@@ -154,3 +154,74 @@ test('validation reveals a hidden category item that needs correction', () => {
   assert.equal(count.category, '');
   assert.match(count.rowsHtml(), /ยากันโรค/);
 });
+
+test('only explicitly selected uncounted products become zero after final apply', () => {
+  const {context, count} = harness();
+  context.S.stock.push(
+    {id:'b',name:'ปุ๋ยที่ตรวจว่าไม่มี',category:'ปุ๋ยเคมี',unit:'ถุง',size:'1 กก',qty:4,openQty:.5},
+    {id:'c',name:'ยาไว้ตรวจรอบหน้า',category:'ยากำจัดโรคพืช',unit:'ขวด',size:'1 ลิตร',qty:8,openQty:.25},
+    {id:'d',name:'หมดอยู่แล้ว',category:'ยากำจัดวัชพืช',unit:'ขวด',size:'1 ลิตร',qty:0,openQty:0},
+    {id:'e',name:'กรอกบางช่อง',category:'ยากำจัดวัชพืช',unit:'ขวด',size:'1 ลิตร',qty:2,openQty:.5}
+  );
+  count.open();
+  count.set('a', 'sealed', '2');
+  count.set('e', 'sealed', '1');
+  count.setScope('medicine');
+  count.setCategory('ยากำจัดวัชพืช');
+  count.check();
+  assert.deepEqual(Array.from(count.remainingItems(), item => item.id).sort(), ['b','c']);
+  assert.match(count.missingHtml(), /ปุ๋ยที่ตรวจว่าไม่มี/);
+  assert.doesNotMatch(count.missingHtml(), /กรอกบางช่อง/);
+  count.markMissingZero(['b', 'not-an-item']);
+  assert.equal(count.draft.entries.b.sealed, '0');
+  assert.equal(count.draft.entries.b.opened, '0');
+  assert.equal(count.review.rows.find(row => row.id === 'b').confirmedMissing, true);
+  assert.equal(context.S.stock.find(item => item.id === 'b').qty, 4);
+  assert.match(count.render(), /ยืนยันว่าไม่มีของ/);
+  count.setNote('ตรวจคลังครบและยืนยันปุ๋ยหมด');
+  context.document.getElementById = id => id === 'stockCountConfirm' ? {checked:true} : null;
+  count.save('apply');
+  assert.equal(context.S.stock.find(item => item.id === 'b').qty, 0);
+  assert.equal(context.S.stock.find(item => item.id === 'b').openQty, 0);
+  assert.equal(context.S.stock.find(item => item.id === 'c').qty, 8);
+  assert.equal(context.S.stock.find(item => item.id === 'c').openQty, .25);
+  assert.equal(context.S.stock.find(item => item.id === 'd').qty, 0);
+  assert.equal(context.S.stock.length, 5);
+  assert.equal(context.S.stockCounts[0].items.find(row => row.id === 'b').confirmedMissing, true);
+  assert.match(count.historyHtml(), /ปุ๋ยที่ตรวจว่าไม่มี · ยืนยันว่าไม่มีของ/);
+});
+
+test('cancelled no-stock confirmation leaves the uncounted item unchanged', () => {
+  const {context, count} = harness();
+  context.S.stock.push({id:'b',name:'ยาอีกขวด',category:'ยากำจัดโรคพืช',unit:'ขวด',size:'1 ลิตร',qty:3,openQty:0});
+  context.App.confirm = () => {};
+  count.open(); count.set('a', 'sealed', '2'); count.check();
+  count.markMissingZero(['b']);
+  assert.equal(count.draft.entries.b, undefined);
+  assert.equal(count.review.rows.length, 1);
+  assert.equal(context.S.stock.find(item => item.id === 'b').qty, 3);
+});
+
+test('editing a confirmed empty item removes its special history label', () => {
+  const {context, count} = harness();
+  context.S.stock.push({id:'b',name:'ยาอีกขวด',category:'ยากำจัดโรคพืช',unit:'ขวด',size:'1 ลิตร',qty:3,openQty:0});
+  count.open(); count.set('a', 'sealed', '2'); count.check();
+  count.markMissingZero(['b']);
+  assert.equal(count.review.rows.find(row => row.id === 'b').confirmedMissing, true);
+  count.edit(); count.set('b', 'sealed', '1'); count.check();
+  assert.equal(count.review.rows.find(row => row.id === 'b').confirmedMissing, false);
+});
+
+test('confirmed empty item cannot apply while its stock is reserved', () => {
+  const {context, count} = harness();
+  context.S.stock.push({id:'b',name:'ยาจองแล้ว',category:'ยากำจัดโรคพืช',unit:'ขวด',size:'1 ลิตร',qty:3,openQty:0});
+  context.stockReservationBreakdown = (_, id) => ({package:id === 'b' ? 1 : 0,open:0,tracked:0,content:0});
+  count.open(); count.set('a', 'sealed', '2'); count.check();
+  count.markMissingZero(['b']);
+  assert.equal(count.review.blocked, 1);
+  count.setNote('ตรวจแล้วยืนยันว่าไม่มี');
+  context.document.getElementById = id => id === 'stockCountConfirm' ? {checked:true} : null;
+  count.save('apply');
+  assert.match(count.message, /จองตามแผน/);
+  assert.equal(context.S.stock.find(item => item.id === 'b').qty, 3);
+});

@@ -1,5 +1,12 @@
 # FARMULTIMATE Collaboration Status
 
+## Task lock — STOCK-COUNT-MISSING-ZERO
+
+- Owner: Codex; branch: `codex/stock-count-missing-zero`, based on stock-count category branch `3621322`. SUCHA retains shared integration review.
+- Scope / lock: In stock-count review, list products with positive balance and no entered count across all categories. Require explicit item selection and a confirmation before adding both zero fields to the draft. Review and final apply use the existing stock count checks and preserve an audit label. Untouched and partially counted products retain their balances. Files: `js/stock-count-core.js`, `js/stock-count.js`, `css/stock-count.css`, `tests/stock-count-ui.test.cjs`, scoped QA, and stock-count asset versions in `index.html` plus cache version in `sw.js`.
+- Status: COMPLETE_LOCAL. `npm run check` passed 891/891 tests and relay validation 9/9. The synthetic QA browser review showed an explicit confirmation and the selected product changing from 20 to 0 in the draft, while two unselected products remained in the uncounted list. At 390px, the review had no horizontal overflow. No count was submitted in the browser.
+- Deployment: NOT_DEPLOYED. The current request authorized the behavior and local verification; production publication still follows the repository release gate.
+
 ## Task lock — STOCK-COUNT-CATEGORY-FILTER
 
 - Owner: Codex; branch: `codex/stock-count-category-filter`, based on released stock-count feature branch `df35c17`. SUCHA retains shared integration review.

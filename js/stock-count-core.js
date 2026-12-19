@@ -49,6 +49,7 @@ const StockCountCore = (() => {
       rows.push({id, name: item.name || 'ไม่ระบุชื่อ', code: item.code || '', unit: item.unit || 'หน่วย', size: item.size || '',
         contentUnit: size?.unit || item.unit || 'หน่วย', contentSize: size?.amount || 1,
         before: {...before}, counted: {sealed, opened}, countedFields, measured,
+        confirmedMissing: values?.confirmedMissing === true && sealedRaw === '0' && openedRaw === '0',
         delta: {sealed: round(sealed - before.sealed), opened: round(opened - before.opened)},
         valueDelta: round((sealed + opened - before.sealed - before.opened) * (Number(item.avgCost) || 0)),
         avgCost: Number(item.avgCost) || 0, blocked});
